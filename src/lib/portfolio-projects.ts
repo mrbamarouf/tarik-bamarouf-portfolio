@@ -1,4 +1,4 @@
-import coutureExperienceHero from "@/assets/projects/couture-experience/01-hero-couture-experience.png";
+import coutureExperienceHero from "@/assets/projects/couture-experience/01-hero-couture-experience.webp";
 import tartaHero from "@/assets/projects/tarta-de-amor/01-hero.webp";
 import mihnHero from "@/assets/projects/mihn/01-hero-home.webp";
 import lillyHero from "@/assets/projects/lilly-breeze/01-home-hero.webp";
@@ -15,8 +15,8 @@ import osamaLawHero from "@/assets/projects/osama-bin-mahfouz-law-firm/01-hero-h
 import bamaroufStudioHero from "@/assets/projects/bamarouf-studio/01-three-doors-main-concept.jpg";
 import khalidBamaroufHero from "@/assets/projects/khalid-bamarouf/02-hero.jpg";
 import noorBamaroufHero from "@/assets/projects/noor-bamarouf/01-hero-matcha.jpg";
-import doubleActHero from "@/assets/projects/double-act/double-act-hero.png";
-import giraffeTravelHero from "@/assets/projects/giraffe-travel-tourism/01-main-airplane-wing-hero.png";
+import doubleActHero from "@/assets/projects/double-act/double-act-hero.webp";
+import giraffeTravelHero from "@/assets/projects/giraffe-travel-tourism/01-main-airplane-wing-hero.webp";
 
 export const portfolioProjects = [
   {

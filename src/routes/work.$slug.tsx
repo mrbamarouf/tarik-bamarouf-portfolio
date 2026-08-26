@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
+import type { CSSProperties, ImgHTMLAttributes } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SiteLayout, SectionLabel } from "@/components/site/Layout";
 import {
@@ -9,10 +10,16 @@ import {
   siteCopy,
   useLanguage,
 } from "@/lib/language";
+import {
+  getProjectImageMetadata,
+  PROJECT_GALLERY_IMAGE_SIZES,
+  PROJECT_HERO_IMAGE_SIZES,
+  PROJECT_NEXT_IMAGE_SIZES,
+} from "@/lib/projectImages";
 import mahnImg from "@/assets/projects/mahn.webp";
 import lilyImg from "@/assets/projects/lily.webp";
 
-import coutureExperienceHero from "@/assets/projects/couture-experience/01-hero-couture-experience.png";
+import coutureExperienceHero from "@/assets/projects/couture-experience/01-hero-couture-experience.webp";
 import tartaHero from "@/assets/projects/tarta-de-amor/01-hero.webp";
 import tartaOrderExperience from "@/assets/projects/tarta-de-amor/02-order-experience.webp";
 import tartaChocolateSauce from "@/assets/projects/tarta-de-amor/03-chocolate-sauce.webp";
@@ -157,21 +164,21 @@ import noorBamaroufWello from "@/assets/projects/noor-bamarouf/04-wello-featured
 import noorBamaroufServices from "@/assets/projects/noor-bamarouf/05-services.jpg";
 import noorBamaroufWemo from "@/assets/projects/noor-bamarouf/06-wemo-delights.jpg";
 import noorBamaroufMoreWork from "@/assets/projects/noor-bamarouf/07-more-work-contact.jpg";
-import doubleActHero from "@/assets/projects/double-act/double-act-hero.png";
-import doubleActUmbrella from "@/assets/projects/double-act/double-act-umbrella.png";
-import doubleActDoka from "@/assets/projects/double-act/double-act-doka.png";
-import doubleActBasalt from "@/assets/projects/double-act/double-act-basalt.png";
-import doubleActSalmina from "@/assets/projects/double-act/double-act-salmina.png";
-import giraffeTravelHero from "@/assets/projects/giraffe-travel-tourism/01-main-airplane-wing-hero.png";
-import giraffeTripTypes from "@/assets/projects/giraffe-travel-tourism/02-trip-types.png";
-import giraffeSaudiDestinations from "@/assets/projects/giraffe-travel-tourism/03-saudi-destinations.png";
-import giraffeInternationalDestinations from "@/assets/projects/giraffe-travel-tourism/04-international-destinations.png";
-import giraffePackages from "@/assets/projects/giraffe-travel-tourism/05-packages.png";
-import giraffeHoneymoon from "@/assets/projects/giraffe-travel-tourism/06-honeymoon-maldives.png";
-import giraffeTravelServices from "@/assets/projects/giraffe-travel-tourism/07-travel-services.png";
-import giraffeFlightsHotels from "@/assets/projects/giraffe-travel-tourism/08-flights-hotels.png";
-import giraffeHajjUmrah from "@/assets/projects/giraffe-travel-tourism/09-hajj-umrah.png";
-import giraffeMadinah from "@/assets/projects/giraffe-travel-tourism/10-madinah.png";
+import doubleActHero from "@/assets/projects/double-act/double-act-hero.webp";
+import doubleActUmbrella from "@/assets/projects/double-act/double-act-umbrella.webp";
+import doubleActDoka from "@/assets/projects/double-act/double-act-doka.webp";
+import doubleActBasalt from "@/assets/projects/double-act/double-act-basalt.webp";
+import doubleActSalmina from "@/assets/projects/double-act/double-act-salmina.webp";
+import giraffeTravelHero from "@/assets/projects/giraffe-travel-tourism/01-main-airplane-wing-hero.webp";
+import giraffeTripTypes from "@/assets/projects/giraffe-travel-tourism/02-trip-types.webp";
+import giraffeSaudiDestinations from "@/assets/projects/giraffe-travel-tourism/03-saudi-destinations.webp";
+import giraffeInternationalDestinations from "@/assets/projects/giraffe-travel-tourism/04-international-destinations.webp";
+import giraffePackages from "@/assets/projects/giraffe-travel-tourism/05-packages.webp";
+import giraffeHoneymoon from "@/assets/projects/giraffe-travel-tourism/06-honeymoon-maldives.webp";
+import giraffeTravelServices from "@/assets/projects/giraffe-travel-tourism/07-travel-services.webp";
+import giraffeFlightsHotels from "@/assets/projects/giraffe-travel-tourism/08-flights-hotels.webp";
+import giraffeHajjUmrah from "@/assets/projects/giraffe-travel-tourism/09-hajj-umrah.webp";
+import giraffeMadinah from "@/assets/projects/giraffe-travel-tourism/10-madinah.webp";
 
 type GalleryItem = { image: string; title: string; caption: string; fit?: "cover" | "contain" };
 
@@ -197,6 +204,7 @@ type ProjectData = {
 };
 
 const SITE_URL = "https://tarikbamarouf.com";
+const PROJECT_EARLY_GALLERY_IMAGE_COUNT = 2;
 const LEGACY_PROJECT_SLUGS: Record<string, string> = {
   "maison-elan": "couture-experience",
 };
@@ -1203,25 +1211,29 @@ const PROJECTS: ProjectData[] = [
       {
         image: giraffeTripTypes,
         title: "Trip Types",
-        caption: "A guided section helps visitors choose the travel style that fits their next journey.",
+        caption:
+          "A guided section helps visitors choose the travel style that fits their next journey.",
         fit: "contain",
       },
       {
         image: giraffeSaudiDestinations,
         title: "Saudi Destinations",
-        caption: "Saudi destinations are presented with immersive photography and direct planning paths.",
+        caption:
+          "Saudi destinations are presented with immersive photography and direct planning paths.",
         fit: "contain",
       },
       {
         image: giraffeInternationalDestinations,
         title: "International Destinations",
-        caption: "Global destination planning expands the platform from Saudi travel into wider journeys.",
+        caption:
+          "Global destination planning expands the platform from Saudi travel into wider journeys.",
         fit: "contain",
       },
       {
         image: giraffePackages,
         title: "Packages",
-        caption: "Customizable packages bring flight, hotel, transport, and guidance into one inquiry flow.",
+        caption:
+          "Customizable packages bring flight, hotel, transport, and guidance into one inquiry flow.",
         fit: "contain",
       },
       {
@@ -1897,6 +1909,34 @@ function getNextProject(currentSlug: string): ProjectData {
   return BY_SLUG[nextSlug] ?? PROJECTS[0];
 }
 
+type ProjectImageProps = Omit<
+  ImgHTMLAttributes<HTMLImageElement>,
+  "height" | "sizes" | "src" | "srcSet" | "style" | "width"
+> & {
+  src: string;
+  sizes?: string;
+  style?: CSSProperties;
+};
+
+function ProjectImage({ src, sizes, style, ...props }: ProjectImageProps) {
+  const metadata = getProjectImageMetadata(src);
+  const imageStyle = metadata
+    ? { aspectRatio: `${metadata.width} / ${metadata.height}`, ...style }
+    : style;
+
+  return (
+    <img
+      {...props}
+      src={src}
+      srcSet={metadata?.srcSet}
+      sizes={metadata?.srcSet ? sizes : undefined}
+      width={metadata?.width}
+      height={metadata?.height}
+      style={imageStyle}
+    />
+  );
+}
+
 export const Route = createFileRoute("/work/$slug")({
   head: ({ params }) => {
     const canonicalSlug = LEGACY_PROJECT_SLUGS[params.slug] ?? params.slug;
@@ -1904,6 +1944,25 @@ export const Route = createFileRoute("/work/$slug")({
     const title = p ? `${p.name} | Tarik Bamarouf` : "Project | Tarik Bamarouf";
     const desc = p?.intro ?? "Selected project by Tarik Bamarouf.";
     const canonicalUrl = `${SITE_URL}/work/${canonicalSlug}`;
+    const heroImage = p ? getProjectImageMetadata(p.image) : undefined;
+    const links = p
+      ? [
+          {
+            rel: "preload",
+            as: "image",
+            href: p.image,
+            fetchPriority: "high" as const,
+            ...(heroImage?.srcSet
+              ? {
+                  imageSrcSet: heroImage.srcSet,
+                  imageSizes: PROJECT_HERO_IMAGE_SIZES,
+                }
+              : {}),
+          },
+          { rel: "canonical", href: canonicalUrl },
+        ]
+      : [];
+
     return {
       meta: [
         { title },
@@ -1915,7 +1974,7 @@ export const Route = createFileRoute("/work/$slug")({
         { name: "twitter:card", content: "summary_large_image" },
         ...(p ? [{ property: "og:image", content: new URL(p.image, SITE_URL).href }] : []),
       ],
-      links: p ? [{ rel: "canonical", href: canonicalUrl }] : [],
+      links,
     };
   },
   loader: ({ params }) => {
@@ -1975,8 +2034,7 @@ function ProjectDetail() {
   const project = localizeProject<ProjectData>(rawProject, language);
   const masterProject = localizeProject<ProjectData>(rawProject, "en");
   const next = localizeProject<ProjectData>(getNextProject(rawProject.slug), language);
-  const heroFitClass =
-    rawProject.heroFit === "contain" ? "object-contain bg-ink" : "object-cover";
+  const heroFitClass = rawProject.heroFit === "contain" ? "object-contain bg-ink" : "object-cover";
 
   const overview = project.overview ?? {
     challenge:
@@ -2044,12 +2102,13 @@ function ProjectDetail() {
     <SiteLayout>
       {/* HERO */}
       <section className="project-detail__hero relative h-[88svh] min-h-[560px] overflow-hidden">
-        <img
+        <ProjectImage
           src={project.image}
           alt={project.name}
           loading="eager"
           fetchPriority="high"
-          decoding="async"
+          decoding="sync"
+          sizes={PROJECT_HERO_IMAGE_SIZES}
           className={`absolute inset-0 w-full h-full ${heroFitClass}`}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/20 to-background" />
@@ -2160,12 +2219,13 @@ function ProjectDetail() {
                     <div
                       className={`relative aspect-[16/9] overflow-hidden ring-1 ring-bronze/10 ${g.fit === "contain" ? "bg-background" : ""}`}
                     >
-                      <img
+                      <ProjectImage
                         src={g.image}
                         alt={g.title}
                         className={`absolute inset-0 w-full h-full ${imageFitClass}`}
-                        loading="lazy"
+                        loading={i < PROJECT_EARLY_GALLERY_IMAGE_COUNT ? "eager" : "lazy"}
                         decoding="async"
+                        sizes={PROJECT_GALLERY_IMAGE_SIZES}
                       />
                     </div>
                     <figcaption className="project-detail__figure-caption grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-10">
@@ -2199,11 +2259,12 @@ function ProjectDetail() {
           ) : (
             <div className="mt-10 grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6">
               <div className="md:col-span-8 aspect-[16/10] relative overflow-hidden ring-1 ring-bronze/10">
-                <img
+                <ProjectImage
                   src={project.image}
                   alt={`${project.name} ${labels.desktopExperience}`}
                   loading="lazy"
                   decoding="async"
+                  sizes={PROJECT_GALLERY_IMAGE_SIZES}
                   className="absolute inset-0 w-full h-full object-cover"
                 />
                 <span className="absolute bottom-4 left-4 text-[10px] tracking-luxury uppercase text-foreground/80 bg-background/40 backdrop-blur-sm px-3 py-1">
@@ -2259,11 +2320,12 @@ function ProjectDetail() {
             className="group mt-8 flex items-center gap-6 md:gap-10"
           >
             <div className="relative h-24 w-32 md:h-32 md:w-48 shrink-0 overflow-hidden ring-1 ring-bronze/15">
-              <img
+              <ProjectImage
                 src={next.image}
                 alt={next.name}
                 loading="lazy"
                 decoding="async"
+                sizes={PROJECT_NEXT_IMAGE_SIZES}
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.06]"
               />
             </div>
