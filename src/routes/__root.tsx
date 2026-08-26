@@ -35,7 +35,7 @@ const structuredData = JSON.stringify({
   "@type": "ProfessionalService",
   name: "Tarik Bamarouf",
   url: "https://tarikbamarouf.com",
-  email: "tarikbamarouf@gmail.com",
+  email: "hello.tarikbamarouf@gmail.com",
   description:
     "Independent digital studio focused on Website Design, UX/UI, Responsive Experiences and Front-End Development.",
   founder: {

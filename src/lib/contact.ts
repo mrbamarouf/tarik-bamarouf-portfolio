@@ -1,5 +1,5 @@
 // Direct contact channels — update these to your real handles.
-export const CONTACT_EMAIL = "tarikbamarouf@gmail.com";
+export const CONTACT_EMAIL = "hello.tarikbamarouf@gmail.com";
 
 // E.164 format without "+" or spaces (used by wa.me).
 export const WHATSAPP_NUMBER = "966503938398";
@@ -20,6 +20,4 @@ export function getWhatsappHref(language: keyof typeof WHATSAPP_MESSAGES) {
   )}`;
 }
 
-export const emailHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-  "New project inquiry",
-)}`;
+export const emailHref = `mailto:${CONTACT_EMAIL}`;
