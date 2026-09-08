@@ -179,6 +179,12 @@ import giraffeTravelServices from "@/assets/projects/giraffe-travel-tourism/07-t
 import giraffeFlightsHotels from "@/assets/projects/giraffe-travel-tourism/08-flights-hotels.webp";
 import giraffeHajjUmrah from "@/assets/projects/giraffe-travel-tourism/09-hajj-umrah.webp";
 import giraffeMadinah from "@/assets/projects/giraffe-travel-tourism/10-madinah.webp";
+import sultanMaaroufHero from "@/assets/projects/sultan-maarouf-law-office/01-homepage-hero.png";
+import sultanMaaroufAbout from "@/assets/projects/sultan-maarouf-law-office/02-about-page.png";
+import sultanMaaroufServices from "@/assets/projects/sultan-maarouf-law-office/03-legal-services.png";
+import sultanMaaroufServiceDetail from "@/assets/projects/sultan-maarouf-law-office/04-service-detail.png";
+import sultanMaaroufArticle from "@/assets/projects/sultan-maarouf-law-office/05-written-testimony-article.png";
+import sultanMaaroufContact from "@/assets/projects/sultan-maarouf-law-office/06-contact-page.png";
 
 type GalleryItem = { image: string; title: string; caption: string; fit?: "cover" | "contain" };
 
@@ -1273,6 +1279,70 @@ const PROJECTS: ProjectData[] = [
     ],
     reflection:
       "Giraffe Travel & Tourism became a bilingual travel platform that connects discovery, planning, services, religious journeys, honeymoon travel, and curated destination experiences in one responsive digital experience.",
+  },
+  {
+    slug: "sultan-maarouf-law-office",
+    name: "Sultan Maarouf Law Office",
+    category: "Law Firm Website · Digital Experience",
+    intro:
+      "A bilingual law firm website shaped around legal clarity, Saudi context, service navigation, article reading, and direct consultation paths.",
+    image: sultanMaaroufHero,
+    heroFit: "contain",
+    details: {
+      client: "Sultan Maarouf Law Office",
+      industry: "Legal Services / Saudi Arabia",
+      services:
+        "Website Design · UX/UI · Responsive Experience · Front-End Development · Bilingual Experience",
+      year: "2026",
+      platform: "Law Firm Website · Digital Experience",
+    },
+    overview: {
+      challenge:
+        "Sultan Maarouf Law Office needed a polished digital presence that could communicate legal trust, bilingual clarity, service depth, published insight, and direct consultation paths without losing the formal character of the office.",
+      approach:
+        "The website was organized as a composed bilingual experience, moving from the main homepage into the office story, legal-service structure, detailed service navigation, written testimony article content, and contact flow.",
+      outcome:
+        "The final experience gives the office a clear Saudi legal presence across desktop and mobile, making services, expertise, article content, and consultation channels easy to reach.",
+    },
+    gallery: [
+      {
+        image: sultanMaaroufAbout,
+        title: "About Page",
+        caption:
+          "The about page introduces the office through a formal visual atmosphere, clear positioning, and a direct invitation to learn about the firm.",
+        fit: "contain",
+      },
+      {
+        image: sultanMaaroufServices,
+        title: "Legal Services",
+        caption:
+          "The services page frames the main legal offer with a strong service headline, supportive copy, and a cinematic legal visual.",
+        fit: "contain",
+      },
+      {
+        image: sultanMaaroufServiceDetail,
+        title: "Service Detail View",
+        caption:
+          "The service detail view organizes practice areas into a readable accordion system with a focused consultation path.",
+        fit: "contain",
+      },
+      {
+        image: sultanMaaroufArticle,
+        title: "Written Testimony Article",
+        caption:
+          "The article page gives legal writing a spacious editorial layout with metadata, source context, and supporting navigation.",
+        fit: "contain",
+      },
+      {
+        image: sultanMaaroufContact,
+        title: "Contact Page",
+        caption:
+          "The contact page gathers WhatsApp, phone, email, location, and consultation actions into one structured closing experience.",
+        fit: "contain",
+      },
+    ],
+    reflection:
+      "Sultan Maarouf Law Office became a refined bilingual legal website, combining UX/UI, responsive interface design, front-end development, service storytelling, article presentation, and direct consultation paths.",
   },
 ];
 

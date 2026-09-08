@@ -350,6 +350,30 @@ const projectImageMetadataByPath: Record<string, ProjectImageMetadata> = {
     height: 2448,
     variants: [960, 1600, 2400, 3200],
   },
+  "../assets/projects/sultan-maarouf-law-office/01-homepage-hero.png": {
+    width: 5116,
+    height: 2438,
+  },
+  "../assets/projects/sultan-maarouf-law-office/02-about-page.png": {
+    width: 5106,
+    height: 2448,
+  },
+  "../assets/projects/sultan-maarouf-law-office/03-legal-services.png": {
+    width: 5106,
+    height: 2436,
+  },
+  "../assets/projects/sultan-maarouf-law-office/04-service-detail.png": {
+    width: 5098,
+    height: 2436,
+  },
+  "../assets/projects/sultan-maarouf-law-office/05-written-testimony-article.png": {
+    width: 5106,
+    height: 2446,
+  },
+  "../assets/projects/sultan-maarouf-law-office/06-contact-page.png": {
+    width: 5114,
+    height: 2454,
+  },
   "../assets/projects/jorof/01-hero.webp": {
     width: 3840,
     height: 2081,

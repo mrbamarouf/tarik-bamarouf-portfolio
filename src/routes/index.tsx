@@ -29,6 +29,7 @@ import osamaLawLogo from "@/assets/projects/osama-bin-mahfouz-law-firm/osama-log
 import bamaroufStudioLogo from "@/assets/projects/bamarouf-studio/bamarouf-studio-logo.png";
 import khalidBamaroufLogo from "@/assets/client-logos/khalid-bamarouf-logo-transparent.png";
 import noorBamaroufLogo from "@/assets/client-logos/noor-bamarouf-monogram.png";
+import sultanMaaroufLogo from "@/assets/client-logos/sultan-maarouf-law-office-logo.png";
 import { SiteLayout } from "@/components/site/Layout";
 import { CONTACT_EMAIL, emailHref, getWhatsappHref } from "@/lib/contact";
 import {
@@ -99,6 +100,12 @@ const clientLogos: ReadonlyArray<ClientLogo> = [
   { name: "Circle Section", image: circleSectionLogo },
   { name: "NOORIX", image: noorixLogo, size: "medium" },
   { name: "DOUBLE ACT", image: doubleActLogo, projectSlug: "double-act", size: "soft" },
+  {
+    name: "Sultan Maarouf Law Office",
+    image: sultanMaaroufLogo,
+    projectSlug: "sultan-maarouf-law-office",
+    size: "medium",
+  },
   { name: "SIP", image: sipLogo, size: "medium" },
   {
     name: "GIRAFFE TRAVEL & TOURISM",

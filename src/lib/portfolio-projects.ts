@@ -17,6 +17,7 @@ import khalidBamaroufHero from "@/assets/projects/khalid-bamarouf/02-hero.jpg";
 import noorBamaroufHero from "@/assets/projects/noor-bamarouf/01-hero-matcha.jpg";
 import doubleActHero from "@/assets/projects/double-act/double-act-hero.webp";
 import giraffeTravelHero from "@/assets/projects/giraffe-travel-tourism/01-main-airplane-wing-hero.webp";
+import sultanMaaroufHero from "@/assets/projects/sultan-maarouf-law-office/01-homepage-hero.png";
 
 export const portfolioProjects = [
   {
@@ -226,6 +227,18 @@ export const portfolioProjects = [
     img: giraffeTravelHero,
     year: "2026",
     disciplines: "Travel & Tourism Website · UX/UI · Digital Experience",
+    span: "wide",
+    ratio: "aspect-[16/10]",
+  },
+  {
+    n: "20",
+    t: "Sultan Maarouf Law Office",
+    slug: "sultan-maarouf-law-office",
+    cat: "Law Firm Website · Digital Experience",
+    img: sultanMaaroufHero,
+    year: "2026",
+    disciplines:
+      "Website Design · UX/UI · Responsive Experience · Front-End Development · Bilingual Experience",
     span: "wide",
     ratio: "aspect-[16/10]",
   },

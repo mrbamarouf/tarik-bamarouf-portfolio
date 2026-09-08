@@ -3046,6 +3046,112 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
         "أصبح مشروع جيراف للسفر والسياحة منصة سفر ثنائية اللغة تربط الاكتشاف، والتخطيط، والخدمات، والرحلات الدينية، وشهر العسل، والتجارب المختارة ضمن تجربة رقمية متجاوبة واحدة.",
     },
   },
+  "sultan-maarouf-law-office": {
+    en: {
+      name: "Sultan Maarouf Law Office",
+      category: "Law Firm Website · Digital Experience",
+      disciplines:
+        "Website Design · UX/UI · Responsive Experience · Front-End Development · Bilingual Experience",
+      intro:
+        "A bilingual law firm website shaped around legal clarity, Saudi context, service navigation, article reading, and direct consultation paths.",
+      details: {
+        client: "Sultan Maarouf Law Office",
+        industry: "Legal Services / Saudi Arabia",
+        services:
+          "Website Design · UX/UI · Responsive Experience · Front-End Development · Bilingual Experience",
+        platform: "Law Firm Website · Digital Experience",
+      },
+      overview: {
+        challenge:
+          "Sultan Maarouf Law Office needed a polished digital presence that could communicate legal trust, bilingual clarity, service depth, published insight, and direct consultation paths without losing the formal character of the office.",
+        approach:
+          "The website was organized as a composed bilingual experience, moving from the main homepage into the office story, legal-service structure, detailed service navigation, written testimony article content, and contact flow.",
+        outcome:
+          "The final experience gives the office a clear Saudi legal presence across desktop and mobile, making services, expertise, article content, and consultation channels easy to reach.",
+      },
+      gallery: [
+        {
+          title: "About Page",
+          caption:
+            "The about page introduces the office through a formal visual atmosphere, clear positioning, and a direct invitation to learn about the firm.",
+        },
+        {
+          title: "Legal Services",
+          caption:
+            "The services page frames the main legal offer with a strong service headline, supportive copy, and a cinematic legal visual.",
+        },
+        {
+          title: "Service Detail View",
+          caption:
+            "The service detail view organizes practice areas into a readable accordion system with a focused consultation path.",
+        },
+        {
+          title: "Written Testimony Article",
+          caption:
+            "The article page gives legal writing a spacious editorial layout with metadata, source context, and supporting navigation.",
+        },
+        {
+          title: "Contact Page",
+          caption:
+            "The contact page gathers WhatsApp, phone, email, location, and consultation actions into one structured closing experience.",
+        },
+      ],
+      reflection:
+        "Sultan Maarouf Law Office became a refined bilingual legal website, combining UX/UI, responsive interface design, front-end development, service storytelling, article presentation, and direct consultation paths.",
+    },
+    ar: {
+      name: "Sultan Maarouf Law Office",
+      category: "موقع مكتب محاماة · تجربة رقمية",
+      disciplines:
+        "تصميم الموقع · تجربة وواجهة المستخدم · تجربة متجاوبة · تطوير الواجهة الأمامية · تجربة ثنائية اللغة",
+      intro:
+        "موقع ثنائي اللغة صُمم لـ Sultan Maarouf Law Office حول الوضوح القانوني، السياق السعودي، تنظيم الخدمات، قراءة المقالات، ومسارات الاستشارة المباشرة.",
+      details: {
+        client: "Sultan Maarouf Law Office",
+        industry: "الخدمات القانونية / السعودية",
+        services:
+          "تصميم الموقع · تجربة وواجهة المستخدم · تجربة متجاوبة · تطوير الواجهة الأمامية · تجربة ثنائية اللغة",
+        platform: "موقع مكتب محاماة · تجربة رقمية",
+      },
+      overview: {
+        challenge:
+          "احتاج Sultan Maarouf Law Office إلى حضور رقمي مصقول يوضح الثقة القانونية، التجربة الثنائية اللغة، عمق الخدمات، المحتوى المنشور، ومسارات الاستشارة المباشرة مع الحفاظ على الطابع الرسمي للمكتب.",
+        approach:
+          "نُظم الموقع كتجربة ثنائية اللغة متزنة، تبدأ من الصفحة الرئيسية ثم تنتقل إلى قصة المكتب، وهيكلة الخدمات القانونية، وتفاصيل الخدمة، ومقال الشهادة المكتوبة، وتجربة التواصل.",
+        outcome:
+          "تمنح التجربة النهائية المكتب حضورًا قانونيًا سعوديًا واضحًا عبر سطح المكتب والجوال، وتجعل الخدمات والخبرة والمحتوى القانوني وقنوات الاستشارة سهلة الوصول.",
+      },
+      gallery: [
+        {
+          title: "صفحة من نحن",
+          caption:
+            "تقدم صفحة من نحن المكتب عبر أجواء بصرية رسمية، وتموضع واضح، ودعوة مباشرة للتعرف على المكتب.",
+        },
+        {
+          title: "الخدمات القانونية",
+          caption:
+            "تعرض صفحة الخدمات العرض القانوني الرئيسي من خلال عنوان قوي ونص داعم ومشهد بصري قانوني متزن.",
+        },
+        {
+          title: "تفاصيل الخدمة",
+          caption:
+            "تنظم صفحة تفاصيل الخدمة مجالات العمل داخل نظام أكورديون واضح مع مسار استشارة مركز.",
+        },
+        {
+          title: "مقال الشهادة المكتوبة",
+          caption:
+            "تمنح صفحة المقال المحتوى القانوني مساحة تحريرية واسعة مع بيانات المقال وسياق النشر والتنقل الداعم.",
+        },
+        {
+          title: "صفحة التواصل",
+          caption:
+            "تجمع صفحة التواصل واتساب والهاتف والبريد والموقع وطلبات الاستشارة داخل تجربة ختامية منظمة.",
+        },
+      ],
+      reflection:
+        "أصبح Sultan Maarouf Law Office موقعًا قانونيًا ثنائي اللغة مصقولًا، يجمع تجربة وواجهة المستخدم، التصميم المتجاوب، تطوير الواجهة الأمامية، سرد الخدمات، عرض المقالات، ومسارات الاستشارة المباشرة.",
+    },
+  },
 };
 
 export function projectDisplay(slug: string, language: Language) {
