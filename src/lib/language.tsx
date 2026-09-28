@@ -3152,6 +3152,98 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
         "أصبح Sultan Maarouf Law Office موقعًا قانونيًا ثنائي اللغة مصقولًا، يجمع تجربة وواجهة المستخدم، التصميم المتجاوب، تطوير الواجهة الأمامية، سرد الخدمات، عرض المقالات، ومسارات الاستشارة المباشرة.",
     },
   },
+  "bama-smart-solution": {
+    en: {
+      name: "BAMA Smart Solution",
+      category: "Smart Technology & Integrated Solutions",
+      disciplines: "Bilingual Website Experience · UX/UI · Smart Solution Presentation",
+      intro:
+        "A premium bilingual website experience presenting smart technology as one connected ecosystem across networks, smart-home control, security, surveillance, and connected devices.",
+      details: {
+        client: "BAMA Smart Solution",
+        industry: "Smart Technology / Integrated Solutions",
+        services: "Bilingual Website Experience · UX/UI · Smart Solution Presentation",
+        platform: "Smart Technology & Integrated Solutions",
+      },
+      overview: {
+        challenge:
+          "BAMA Smart Solution needed a digital experience that could make a broad smart ecosystem feel unified, premium, and easy to explore across Arabic and English.",
+        approach:
+          "The experience was structured around solution discovery, moving from the main connected-home proposition into advanced networks, smart-home control, security and surveillance, connected devices, and the integrated ecosystem.",
+        outcome:
+          "The final website presents BAMA Smart Solution as a single connected smart-technology ecosystem, giving visitors a clear path through solutions, products, and bilingual content.",
+      },
+      gallery: [
+        {
+          title: "Solutions / Advanced Networks",
+          caption:
+            "The solutions section introduces advanced networks as a foundation for connected spaces with clear product and benefit cues.",
+        },
+        {
+          title: "Smart Home",
+          caption:
+            "The smart-home section frames lighting, switches, sensors, and control units as part of one residential technology layer.",
+        },
+        {
+          title: "Connected Devices",
+          caption:
+            "The connected-devices section positions IoT, control hubs, and future-ready devices inside the wider BAMA ecosystem.",
+        },
+        {
+          title: "Integrated Ecosystem",
+          caption:
+            "The ecosystem view uses a dark connected-space visual to show how networks, access, safety, and devices work together.",
+        },
+      ],
+      reflection:
+        "BAMA Smart Solution became a premium bilingual smart-technology website, connecting solution discovery, product categories, smart-home storytelling, security, surveillance, IoT, and ecosystem positioning in one responsive digital experience.",
+    },
+    ar: {
+      name: "BAMA Smart Solution",
+      category: "التقنيات الذكية والحلول المتكاملة",
+      disciplines: "تجربة موقع ثنائية اللغة · تجربة وواجهة المستخدم · عرض الحلول الذكية",
+      intro:
+        "تجربة موقع ثنائية اللغة تقدم BAMA Smart Solution كمنظومة مترابطة للتقنيات الذكية عبر الشبكات، والتحكم في المنزل الذكي، والأمان، والمراقبة، والأجهزة المتصلة.",
+      details: {
+        client: "BAMA Smart Solution",
+        industry: "التقنيات الذكية / الحلول المتكاملة",
+        services: "تجربة موقع ثنائية اللغة · تجربة وواجهة المستخدم · عرض الحلول الذكية",
+        platform: "التقنيات الذكية والحلول المتكاملة",
+      },
+      overview: {
+        challenge:
+          "احتاجت BAMA Smart Solution إلى تجربة رقمية تجعل منظومة واسعة من التقنيات الذكية تبدو موحدة وفاخرة وسهلة الاستكشاف باللغتين العربية والإنجليزية.",
+        approach:
+          "نُظمت التجربة حول اكتشاف الحلول، بدءًا من فكرة المنزل المتصل ثم الشبكات المتقدمة، والتحكم في المنزل الذكي، والأمان والمراقبة، والأجهزة المتصلة، والمنظومة المتكاملة.",
+        outcome:
+          "يعرض الموقع النهائي BAMA Smart Solution كمنظومة واحدة للتقنيات الذكية المتصلة، ويمنح الزائر مسارًا واضحًا بين الحلول والمنتجات والمحتوى ثنائي اللغة.",
+      },
+      gallery: [
+        {
+          title: "الحلول / الشبكات المتقدمة",
+          caption:
+            "تقدم صفحة الحلول الشبكات المتقدمة كأساس للمساحات الأكثر اتصالًا من خلال عرض واضح للمنتجات والفوائد.",
+        },
+        {
+          title: "المنزل الذكي",
+          caption:
+            "يعرض قسم المنزل الذكي الإضاءة والمفاتيح والمقاييس ووحدات التحكم كطبقة تقنية واحدة داخل المنزل.",
+        },
+        {
+          title: "الأجهزة المتصلة",
+          caption:
+            "يضع قسم الأجهزة المتصلة إنترنت الأشياء ومراكز التحكم والأجهزة المستقبلية ضمن منظومة BAMA الأوسع.",
+        },
+        {
+          title: "المنظومة المتكاملة",
+          caption:
+            "يعرض مشهد المنظومة كيف تعمل الشبكات والدخول والأمان والأجهزة معًا داخل مساحة ذكية واحدة.",
+        },
+      ],
+      reflection:
+        "أصبح BAMA Smart Solution موقعًا تقنيًا ثنائي اللغة بطابع فاخر، يربط اكتشاف الحلول، وفئات المنتجات، وسرد المنزل الذكي، والأمان، والمراقبة، وإنترنت الأشياء، وتموضع المنظومة ضمن تجربة رقمية متجاوبة واحدة.",
+    },
+  },
 };
 
 export function projectDisplay(slug: string, language: Language) {

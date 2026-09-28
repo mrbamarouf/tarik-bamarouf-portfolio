@@ -374,6 +374,26 @@ const projectImageMetadataByPath: Record<string, ProjectImageMetadata> = {
     width: 5114,
     height: 2454,
   },
+  "../assets/projects/bama-smart-solution/01-homepage-hero.png": {
+    width: 5106,
+    height: 2422,
+  },
+  "../assets/projects/bama-smart-solution/02-solutions-networks.png": {
+    width: 5088,
+    height: 2122,
+  },
+  "../assets/projects/bama-smart-solution/03-smart-home.png": {
+    width: 5104,
+    height: 2450,
+  },
+  "../assets/projects/bama-smart-solution/04-connected-devices.png": {
+    width: 5098,
+    height: 2450,
+  },
+  "../assets/projects/bama-smart-solution/05-integrated-ecosystem.png": {
+    width: 5104,
+    height: 2434,
+  },
   "../assets/projects/jorof/01-hero.webp": {
     width: 3840,
     height: 2081,

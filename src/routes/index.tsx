@@ -30,6 +30,7 @@ import bamaroufStudioLogo from "@/assets/projects/bamarouf-studio/bamarouf-studi
 import khalidBamaroufLogo from "@/assets/client-logos/khalid-bamarouf-logo-transparent.png";
 import noorBamaroufLogo from "@/assets/client-logos/noor-bamarouf-monogram.png";
 import sultanMaaroufLogo from "@/assets/client-logos/sultan-maarouf-law-office-logo.png";
+import bamaSmartSolutionLogo from "@/assets/client-logos/bama-smart-solution-logo.png";
 import { SiteLayout } from "@/components/site/Layout";
 import { CONTACT_EMAIL, emailHref, getWhatsappHref } from "@/lib/contact";
 import {
@@ -99,6 +100,12 @@ const clientLogos: ReadonlyArray<ClientLogo> = [
   { name: "First Advance", image: firstAdvanceLogo },
   { name: "Circle Section", image: circleSectionLogo },
   { name: "NOORIX", image: noorixLogo, size: "medium" },
+  {
+    name: "BAMA Smart Solution",
+    image: bamaSmartSolutionLogo,
+    projectSlug: "bama-smart-solution",
+    size: "soft",
+  },
   { name: "DOUBLE ACT", image: doubleActLogo, projectSlug: "double-act", size: "soft" },
   {
     name: "Sultan Maarouf Law Office",

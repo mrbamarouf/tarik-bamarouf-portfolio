@@ -185,6 +185,11 @@ import sultanMaaroufServices from "@/assets/projects/sultan-maarouf-law-office/0
 import sultanMaaroufServiceDetail from "@/assets/projects/sultan-maarouf-law-office/04-service-detail.png";
 import sultanMaaroufArticle from "@/assets/projects/sultan-maarouf-law-office/05-written-testimony-article.png";
 import sultanMaaroufContact from "@/assets/projects/sultan-maarouf-law-office/06-contact-page.png";
+import bamaSmartSolutionHero from "@/assets/projects/bama-smart-solution/01-homepage-hero.png";
+import bamaSmartSolutionNetworks from "@/assets/projects/bama-smart-solution/02-solutions-networks.png";
+import bamaSmartSolutionSmartHome from "@/assets/projects/bama-smart-solution/03-smart-home.png";
+import bamaSmartSolutionConnectedDevices from "@/assets/projects/bama-smart-solution/04-connected-devices.png";
+import bamaSmartSolutionEcosystem from "@/assets/projects/bama-smart-solution/05-integrated-ecosystem.png";
 
 type GalleryItem = { image: string; title: string; caption: string; fit?: "cover" | "contain" };
 
@@ -1343,6 +1348,62 @@ const PROJECTS: ProjectData[] = [
     ],
     reflection:
       "Sultan Maarouf Law Office became a refined bilingual legal website, combining UX/UI, responsive interface design, front-end development, service storytelling, article presentation, and direct consultation paths.",
+  },
+  {
+    slug: "bama-smart-solution",
+    name: "BAMA Smart Solution",
+    category: "Smart Technology & Integrated Solutions",
+    intro:
+      "A premium bilingual website experience presenting smart technology as one connected ecosystem across networks, smart-home control, security, surveillance, and connected devices.",
+    image: bamaSmartSolutionHero,
+    heroFit: "contain",
+    details: {
+      client: "BAMA Smart Solution",
+      industry: "Smart Technology / Integrated Solutions",
+      services: "Bilingual Website Experience · UX/UI · Smart Solution Presentation",
+      year: "2026",
+      platform: "Smart Technology & Integrated Solutions",
+    },
+    overview: {
+      challenge:
+        "BAMA Smart Solution needed a digital experience that could make a broad smart ecosystem feel unified, premium, and easy to explore across Arabic and English.",
+      approach:
+        "The experience was structured around solution discovery, moving from the main connected-home proposition into advanced networks, smart-home control, security and surveillance, connected devices, and the integrated ecosystem.",
+      outcome:
+        "The final website presents BAMA Smart Solution as a single connected smart-technology ecosystem, giving visitors a clear path through solutions, products, and bilingual content.",
+    },
+    gallery: [
+      {
+        image: bamaSmartSolutionNetworks,
+        title: "Solutions / Advanced Networks",
+        caption:
+          "The solutions section introduces advanced networks as a foundation for connected spaces with clear product and benefit cues.",
+        fit: "contain",
+      },
+      {
+        image: bamaSmartSolutionSmartHome,
+        title: "Smart Home",
+        caption:
+          "The smart-home section frames lighting, switches, sensors, and control units as part of one residential technology layer.",
+        fit: "contain",
+      },
+      {
+        image: bamaSmartSolutionConnectedDevices,
+        title: "Connected Devices",
+        caption:
+          "The connected-devices section positions IoT, control hubs, and future-ready devices inside the wider BAMA ecosystem.",
+        fit: "contain",
+      },
+      {
+        image: bamaSmartSolutionEcosystem,
+        title: "Integrated Ecosystem",
+        caption:
+          "The ecosystem view uses a dark connected-space visual to show how networks, access, safety, and devices work together.",
+        fit: "contain",
+      },
+    ],
+    reflection:
+      "BAMA Smart Solution became a premium bilingual smart-technology website, connecting solution discovery, product categories, smart-home storytelling, security, surveillance, IoT, and ecosystem positioning in one responsive digital experience.",
   },
 ];
 
