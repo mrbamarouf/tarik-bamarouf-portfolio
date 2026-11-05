@@ -31,6 +31,7 @@ import khalidBamaroufLogo from "@/assets/client-logos/khalid-bamarouf-logo-trans
 import noorBamaroufLogo from "@/assets/client-logos/noor-bamarouf-monogram.png";
 import sultanMaaroufLogo from "@/assets/client-logos/sultan-maarouf-law-office-logo.png";
 import bamaSmartSolutionLogo from "@/assets/client-logos/bama-smart-solution-logo.png";
+import mohammedBawazirTradingLogo from "@/assets/client-logos/mohammed-bawazir-trading-logo.svg";
 import { SiteLayout } from "@/components/site/Layout";
 import { CONTACT_EMAIL, emailHref, getWhatsappHref } from "@/lib/contact";
 import {
@@ -124,6 +125,12 @@ const clientLogos: ReadonlyArray<ClientLogo> = [
   { name: "BAMAROUF STUDIO", image: bamaroufStudioLogo, size: "medium" },
   { name: "KHALID BAMAROUF", image: khalidBamaroufLogo, size: "medium" },
   { name: "NOOR BAMAROUF", image: noorBamaroufLogo, size: "medium" },
+  {
+    name: "Mohammed Bawazir Trading Company",
+    image: mohammedBawazirTradingLogo,
+    projectSlug: "mohammed-bawazir-trading",
+    size: "strong",
+  },
 ];
 
 const steps = [

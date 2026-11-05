@@ -19,6 +19,7 @@ import doubleActHero from "@/assets/projects/double-act/double-act-hero.webp";
 import giraffeTravelHero from "@/assets/projects/giraffe-travel-tourism/01-main-airplane-wing-hero.webp";
 import sultanMaaroufHero from "@/assets/projects/sultan-maarouf-law-office/01-homepage-hero.png";
 import bamaSmartSolutionHero from "@/assets/projects/bama-smart-solution/01-homepage-hero.png";
+import mohammedBawazirTradingHero from "@/assets/projects/mohammed-bawazir-trading/01-homepage-hero.png";
 
 export const portfolioProjects = [
   {
@@ -253,5 +254,17 @@ export const portfolioProjects = [
     disciplines: "Bilingual Website Experience · UX/UI · Smart Solution Presentation",
     span: "wide",
     ratio: "aspect-[21/9]",
+  },
+  {
+    n: "22",
+    t: "Mohammed Bawazir Trading Company",
+    slug: "mohammed-bawazir-trading",
+    cat: "Corporate Website Design & Development",
+    img: mohammedBawazirTradingHero,
+    year: "2026",
+    disciplines:
+      "Corporate Website Design · UX/UI · Bilingual Experience · Brand Portfolio · Product Catalog",
+    span: "wide",
+    ratio: "aspect-[2558/1229]",
   },
 ] as const;

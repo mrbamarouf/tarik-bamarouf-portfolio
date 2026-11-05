@@ -872,6 +872,30 @@ const projectImageMetadataByPath: Record<string, ProjectImageMetadata> = {
     height: 1840,
     variants: [960, 1600, 2400, 3200],
   },
+  "../assets/projects/mohammed-bawazir-trading/01-homepage-hero.png": {
+    width: 5116,
+    height: 2458,
+  },
+  "../assets/projects/mohammed-bawazir-trading/02-infrastructure-and-sectors.png": {
+    width: 5116,
+    height: 2446,
+  },
+  "../assets/projects/mohammed-bawazir-trading/03-brand-portfolio.png": {
+    width: 5082,
+    height: 2054,
+  },
+  "../assets/projects/mohammed-bawazir-trading/04-saudi-distribution-network.png": {
+    width: 5112,
+    height: 2452,
+  },
+  "../assets/projects/mohammed-bawazir-trading/05-products-and-company-history.png": {
+    width: 5110,
+    height: 2476,
+  },
+  "../assets/projects/mohammed-bawazir-trading/06-news-and-events.png": {
+    width: 5100,
+    height: 2416,
+  },
 };
 
 function buildSrcSet(path: string, metadata: ProjectImageMetadata) {

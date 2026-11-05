@@ -664,6 +664,7 @@ export const siteCopy = {
 
 type ProjectCopy = {
   name?: string;
+  displayLocalizedIdentity?: boolean;
   category?: string;
   disciplines?: string;
   intro?: string;
@@ -3244,21 +3245,131 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
         "أصبح BAMA Smart Solution موقعًا تقنيًا ثنائي اللغة بطابع فاخر، يربط اكتشاف الحلول، وفئات المنتجات، وسرد المنزل الذكي، والأمان، والمراقبة، وإنترنت الأشياء، وتموضع المنظومة ضمن تجربة رقمية متجاوبة واحدة.",
     },
   },
+  "mohammed-bawazir-trading": {
+    en: {
+      name: "Mohammed Bawazir Trading Company",
+      category: "Corporate Website Design & Development",
+      disciplines:
+        "Corporate Website Design · UX/UI · Bilingual Experience · Brand Portfolio · Product Catalog",
+      intro:
+        "A bilingual corporate website for Mohammed Bawazir Trading Company, bringing business sectors, brand relationships, product ranges, distribution coverage, company history, and current news into one clear digital experience.",
+      details: {
+        client: "Mohammed Bawazir Trading Company",
+        industry: "Trading & Distribution / Saudi Arabia",
+        services:
+          "Corporate Website Design · UX/UI · Website Development · Bilingual Arabic/English Experience · Business Sectors · Brand Portfolio · Product Catalog · Saudi Distribution Network · Company History · News & Events",
+        platform: "Corporate Website",
+      },
+      overview: {
+        challenge:
+          "Mohammed Bawazir Trading Company needed a corporate experience that could make a broad trading and distribution offer easy to understand across Arabic and English.",
+        approach:
+          "The website was organized around a clear progression from the company introduction to infrastructure, business sectors, brand portfolio, Saudi distribution network, products, company history, and news.",
+        outcome:
+          "The resulting website gives the company a structured bilingual digital presence for presenting its business areas, product range, brand relationships, distribution context, heritage, and current activity.",
+      },
+      gallery: [
+        {
+          title: "Infrastructure & Business Sectors",
+          caption:
+            "The opening content layer combines company infrastructure with a clear introduction to the trading sectors and their product context.",
+        },
+        {
+          title: "Brand Portfolio",
+          caption:
+            "The brand portfolio organizes partner brands in a clean, browseable system connected to the wider Saudi distribution story.",
+        },
+        {
+          title: "Saudi Distribution Network",
+          caption:
+            "A dedicated network view maps the company’s regional presence alongside the operational context behind its distribution offering.",
+        },
+        {
+          title: "Products & Company History",
+          caption:
+            "Product categories and company history are presented together to connect the current catalogue with the company’s long-standing trading story.",
+        },
+        {
+          title: "News & Events",
+          caption:
+            "The closing news section surfaces company updates, event activity, and direct business-enquiry pathways.",
+        },
+      ],
+      reflection:
+        "Mohammed Bawazir Trading Company became a bilingual corporate website that brings sectors, brands, products, distribution, company history, and news together in one responsive experience.",
+    },
+    ar: {
+      name: "شركة محمد باوزير للتجارة",
+      displayLocalizedIdentity: true,
+      category: "تصميم وتطوير موقع إلكتروني لشركة تجارية",
+      disciplines:
+        "تصميم وتطوير موقع إلكتروني لشركة تجارية · تجربة وواجهة المستخدم · تجربة ثنائية اللغة · عرض العلامات والمنتجات",
+      intro:
+        "موقع إلكتروني مؤسسي ثنائي اللغة لشركة محمد باوزير للتجارة، يجمع قطاعات الأعمال، والعلامات التجارية، والمنتجات، والتوزيع، وتاريخ الشركة، والأخبار ضمن تجربة رقمية واضحة.",
+      details: {
+        client: "شركة محمد باوزير للتجارة",
+        industry: "التجارة والتوزيع / المملكة العربية السعودية",
+        services:
+          "تصميم موقع مؤسسي · تجربة وواجهة المستخدم · تطوير الموقع · تجربة عربية/إنجليزية · عرض قطاعات الأعمال · محفظة العلامات التجارية · كتالوج المنتجات · شبكة التوزيع السعودية · تاريخ الشركة · الأخبار والفعاليات",
+        platform: "موقع إلكتروني مؤسسي",
+      },
+      overview: {
+        challenge:
+          "احتاجت شركة محمد باوزير للتجارة إلى تجربة مؤسسية تنظّم نطاق أعمالها في التجارة والتوزيع وتسهّل استكشافه باللغتين العربية والإنجليزية.",
+        approach:
+          "نُظمت التجربة بتسلسل واضح يبدأ بتعريف الشركة، ثم البنية التشغيلية وقطاعات الأعمال، ومحفظة العلامات التجارية، وشبكة التوزيع في المملكة، والمنتجات، وتاريخ الشركة، والأخبار.",
+        outcome:
+          "يقدّم الموقع حضورًا رقميًا مؤسسيًا ثنائي اللغة لعرض مجالات الأعمال، والمنتجات، والعلامات التجارية، وسياق التوزيع، وتاريخ الشركة، ونشاطها الحالي.",
+      },
+      gallery: [
+        {
+          title: "البنية التشغيلية وقطاعات الأعمال",
+          caption:
+            "تجمع طبقة المحتوى الافتتاحية بين البنية التشغيلية للشركة وتعريف واضح بقطاعات التجارة وسياق المنتجات.",
+        },
+        {
+          title: "محفظة العلامات التجارية",
+          caption:
+            "تنظم محفظة العلامات الشريكة داخل نظام واضح وسهل الاستكشاف مرتبط بقصة التوزيع في المملكة.",
+        },
+        {
+          title: "شبكة التوزيع السعودية",
+          caption:
+            "يعرض مشهد مخصص للشبكة الحضور الإقليمي للشركة إلى جانب السياق التشغيلي لعرض التوزيع.",
+        },
+        {
+          title: "المنتجات وتاريخ الشركة",
+          caption:
+            "يُعرض كتالوج المنتجات وتاريخ الشركة معًا لربط الفئات الحالية بقصة الشركة التجارية الممتدة.",
+        },
+        {
+          title: "الأخبار والفعاليات",
+          caption:
+            "يعرض القسم الختامي تحديثات الشركة، وأنشطة الفعاليات، ومسارات مباشرة للاستفسارات التجارية.",
+        },
+      ],
+      reflection:
+        "أصبح موقع شركة محمد باوزير للتجارة تجربة مؤسسية ثنائية اللغة تجمع القطاعات والعلامات والمنتجات والتوزيع وتاريخ الشركة والأخبار ضمن تجربة متجاوبة واحدة.",
+    },
+  },
 };
 
 export function projectDisplay(slug: string, language: Language) {
   const copy = projectCopy[slug]?.[language] ?? {};
   const officialCopy = projectCopy[slug]?.en;
+  const useLocalizedIdentity = language === "ar" && copy.displayLocalizedIdentity === true;
 
   if (!officialCopy) return copy;
 
   return {
     ...copy,
-    name: officialCopy.name ?? copy.name,
+    name: useLocalizedIdentity ? copy.name : officialCopy.name ?? copy.name,
     details: copy.details
       ? {
           ...copy.details,
-          client: officialCopy.details?.client ?? copy.details.client,
+          client: useLocalizedIdentity
+            ? copy.details.client
+            : officialCopy.details?.client ?? copy.details.client,
         }
       : copy.details,
   };

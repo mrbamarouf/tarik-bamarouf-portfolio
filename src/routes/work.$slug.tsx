@@ -190,6 +190,12 @@ import bamaSmartSolutionNetworks from "@/assets/projects/bama-smart-solution/02-
 import bamaSmartSolutionSmartHome from "@/assets/projects/bama-smart-solution/03-smart-home.png";
 import bamaSmartSolutionConnectedDevices from "@/assets/projects/bama-smart-solution/04-connected-devices.png";
 import bamaSmartSolutionEcosystem from "@/assets/projects/bama-smart-solution/05-integrated-ecosystem.png";
+import mohammedBawazirTradingHero from "@/assets/projects/mohammed-bawazir-trading/01-homepage-hero.png";
+import mohammedBawazirTradingInfrastructure from "@/assets/projects/mohammed-bawazir-trading/02-infrastructure-and-sectors.png";
+import mohammedBawazirTradingBrands from "@/assets/projects/mohammed-bawazir-trading/03-brand-portfolio.png";
+import mohammedBawazirTradingDistribution from "@/assets/projects/mohammed-bawazir-trading/04-saudi-distribution-network.png";
+import mohammedBawazirTradingProducts from "@/assets/projects/mohammed-bawazir-trading/05-products-and-company-history.png";
+import mohammedBawazirTradingNews from "@/assets/projects/mohammed-bawazir-trading/06-news-and-events.png";
 
 type GalleryItem = { image: string; title: string; caption: string; fit?: "cover" | "contain" };
 
@@ -1404,6 +1410,70 @@ const PROJECTS: ProjectData[] = [
     ],
     reflection:
       "BAMA Smart Solution became a premium bilingual smart-technology website, connecting solution discovery, product categories, smart-home storytelling, security, surveillance, IoT, and ecosystem positioning in one responsive digital experience.",
+  },
+  {
+    slug: "mohammed-bawazir-trading",
+    name: "Mohammed Bawazir Trading Company",
+    category: "Corporate Website Design & Development",
+    intro:
+      "A bilingual corporate website for Mohammed Bawazir Trading Company, bringing business sectors, brand relationships, product ranges, distribution coverage, company history, and current news into one clear digital experience.",
+    image: mohammedBawazirTradingHero,
+    heroFit: "contain",
+    details: {
+      client: "Mohammed Bawazir Trading Company",
+      industry: "Trading & Distribution / Saudi Arabia",
+      services:
+        "Corporate Website Design · UX/UI · Website Development · Bilingual Arabic/English Experience · Business Sectors · Brand Portfolio · Product Catalog · Saudi Distribution Network · Company History · News & Events",
+      year: "2026",
+      platform: "Corporate Website",
+    },
+    overview: {
+      challenge:
+        "Mohammed Bawazir Trading Company needed a corporate experience that could make a broad trading and distribution offer easy to understand across Arabic and English.",
+      approach:
+        "The website was organized around a clear progression from the company introduction to infrastructure, business sectors, brand portfolio, Saudi distribution network, products, company history, and news.",
+      outcome:
+        "The resulting website gives the company a structured bilingual digital presence for presenting its business areas, product range, brand relationships, distribution context, heritage, and current activity.",
+    },
+    gallery: [
+      {
+        image: mohammedBawazirTradingInfrastructure,
+        title: "Infrastructure & Business Sectors",
+        caption:
+          "The opening content layer combines company infrastructure with a clear introduction to the trading sectors and their product context.",
+        fit: "contain",
+      },
+      {
+        image: mohammedBawazirTradingBrands,
+        title: "Brand Portfolio",
+        caption:
+          "The brand portfolio organizes partner brands in a clean, browseable system connected to the wider Saudi distribution story.",
+        fit: "contain",
+      },
+      {
+        image: mohammedBawazirTradingDistribution,
+        title: "Saudi Distribution Network",
+        caption:
+          "A dedicated network view maps the company’s regional presence alongside the operational context behind its distribution offering.",
+        fit: "contain",
+      },
+      {
+        image: mohammedBawazirTradingProducts,
+        title: "Products & Company History",
+        caption:
+          "Product categories and company history are presented together to connect the current catalogue with the company’s long-standing trading story.",
+        fit: "contain",
+      },
+      {
+        image: mohammedBawazirTradingNews,
+        title: "News & Events",
+        caption:
+          "The closing news section surfaces company updates, event activity, and direct business-enquiry pathways.",
+        fit: "contain",
+      },
+    ],
+    reflection:
+      "Mohammed Bawazir Trading Company became a bilingual corporate website that brings sectors, brands, products, distribution, company history, and news together in one responsive experience.",
   },
 ];
 
