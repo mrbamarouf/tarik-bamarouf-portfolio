@@ -1,4 +1,4 @@
-import { Identity } from "@/components/city/Identity";
+import { Overture } from "@/components/city/Overture";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -194,14 +194,13 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const [opening, setOpening] = useState(true);
-  const { isArabic } = useLanguage();
   useEffect(() => {
     if (!opening) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setOpening(false);
       return;
     }
-    const id = window.setTimeout(() => setOpening(false), 4650);
+    const id = window.setTimeout(() => setOpening(false), 6450);
     return () => clearTimeout(id);
   }, [opening]);
 
@@ -209,20 +208,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ProductionReliabilityGuards />
       <GoogleAnalyticsPageViews />
-      {opening && (
-        <div
-          className="overture"
-          onAnimationEnd={(e) => {
-            if (e.target === e.currentTarget) setOpening(false);
-          }}
-        >
-          <div className="foyer" />
-          <div className="inscription">
-            <Identity />
-          </div>
-          <button onClick={() => setOpening(false)}>{isArabic ? "تخطي" : "Skip"}</button>
-        </div>
-      )}
+      {opening && <Overture finish={() => setOpening(false)} />}
       <PortfolioExperience opening={opening} />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />

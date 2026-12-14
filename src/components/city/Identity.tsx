@@ -1,8 +1,14 @@
-// Replace the typeset name here when the personal artwork is supplied.
+import signature from "@/assets/signature.webp";
+
 export function Identity() {
   return (
-    <span className="identity" dir="ltr" lang="en">
-      TARIK <span>BAMAROUF</span>
-    </span>
+    <img
+      className="identity"
+      width="1008"
+      height="433"
+      src={signature}
+      alt="Tarik Bamarouf"
+      draggable="false"
+    />
   );
 }

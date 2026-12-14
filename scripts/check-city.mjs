@@ -158,3 +158,23 @@ test("every district view, room, editorial scene and light exposure has its own 
     hashes.add(digest);
   }
 });
+
+test("the work index and solar opening use distinct WebPs and the approved signature", () => {
+  const sources = [
+    ...entrances.map(({ slug }) => "bands/" + slug),
+    ...["water-day", "water-night", "wood-day", "wood-night"].map((name) => "intro/" + name),
+  ];
+  const hashes = new Set();
+  for (const name of sources) {
+    const bytes = readFileSync(resolve("src/assets", name + ".webp"));
+    assert.equal(bytes.toString("ascii", 8, 12), "WEBP", name);
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    assert(!hashes.has(hash), name + " repeats an asset");
+    hashes.add(hash);
+  }
+  const signature = readFileSync("src/assets/signature.webp");
+  assert.equal(
+    createHash("sha256").update(signature).digest("hex"),
+    "438d7de0152498d930c40f03e3a8c8f59de4aa094f71249e001cb74799a4126b",
+  );
+});

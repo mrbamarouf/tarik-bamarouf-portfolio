@@ -125,15 +125,28 @@
   --rail: calc(max(14px, env(safe-area-inset-top)) + 54px);
 }
 .identity {
-  display: inline-block;
-  white-space: nowrap;
-  font:
-    500 16px/1.14 "Times New Roman",
-    serif;
-  letter-spacing: 0.15em;
+  display: block;
+  width: clamp(120px, 11.2vw, 204px);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 0.4px #fff7e2) drop-shadow(0 0 0.6px #fff7e2)
+    drop-shadow(0 1px 2px #060a0d);
 }
-.identity span {
-  font: inherit;
+.jc-home {
+  min-width: 0;
+}
+.jc-home .identity {
+  width: clamp(130px, min(12.6vw, 18dvh), 212px);
+}
+@media (max-width: 700px) {
+  .jc-home .identity {
+    width: clamp(78px, 28vw, 132px);
+  }
+}
+@media (max-width: 370px), (max-height: 540px) and (orientation: landscape) {
+  .jc-home .identity {
+    width: 82px;
+  }
 }
 .jc button {
   font-weight: 500;
@@ -437,9 +450,7 @@
   z-index: 2;
   gap: clamp(14px, 2.1vw, 42px);
 }
-.jc-home .identity {
-  font-size: clamp(15px, 1.25vw, 26px);
-}
+
 .jc-nav {
   gap: clamp(16px, 1.9vw, 36px);
   margin: auto;
@@ -743,110 +754,6 @@
   width: 15px;
   height: 15px;
 }
-.overture {
-  position: fixed;
-  inset: 0;
-  height: 100dvh;
-  background: #080706;
-  z-index: 1000;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  color: #ffedc9;
-  animation: arrival 4.5s ease-in-out forwards;
-}
-.foyer {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(#05050544, #09070333),
-    url("/district/p10.webp") center/cover;
-  animation: foyer 4.5s ease both;
-}
-.inscription {
-  position: relative;
-  overflow: hidden;
-  text-align: center;
-  animation: draw 4.4s both;
-}
-.inscription .identity {
-  font-size: clamp(26px, 4.8vw, 110px);
-  line-height: 1.6;
-  color: transparent;
-  background: linear-gradient(
-    111deg,
-    #b48b56,
-    #faecd2 25%,
-    #fff5db 42%,
-    #a68555 56%,
-    #fff9db 67%,
-    #bb904f
-  );
-  background-size: 240% 100%;
-  background-clip: text;
-  animation: glint 4.25s ease-in-out both;
-}
-.overture button {
-  position: absolute;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  right: 5vw;
-  min-height: 44px;
-  min-width: 52px;
-  cursor: pointer;
-  font-size: 15px;
-}
-@keyframes arrival {
-  0%,
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes foyer {
-  0% {
-    transform: scale(1);
-    opacity: 0.1;
-  }
-  38% {
-    opacity: 1;
-  }
-  75% {
-    transform: scale(1.09);
-  }
-  100% {
-    transform: scale(1.36);
-  }
-}
-@keyframes draw {
-  0%,
-  10% {
-    clip-path: inset(0 50%);
-    opacity: 0;
-  }
-  52%,
-  74% {
-    clip-path: inset(0);
-    opacity: 1;
-    transform: none;
-  }
-  96%,
-  100% {
-    opacity: 0;
-    transform: scale(1.13);
-  }
-}
-@keyframes glint {
-  0%,
-  15% {
-    background-position: 100% 50%;
-  }
-  85%,
-  100% {
-    background-position: 0% 50%;
-  }
-}
 @media (max-width: 1190px) {
   .jc-header {
     gap: 14px;
@@ -1026,20 +933,7 @@
     top: max(7px, env(safe-area-inset-top));
     gap: 6px;
   }
-  .jc-home .identity {
-    font-size: 13px;
-    text-align: left;
-    line-height: 1.2;
-    letter-spacing: 0.12em;
-  }
-  .jc-home .identity span,
-  .inscription .identity span {
-    display: block;
-  }
-  .inscription .identity {
-    font-size: 8.5vw;
-    line-height: 1.28;
-  }
+
   .jc-lang {
     font-size: 12px;
     gap: 0;
@@ -1140,9 +1034,7 @@
   .jc-header {
     gap: 2px;
   }
-  .jc-home .identity {
-    font-size: 11px;
-  }
+
   .jc-mode button {
     width: 28px;
   }

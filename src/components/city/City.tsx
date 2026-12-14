@@ -363,6 +363,7 @@ export function City({ revealed }: { revealed: boolean }) {
       </header>
       {menu && (
         <nav className="jc-menu" dir={direction}>
+          <Identity />
           {nav}
         </nav>
       )}
@@ -492,10 +493,7 @@ export function City({ revealed }: { revealed: boolean }) {
           close={dismiss}
           enter={enter}
           nav={nav}
-          select={(k) => {
-            step(k - i);
-            close();
-          }}
+          night={night}
         />
       )}
       {revealed && view && <Viewer screens={screens} index={i} step={step} close={close} />}

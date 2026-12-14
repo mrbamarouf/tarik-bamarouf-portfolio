@@ -9,14 +9,16 @@ import {
   INSTAGRAM_URL,
   TIKTOK_URL,
 } from "@/lib/contact";
-import { entrances, localized, galleryOf, imagesOf, type Entry } from "./collection";
+import { entrances, localized, type Entry } from "./collection";
 import { professionalCredentialsCopy } from "./studio";
 import studio from "@/assets/bamarouf-studio-logo-full.png";
 import instagram from "@/assets/city-marks/instagram.svg";
 import tiktok from "@/assets/city-marks/tiktok.svg";
 import whatsapp from "@/assets/city-marks/whatsapp.svg";
 import { Identity } from "./Identity";
-import { Mark } from "./Mark";
+import { palette } from "./palette";
+import { WorldIndex } from "./WorldIndex";
+import { DigitalStudio } from "./DigitalStudio";
 import "./studio.css";
 
 const rooms = ["work", "about", "services", "process", "credentials", "contact"];
@@ -28,14 +30,14 @@ export function StudioPanel({
   close,
   enter,
   nav,
-  select,
+  night,
 }: {
   name: string;
   entry?: Entry;
   close: () => void;
   enter: (id: string) => void;
   nav: ReactNode;
-  select: (index: number) => void;
+  night: boolean;
 }) {
   const { language, isArabic: ar, setLanguage } = useLanguage();
   const t = siteCopy[language],
@@ -49,7 +51,8 @@ export function StudioPanel({
   }, []);
   const docs = professionalCredentialsCopy[language];
   const study = entry && localized(entry, language);
-  const screens = study ? imagesOf(study) : [];
+  const theme = entry && palette(entry);
+
   const next =
     study &&
     (entrances.find((e) => e.slug === study.nextSlug) ??
@@ -60,7 +63,9 @@ export function StudioPanel({
       ? docs.title
       : t.nav[name as keyof typeof t.nav] || t.nav.about;
   const number = Math.max(0, rooms.indexOf(name));
-  const picture = entry ? "/district/i" + entry.order + ".webp" : visual(number);
+  const picture = entry
+    ? "/district/i" + entry.order + (night ? "-night" : "") + ".webp"
+    : visual(number);
   const sections = (items: readonly { t: string; d: string }[]) =>
     items.map(({ t, d }) => (
       <section key={t}>
@@ -101,6 +106,9 @@ export function StudioPanel({
       dir={ar ? "rtl" : "ltr"}
       className="city-panel"
       data-page={name}
+      data-world={entry?.slug}
+      data-bright={theme?.bright}
+      style={theme?.style}
       aria-label={title}
       ref={dialog}
       onCancel={(e) => {
@@ -127,109 +135,78 @@ export function StudioPanel({
           </button>
         </header>
         <div className="city-scroll" tabIndex={0}>
-          <aside>
-            <img src={picture} alt="" />
-            {name === "about" && <Identity />}
-          </aside>
+          {["about", "contact", "credentials", "info"].includes(name) && (
+            <aside>
+              <img src={picture} alt="" />
+              {name === "about" && <Identity />}
+            </aside>
+          )}
           <article>
-            <div className="folio" dir="ltr">
-              PORTFOLIO &nbsp; 2027 <i />{" "}
-              {entry
-                ? "Nº " + String(entry.order + 1).padStart(2, "0")
-                : String(number + 1).padStart(2, "0") + " / 06"}
-            </div>
-            <h2 dir="auto">{title}</h2>
+            {name === "work" ? (
+              <div className="index-title">
+                <h2>{title}</h2>
+                <span>
+                  {entrances.length}
+                  {ar ? " مشروعًا" : " projects"}
+                </span>
+              </div>
+            ) : (
+              <h2 dir="auto">{title}</h2>
+            )}
             {study && next ? (
               <>
-                <p>{study.intro}</p>
-                <dl>
-                  {[
-                    [p.client, study.details.client],
-                    [p.industry, study.details.industry],
-                    [p.service, study.details.services],
-                    [p.year, study.details.year],
-                    [p.type, study.details.platform],
-                  ].map(([key, v]) => (
-                    <div key={key}>
-                      <dt>{key}</dt>
-                      <dd dir="auto">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                {study.url && study.url !== "#" && (
-                  <a target="_blank" rel="noreferrer" href={study.url}>
-                    {p.visitWebsite}
-                    <ArrowUpRight />
-                  </a>
-                )}
-                <button
-                  onClick={async () => {
-                    const url = location.origin + location.pathname;
-                    try {
-                      await navigator.clipboard.writeText(url);
-                      setCopied(true);
-                    } catch {
-                      window.prompt(ar ? "رابط المشروع" : "Project URL", url);
-                    }
-                  }}
-                >
-                  {copied ? <Check /> : <Copy />}
-                  {ar ? "نسخ رابط المشروع" : "Copy project link"}
-                </button>
-                {study.overview &&
-                  sections(
-                    (["challenge", "approach", "outcome"] as const).map((k) => ({
-                      t: p[k],
-                      d: study.overview![k],
-                    })),
-                  )}
-                {study.reflection && (
-                  <section>
-                    <h3>{p.reflection}</h3>
-                    <p>{study.reflection}</p>
-                  </section>
-                )}
-                <h3>{p.gallery}</h3>
-                {galleryOf(study).map((s, i) => (
-                  <section key={i}>
-                    <button
-                      onClick={() =>
-                        select(screens.findIndex((screen) => screen.image === s.image))
-                      }
-                    >
-                      {s.title}
+                <p className="abstract">
+                  {study.intro.match(/^.*?[.!؟](?=\s|$)/)?.[0] ?? study.intro}
+                </p>
+                <section className="scope">
+                  <h3>{ar ? "الأعمال المنفذة" : "Scope of work"}</h3>
+                  <p>
+                    {entry?.slug === "khalid-bamarouf"
+                      ? ar
+                        ? "تصميم موقع ثنائي اللغة وتنظيم عرض خدمات هندسة الأنظمة والأتمتة."
+                        : "Bilingual website design and presentation of systems engineering and automation services."
+                      : entry?.slug === "noor-bamarouf"
+                        ? ar
+                          ? "تصميم وتطوير معرض أعمال متجاوب بالعربية والإنجليزية لعرض مشاريع الهوية والتغليف والمطبوعات."
+                          : "Bilingual portfolio design, responsive layouts and front-end development for identity, packaging and print projects."
+                        : study.details.services}
+                  </p>
+                </section>
+                <nav className="project-tools" aria-label={ar ? "روابط المشروع" : "Project links"}>
+                  {study.url && study.url !== "#" && (
+                    <a target="_blank" rel="noreferrer" href={study.url}>
+                      {p.visitWebsite}
                       <ArrowUpRight />
-                    </button>
-                    <p>{s.caption}</p>
-                  </section>
-                ))}
-                <button onClick={() => enter(next.slug)}>
-                  {p.next} · <bdi>{localized(next, language).name}</bdi>
-                  <ArrowUpRight />
-                </button>
+                    </a>
+                  )}
+                  <button
+                    onClick={async () => {
+                      const url = location.origin + location.pathname;
+                      try {
+                        await navigator.clipboard.writeText(url);
+                        setCopied(true);
+                      } catch {
+                        window.prompt(ar ? "رابط المشروع" : "Project URL", url);
+                      }
+                    }}
+                  >
+                    {copied ? <Check /> : <Copy />}
+                    {ar ? "نسخ رابط المشروع" : "Copy project link"}
+                  </button>
+                  <button
+                    onClick={() => enter(next.slug)}
+                    aria-label={p.next + " " + localized(next, language).name}
+                  >
+                    {p.next}
+                    <ArrowUpRight />
+                  </button>
+                </nav>
               </>
             ) : name === "work" ? (
-              <>
-                <p>
-                  {ar
-                    ? "اختر من بين " + entrances.length + " مشروعًا لزيارة عالمه."
-                    : "Explore " + entrances.length + " projects, each in its own setting."}
-                </p>
-                <div className="city-list">
-                  {entrances.map((item, i) => (
-                    <button key={item.slug} data-entry={item.slug} onClick={() => enter(item.slug)}>
-                      <small>{String(i + 1).padStart(2, "0")}</small>
-                      <span className="specimen" data-panel={item.panel}>
-                        <Mark entry={item} />
-                      </span>
-                      <bdi>{localized(item, language).name}</bdi>
-                    </button>
-                  ))}
-                </div>
-              </>
+              <WorldIndex enter={enter} night={night} />
             ) : name === "credentials" ? (
               docs.items.map((doc) => (
-                <section key={doc.title}>
+                <section className="certificate" key={doc.title}>
                   <h3>{doc.title}</h3>
                   <dl>
                     {[
@@ -261,43 +238,12 @@ export function StudioPanel({
                   ))}
                 </section>
               ))
-            ) : name === "services" ? (
-              <>
-                <p>
-                  {ar
-                    ? "من تخطيط الموقع إلى كتابة الشيفرة، أتولى تصميم التجربة وتنفيذها."
-                    : "I work across design and development, from the first site map to a working website."}
-                </p>
-                {t.services.map(({ t }, i) => (
-                  <section key={t} className="service">
-                    <img loading="lazy" src={visual(6 + i)} alt="" />
-                    <div>
-                      <h3>{t}</h3>
-                      <p>{services[i]}</p>
-                    </div>
-                  </section>
-                ))}
-              </>
-            ) : name === "process" ? (
-              <>
-                <p>
-                  {ar
-                    ? "خمس مراحل نراجع فيها القرارات معًا من الفكرة الأولى إلى الإطلاق."
-                    : "Five stages, with time to review each decision together before we move on."}
-                </p>
-                <ol className="method">
-                  {t.steps.map(({ t }, i) => (
-                    <li key={t}>
-                      <span dir="ltr">{String(i + 1).padStart(2, "0")}</span>
-                      <div>
-                        <h3>{t}</h3>
-                        <p>{process[i]}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-                <img className="model" src={visual(11)} loading="lazy" alt="" />
-              </>
+            ) : name === "services" || name === "process" ? (
+              <DigitalStudio
+                kind={name}
+                enter={enter}
+                descriptions={name === "services" ? services : process}
+              />
             ) : name === "contact" ? (
               <>
                 <p>

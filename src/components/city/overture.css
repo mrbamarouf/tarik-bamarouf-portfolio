@@ -1,0 +1,225 @@
+.overture {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  z-index: 1000;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  color: #fff8ea;
+  --runtime: 6.2s;
+  background: linear-gradient(180deg, #020f1d33, #04111b88 55%, #030d1644);
+  animation: arrive var(--runtime) both;
+}
+.overture:not([data-night]) {
+  background: radial-gradient(ellipse at 72% 16%, #26697e, #033043 61%, #011d2a);
+  animation: none;
+}
+.overture :is(.wake, .rowshan),
+.overture :is(.wake, .rowshan) img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.overture[data-night="false"] {
+  --sky: #468ea8;
+}
+.overture[data-night="true"] {
+  --sky: #05132b;
+}
+.wake {
+  background: var(--sky);
+  animation: tide var(--runtime) linear both;
+}
+.wake img {
+  object-position: 70% 55%;
+  transform-origin: 70% 16%;
+  animation: drift var(--runtime) linear both;
+}
+.rowshan {
+  animation: balcony var(--runtime) both;
+}
+.rowshan img {
+  transform-origin: 90% 41%;
+  animation: track var(--runtime) linear both;
+}
+.ink-reveal {
+  position: relative;
+  width: min(48vw, 79vh, 820px);
+  animation: inscribe var(--runtime) both;
+}
+.ink-reveal:before {
+  content: "";
+  position: absolute;
+  inset: -55% -36%;
+  background: radial-gradient(ellipse, #02101ad9, transparent 69%);
+}
+.ink-reveal img.identity {
+  position: relative;
+  width: 100%;
+  filter: drop-shadow(0 0 1px #fff4db) drop-shadow(0 2px 7px #04060bd9);
+  mask-image: linear-gradient(100deg, #000 46%, transparent 51%);
+  mask-size: 250% 100%;
+  animation: ink var(--runtime) linear both;
+}
+.overture button {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  right: max(4vw, env(safe-area-inset-right));
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  background: #02152099;
+  border: 1px solid #ffffff66;
+  border-radius: 24px;
+  padding: 0 19px;
+  backdrop-filter: blur(8px);
+}
+.overture button[dir="rtl"] svg {
+  transform: rotate(180deg);
+}
+.overture[data-night] + .site-main .jc-stage {
+  transform-origin: 54% 58%;
+  animation: land 6.2s cubic-bezier(0.19, 0.6, 0.44, 1) both;
+}
+.overture[data-night] + .site-main :is(.jc-header, .jc-shore, .jc-title, .jc-gallery) {
+  animation: unveil 6.2s ease-out both;
+}
+@keyframes land {
+  0%,
+  49% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes unveil {
+  0%,
+  88% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes arrive {
+  0%,
+  84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tide {
+  0%,
+  42% {
+    opacity: 1;
+  }
+  52%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  0% {
+    transform: scale(1.37) translateY(-3%);
+  }
+  43%,
+  100% {
+    transform: scale(1.02);
+  }
+}
+@keyframes balcony {
+  0%,
+  24% {
+    opacity: 0;
+  }
+  38%,
+  50% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes track {
+  0%,
+  23% {
+    transform: scale(1.42) translateX(2%);
+  }
+  72%,
+  100% {
+    transform: scale(1.04) translateX(-2%);
+  }
+}
+@keyframes inscribe {
+  0%,
+  53% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  67%,
+  84% {
+    opacity: 1;
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: scale(1.07);
+  }
+}
+@keyframes ink {
+  0%,
+  54% {
+    mask-position: 100% 50%;
+  }
+  75%,
+  100% {
+    mask-position: 0% 50%;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .rowshan img {
+    object-position: 54% center;
+    transform-origin: 74% 40%;
+  }
+  .wake img {
+    object-position: 76% center;
+  }
+  .ink-reveal {
+    width: 72vw;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .ink-reveal {
+    width: 88vw;
+    top: -4dvh;
+  }
+  .rowshan img {
+    object-position: 61% center;
+  }
+  .wake img {
+    object-position: 83% center;
+    transform-origin: 50% 0;
+  }
+  .overture[data-night] + .site-main .jc-stage {
+    transform-origin: 40% 68%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overture {
+    display: none;
+  }
+}

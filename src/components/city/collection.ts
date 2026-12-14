@@ -299,7 +299,7 @@ export function galleryOf(p: ProjectData): Screen[] {
 }
 
 // Vite publishes byte-identical files at one URL. Keep the original chapter
-// order and captions in the information panel while exhibiting each photo once.
+// order and captions in the source data while exhibiting each photo once.
 export function imagesOf(p: ProjectData): Screen[] {
   const used = new Set<string>();
   return galleryOf(p).filter((s) => {
