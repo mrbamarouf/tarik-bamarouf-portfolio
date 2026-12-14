@@ -22,6 +22,8 @@ import { entrances, imagesOf, localized } from "./collection";
 import { StudioPanel } from "./StudioPanel";
 import { isNight, type LightMode } from "./sun";
 import { Viewer } from "./Viewer";
+import { wheelGesture, transitioning } from "./navigation";
+import { useStage } from "./useStage";
 import "./city.css";
 
 const modes = [
@@ -81,7 +83,19 @@ export function City({ revealed }: { revealed: boolean }) {
   });
   const moved = useRef(false);
   const drag = useRef<{ x: number; y: number; at: number } | null>(null);
-  const wheel = useRef(0);
+  const stage = useStage();
+  const wheel = useRef(wheelGesture());
+  function home() {
+    drag.current = null;
+    moved.current = false;
+    setMenu(false);
+    pan(0);
+    history.replace("/");
+    history.flush();
+    requestAnimationFrame(() =>
+      stage.current?.querySelector<HTMLButtonElement>(".jc-home")?.focus({ preventScroll: true }),
+    );
+  }
   const direction = ar ? "rtl" : "ltr";
   const copy = siteCopy[language];
   const back = ar ? "العودة إلى المدينة" : "Back to city";
@@ -169,6 +183,7 @@ export function City({ revealed }: { revealed: boolean }) {
     s.target = entry?.slug ?? null;
     if (inside) pan(door + 1);
     else if (station(hash)) pan(station(hash));
+    else if (!panel && pathname === "/" && !hash) pan(0);
   }, [hash, pathname, door, entry, inside, view, panel]);
   useEffect(() => {
     const refresh = () => {
@@ -220,7 +235,10 @@ export function City({ revealed }: { revealed: boolean }) {
     if (Math.abs(d) < 9 && !moved.current) return;
     moved.current = true;
     e.currentTarget.setPointerCapture(e.pointerId);
-    if (!inside) pan(start.at + Math.max(-1, Math.min(1, d / Math.min(540, innerWidth * 0.61))));
+    if (!inside)
+      pan(
+        start.at + Math.max(-1, Math.min(1, d / Math.min(540, e.currentTarget.clientWidth * 0.61))),
+      );
   }
   function finish(e: PointerEvent<HTMLDivElement>) {
     const start = drag.current;
@@ -256,6 +274,7 @@ export function City({ revealed }: { revealed: boolean }) {
   return (
     <section
       className="jc"
+      ref={stage}
       lang={language}
       dir="ltr"
       data-position={at}
@@ -277,11 +296,20 @@ export function City({ revealed }: { revealed: boolean }) {
           pan(at);
         }}
         onWheel={(e) => {
-          const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-          if (Math.abs(d) < 3 || performance.now() - wheel.current < 380 || e.ctrlKey) return;
-          wheel.current = performance.now();
-          if (inside) step(Math.sign(d));
-          else shift(Math.sign(d));
+          const district = e.currentTarget.querySelector(".district");
+          const busy =
+            !!drag.current ||
+            !revealed ||
+            !!panel ||
+            !!menu ||
+            !!view ||
+            district?.getAttribute("data-loading") === "true" ||
+            transitioning(district?.querySelector(".active") ?? null) ||
+            transitioning(e.currentTarget.querySelector(".jc-picture img"));
+          const delta = wheel.current(e, performance.now(), busy);
+          if (!delta) return;
+          if (inside) step(delta);
+          else shift(delta);
         }}
         onClickCapture={(e) => {
           if (moved.current && e.detail) {
@@ -301,18 +329,7 @@ export function City({ revealed }: { revealed: boolean }) {
         />
       </div>
       <header className="jc-header">
-        <button
-          className="jc-home"
-          onClick={() => {
-            setMenu(false);
-            if (inside) leave();
-            else {
-              pan(0);
-              history.replace("/");
-            }
-          }}
-          aria-label={ar ? "البداية" : "Home"}
-        >
+        <button className="jc-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
           <Identity />
         </button>
         {inside ? (
@@ -363,7 +380,9 @@ export function City({ revealed }: { revealed: boolean }) {
       </header>
       {menu && (
         <nav className="jc-menu" dir={direction}>
-          <Identity />
+          <button className="signed-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
+            <Identity />
+          </button>
           {nav}
         </nav>
       )}
@@ -491,12 +510,16 @@ export function City({ revealed }: { revealed: boolean }) {
           name={panel}
           entry={entry}
           close={dismiss}
+          home={home}
+          at={at}
           enter={enter}
           nav={nav}
           night={night}
         />
       )}
-      {revealed && view && <Viewer screens={screens} index={i} step={step} close={close} />}
+      {revealed && view && (
+        <Viewer home={home} screens={screens} index={i} step={step} close={close} />
+      )}
     </section>
   );
 }

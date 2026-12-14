@@ -1,17 +1,20 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowLeft, ArrowRight, Maximize2, Minus, Plus, X } from "lucide-react";
 import { useLanguage } from "@/lib/language";
+import { Identity } from "./Identity";
 import type { Screen } from "./collection";
 
 type Point = { x: number; y: number };
 const distance = ([a, b]: Point[]) => Math.hypot(a.x - b.x, a.y - b.y);
 const initial = { x: 0, y: 0, scale: 1 };
 export function Viewer({
+  home,
   screens,
   index,
   step,
   close,
 }: {
+  home: () => void;
   screens: Screen[];
   index: number;
   step: (n: number) => void;
@@ -26,7 +29,7 @@ export function Viewer({
   const origin = useRef<Point | null>(null);
   const title = screens[index].title;
 
-  function limit(value: typeof view) {
+  const limit = useCallback((value: typeof view) => {
     const { scale, x, y } = value,
       img = image.current,
       box = frame.current;
@@ -34,7 +37,7 @@ export function Viewer({
     const maxX = Math.max(0, (scale * img.offsetWidth - box.clientWidth) / 2);
     const maxY = Math.max(0, (scale * img.offsetHeight - box.clientHeight) / 2);
     return { scale, x: Math.max(-maxX, Math.min(x, maxX)), y: Math.max(-maxY, Math.min(y, maxY)) };
-  }
+  }, []);
   function zoom(by: number, anchor?: Point, shift?: Point) {
     set((v) => {
       const scale = Math.max(1, Math.min(8, v.scale * by));
@@ -51,13 +54,20 @@ export function Viewer({
   useEffect(() => {
     const d = modal.current!;
     d.showModal();
-    const reset = () => set(initial);
+    const reset = () => {
+      fingers.current.clear();
+      origin.current = null;
+      set(limit);
+    };
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reset) : null;
+    ro?.observe(frame.current!);
     window.addEventListener("resize", reset);
     return () => {
+      ro?.disconnect();
       d.close();
       window.removeEventListener("resize", reset);
     };
-  }, []);
+  }, [limit]);
   useEffect(() => {
     set(initial);
     fingers.current.clear();
@@ -123,6 +133,9 @@ export function Viewer({
       <header>
         <button onClick={close} aria-label={ar ? "إغلاق" : "Close"}>
           <X />
+        </button>
+        <button className="signed-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
+          <Identity />
         </button>
         <div>
           <button onClick={() => zoom(1 / 1.5)} aria-label={ar ? "تصغير" : "Zoom out"}>

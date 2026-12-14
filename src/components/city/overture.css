@@ -69,6 +69,10 @@
   animation: track var(--runtime) linear both;
 }
 .ink-reveal {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
   position: relative;
   width: min(48vw, 79vh, 820px);
   animation: inscribe var(--runtime) both;
@@ -77,6 +81,7 @@
   content: "";
   position: absolute;
   inset: -55% -36%;
+  pointer-events: none;
   background: radial-gradient(ellipse, #02101ad9, transparent 69%);
 }
 .ink-reveal img.identity {
@@ -87,7 +92,7 @@
   mask-size: 250% 100%;
   animation: ink var(--runtime) linear both;
 }
-.overture button {
+.overture button[dir] {
   position: absolute;
   bottom: max(24px, env(safe-area-inset-bottom));
   right: max(4vw, env(safe-area-inset-right));
@@ -189,15 +194,18 @@
 @keyframes inscribe {
   0%,
   53% {
+    visibility: hidden;
     opacity: 0;
     transform: scale(0.9);
   }
   67%,
   84% {
+    visibility: visible;
     opacity: 1;
   }
   96%,
   100% {
+    visibility: hidden;
     opacity: 0;
     transform: scale(1.07);
   }
@@ -249,5 +257,19 @@
 @media (prefers-reduced-motion: reduce) {
   .overture {
     display: none;
+  }
+}
+@media (horizontal-viewport-segments: 2) {
+  .overture .ink-reveal {
+    position: absolute;
+    left: 5vw;
+    width: 39vw;
+  }
+}
+@media (vertical-viewport-segments: 2) {
+  .overture .ink-reveal {
+    position: absolute;
+    top: 9dvh;
+    width: min(68vw, 76dvh);
   }
 }

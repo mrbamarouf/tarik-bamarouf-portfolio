@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import seaAM from "@/assets/intro/water-day.webp";
@@ -10,6 +11,7 @@ import { Identity } from "./Identity";
 import "./overture.css";
 
 export function Overture({ finish }: { finish: () => void }) {
+  const { history } = useRouter();
   const { isArabic } = useLanguage();
   const [night, setNight] = useState<boolean>();
   useEffect(() => {
@@ -31,9 +33,18 @@ export function Overture({ finish }: { finish: () => void }) {
           <div className="rowshan">
             <img src={night ? woodPM : woodAM} alt="" />
           </div>
-          <div className="ink-reveal">
+          <button
+            type="button"
+            aria-label={isArabic ? "البداية" : "Home"}
+            className="ink-reveal"
+            onClick={() => {
+              history.replace("/");
+              history.flush();
+              finish();
+            }}
+          >
             <Identity />
-          </div>
+          </button>
         </>
       )}
       <button type="button" dir={isArabic ? "rtl" : "ltr"} onClick={finish}>

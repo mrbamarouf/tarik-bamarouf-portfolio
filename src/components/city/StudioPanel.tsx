@@ -28,6 +28,8 @@ export function StudioPanel({
   name,
   entry,
   close,
+  home,
+  at,
   enter,
   nav,
   night,
@@ -35,6 +37,8 @@ export function StudioPanel({
   name: string;
   entry?: Entry;
   close: () => void;
+  home: () => void;
+  at: number;
   enter: (id: string) => void;
   nav: ReactNode;
   night: boolean;
@@ -121,7 +125,9 @@ export function StudioPanel({
     >
       <div className="city-sheet">
         <header>
-          <Identity />
+          <button className="signed-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
+            <Identity />
+          </button>
           {!entry && <nav aria-label={ar ? "الأقسام" : "Sections"}>{nav}</nav>}
           <button
             className="change-language"
@@ -135,10 +141,14 @@ export function StudioPanel({
           </button>
         </header>
         <div className="city-scroll" tabIndex={0}>
-          {["about", "contact", "credentials", "info"].includes(name) && (
+          {["about", "contact", "info"].includes(name) && (
             <aside>
               <img src={picture} alt="" />
-              {name === "about" && <Identity />}
+              {name === "about" && (
+                <button className="signed-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
+                  <Identity />
+                </button>
+              )}
             </aside>
           )}
           <article>
@@ -203,41 +213,52 @@ export function StudioPanel({
                 </nav>
               </>
             ) : name === "work" ? (
-              <WorldIndex enter={enter} night={night} />
+              <WorldIndex enter={enter} night={night} at={at} />
             ) : name === "credentials" ? (
-              docs.items.map((doc) => (
-                <section className="certificate" key={doc.title}>
-                  <h3>{doc.title}</h3>
-                  <dl>
-                    {[
-                      [doc.numberLabel, doc.number],
-                      [docs.activityLabel, doc.activity],
-                      [docs.issueLabel, doc.issue],
-                      [docs.expiryLabel, doc.expiry],
-                    ].map(
-                      ([key, v]) =>
-                        v && (
-                          <div key={key}>
-                            <dt>{key}</dt>
-                            <dd dir="auto">{v}</dd>
-                          </div>
-                        ),
-                    )}
-                  </dl>
-                  {doc.actions.map((action) => (
-                    <a
-                      href={action.href}
-                      aria-label={action.ariaLabel}
-                      key={action.href}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {action.label}
-                      <ArrowUpRight />
-                    </a>
+              <div className="archive">
+                <button className="folio" onClick={home} aria-label={ar ? "البداية" : "Home"}>
+                  <span dir="ltr">PORTFOLIO / 2027</span>
+                  <Identity />
+                  <small>{docs.title}</small>
+                </button>
+                <div className="documents">
+                  {docs.items.map((doc, index) => (
+                    <section className="certificate" key={doc.title}>
+                      <h3>
+                        <span dir="ltr">0{index + 1}</span> {doc.title}
+                      </h3>
+                      <dl>
+                        {[
+                          [doc.numberLabel, doc.number],
+                          [docs.activityLabel, doc.activity],
+                          [docs.issueLabel, doc.issue],
+                          [docs.expiryLabel, doc.expiry],
+                        ].map(
+                          ([key, v]) =>
+                            v && (
+                              <div key={key}>
+                                <dt>{key}</dt>
+                                <dd dir="auto">{v}</dd>
+                              </div>
+                            ),
+                        )}
+                      </dl>
+                      {doc.actions.map((action) => (
+                        <a
+                          href={action.href}
+                          aria-label={action.ariaLabel}
+                          key={action.href}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {action.label}
+                          <ArrowUpRight />
+                        </a>
+                      ))}
+                    </section>
                   ))}
-                </section>
-              ))
+                </div>
+              </div>
             ) : name === "services" || name === "process" ? (
               <DigitalStudio
                 kind={name}

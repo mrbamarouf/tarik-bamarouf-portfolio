@@ -2,7 +2,9 @@
 
 [Review the separate 2027 site](https://tarik-bamarouf-portfolio-2027.vercel.app/)
 
-Updated 14 December 2026 on `preview/jeddah-first-advance-2027`. Only `tarik-bamarouf-portfolio-2027` is the release target. The official domain, main branch and original Vercel project are outside this release.
+Updated 15 December 2026 on `preview/jeddah-first-advance-2027`. Only `tarik-bamarouf-portfolio-2027` is the release target. The official domain, main branch and original Vercel project are outside this release.
+
+The local rollback branch `backup/portfolio-2027-before-master-refinement-20261215` preserves the previous 2027 release at `cc0bbad53a760185462d795cbedaa0aed34be8eb`. Owner review is pending.
 
 The local checkpoint `backup/portfolio-2027-before-rebuild-5a0b810` points to `5a0b8101daa38360e925865594ac8a01bf85b5e4`. Earlier checkpoints remain available at `9101b61` and `c51ac25`.
 
@@ -12,10 +14,19 @@ The local checkpoint `backup/portfolio-2027-before-rebuild-5a0b810` points to `5
 - Tap a sign or its doorway, drag or use arrows to visit 22 stops, or choose a brand in Work. The room, project details, original-image viewer and return to the selected entrance use browser history. Images in the exhibition use responsive sizes, including new derivatives for the last three large PNG collections. Full view uses the original files. The original study data, ordering, artwork and external links remain in place.
 - The existing Jeddah solar calculation uses the date in Asia/Riyadh. Only the architectural environment changes with the light. The controls also allow manual selection.
 - The opening runs for 6.2 seconds. Day and night have dedicated Red Sea and wooden window views. A moving mask reveals the original transparent signature over the arrival in the city. Skip is available from the start. Reduced motion bypasses the sequence. The opening is attached to the document root, so switching languages or changing routes does not restart it.
-- Work displays 22 full-width strips with distinct edge artwork, original logos and numbers. The entire strip opens its destination. Project details take their image from the current room and their colours from the brand palette. They show a short introduction, actual scope and project controls. The full chapter data remains in source and closing details retains the active gallery slide.
-- Four service demonstrations use original work from Opal, Tarta De Amor, Circle Section and SIP. Five stages take the Tarta De Amor example from a concept to an interactive presentation. Drag, swipe, select a stage or use the arrow buttons. About, Credentials, Contact and the mobile menu use the same signature and preserve the contact channels and public documents.
+- Work uses a full-window room, materials, original mark and direct numbered selection on wide screens. Tablets have a split selector and narrow windows use full-width illustrated bands. All three use the same ordered collection. The signature returns to the opening view, while the room’s return control takes you to its door.
+- The four services use Opal, Tarta De Amor, Circle Section and SIP. The five process scenes use MBT, Jorof, Sultan Maarouf Law Office, First Advance and BAMA. Select the signature on the document folio to go home or follow the three original document links. No document data or contact endpoints changed.
+- Wheel motion is grouped until quiet and ignores momentum during loading and transitions. Drag and arrows remain independent. The stage responds to size and available viewport segments. Slow frames reduce decorative effects. A stalled background releases navigation after eight seconds.
 
-## Verification for the interface release
+## Local verification for the 15 December refinement
+
+- TypeScript, scoped ESLint, Prettier, Git whitespace, all 11 Node tests and the production build passed. The main bundle triggered the size advisory at 741 kB minified and 219 kB gzip.
+- Chrome 158 and WebKit 27.2 covered 24 sizes from 320×568 to 3440×1440, including the requested 17. Each engine checked 864 layout states across both languages, with opposite light settings in the two runs. Checked wrapping across 20 widths and interactions with service and process scenes, including 568×320, 844×390 and 932×430.
+- Checked all 22 Work selections at 390, 768 and 1440 pixels and both languages for all doors, gallery navigation, full view and return. Tested signature destinations, the opening and reduced motion. A wheel burst, its tail, a second gesture during motion, reverse horizontal wheel events, dragging and keys were tested in the browser. Checked preservation of slide, project, language and light across 53 resizes, rotations and two simulated hinge orientations.
+- With WebGL disabled and a delayed exterior, wheel navigation recovered. Across three batches of eight visits Chrome retained one settled shot and one sign canvas. Post-collection JavaScript heap readings were 14.0, 14.3 and 14.5 MiB. These figures exclude GPU and decoded image memory. The active renderer uses layered scenes and 2D canvases, so there is no active WebGL context to restore.
+- Touch, fold segments, wheel momentum and device sizes were simulated. No physical phone, tablet, foldable, mouse or trackpad was tested. WebKit is a separate browser engine run. Native Safari automation was disabled, Firefox could not start a test profile and Edge was unavailable.
+
+## Earlier interface verification (14 December)
 
 - TypeScript, scoped ESLint, formatting, Git whitespace, nine Node tests and the production build passed. The tests include all 365 solar boundaries, ordered galleries, duplicate handling, mark provenance, distinct artwork and the signature checksum. The historical 3D camera unit tests cover the archived renderer only.
 - Chrome 158 and WebKit 27.2 checked Arabic and English at 320, 375, 390, 393, 430, 768, 820, 844, 1024, 1180, 1280, 1440, 1680 and 1920 CSS pixels. Additional word wrapping checks covered 20 widths. Mobile and tablet viewports and touch are browser simulations.

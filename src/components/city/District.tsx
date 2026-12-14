@@ -74,7 +74,9 @@ function Street({ shot, enter }: { shot: Frame; enter: (slug: string) => void })
         />
       </picture>
       {stops.map((item) => {
-        const [x, y, w, door] = shot.outside ? fascia[item.order] : harbor[item.order];
+        const [x, y, w, door] = (shot.outside ? fascia[item.order] : harbor[item.order]) ?? [
+          50, 32, 16, 70,
+        ];
         const [left, top, width, bottom] = mobileHarbor[item.order] ?? [];
         return (
           <button
@@ -165,14 +167,23 @@ export function District({ at, entry, night, enter, screen, open }: Props) {
         setReady(true);
       }
     }
-    move().catch(() => {
-      if (!cancelled) {
-        show(next);
-        setFailure(true);
-      }
-    });
+    // A stalled background must never hold the wheel or a project hostage.
+    // Let the visible image finish loading independently of the transition.
+    const fallback = () => {
+      if (cancelled) return;
+      show(next);
+      setFailure(true);
+      cancelled = true;
+      clearTimeout(timer);
+      finish?.();
+    };
+    const deadline = window.setTimeout(fallback, 8000);
+    move()
+      .catch(fallback)
+      .finally(() => clearTimeout(deadline));
     return () => {
       cancelled = true;
+      clearTimeout(deadline);
       clearTimeout(timer);
       finish?.();
     };
@@ -186,7 +197,12 @@ export function District({ at, entry, night, enter, screen, open }: Props) {
 
   // Warm only the two adjacent streets and the room visible at this stop.
   useEffect(() => {
-    if (entry || !ready) return;
+    if (
+      entry ||
+      !ready ||
+      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+    )
+      return;
     const timer = setTimeout(() => {
       const ids = [
         frame(at + 1, undefined, night),
@@ -218,6 +234,7 @@ export function District({ at, entry, night, enter, screen, open }: Props) {
     <>
       <div
         className="district"
+        data-loading={!failure && (!ready || current.id !== frame(at, entry, night).id)}
         data-status={failure ? "fallback" : ready ? "live" : "loading"}
         data-travel={entering ? "moving" : current.room ? "inside" : "city"}
         data-transition={transition}

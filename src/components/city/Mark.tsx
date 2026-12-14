@@ -12,7 +12,9 @@ export function Mark({ entry }: { entry: Entry }) {
       const [x, y, w, h] = entry.crop;
       const dx = w <= 1 ? image.naturalWidth : 1,
         dy = h <= 1 ? image.naturalHeight : 1;
-      const scale = Math.min(1, 640 / Math.max(w * dx, h * dy));
+      // Only the single featured sign needs a large backing store on wide displays.
+      const limit = canvas.closest(".reel-sign") ? 1440 : 640;
+      const scale = Math.min(1, limit / Math.max(w * dx, h * dy));
       canvas.width = Math.round(w * dx * scale);
       canvas.height = Math.round(h * dy * scale);
       const ctx = canvas.getContext("2d")!;

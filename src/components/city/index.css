@@ -1,0 +1,347 @@
+/* One optical field per project. The materials sit behind the original mark. */
+.city-panel[data-page="work"] .city-scroll article {
+  position: relative;
+  max-width: none;
+  padding: 0;
+  height: 100%;
+  margin: 0;
+}
+.city-list {
+  container-type: inline-size;
+  width: 100%;
+}
+.city-list[data-wide="true"] {
+  height: 100%;
+  min-height: 0;
+}
+.city-panel[data-page="work"] .index-title {
+  padding-inline: var(--margin);
+}
+.city-panel[data-page="work"] article:has(.cinema) .index-title {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  color: white;
+  direction: ltr;
+  background: linear-gradient(#03080caa, transparent);
+  width: 100%;
+  pointer-events: none;
+}
+.city-panel[data-page="work"] article:has(.cinema) .index-title h2 {
+  color: white;
+  font-size: clamp(24px, 2.35vw, 50px);
+  margin: 0;
+  text-shadow: 0 1px 12px #030a13aa;
+}
+article:has(.cinema) .index-title span {
+  display: none;
+}
+.cinema {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--base);
+  transition: background 0.72s;
+  --controls: clamp(70px, 10dvh, 130px);
+  --screen: color-mix(in srgb, var(--base) 48%, #060d16);
+  --light: var(--accent);
+}
+.cinema[data-sign-tone="light"] {
+  --screen: color-mix(in srgb, var(--base) 8%, #fff5e0);
+}
+.jc .work-feature {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+.reel,
+.reel:after,
+.reel:before,
+.reel img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.reel {
+  background: var(--screen);
+  animation: project-reveal 0.68s cubic-bezier(0.2, 0.64, 0.25, 1) both;
+  isolation: isolate;
+}
+.reel img {
+  object-fit: cover;
+  max-width: none;
+}
+.reel .work-world {
+  width: 77%;
+  object-position: 50% 54%;
+  mask-image: linear-gradient(90deg, #000 40%, transparent 96%);
+  animation: project-lens 1.25s ease-out both;
+}
+.reel .work-grain {
+  width: 63%;
+  left: auto;
+  object-position: 50% center;
+  opacity: 0.45;
+  mask-image: linear-gradient(90deg, transparent, #000 55%);
+}
+.reel:before {
+  content: "";
+  inset: 0 0 0 auto;
+  width: 60%;
+  background:
+    radial-gradient(ellipse at 56% 50%, var(--screen) 6%, transparent 72%),
+    repeating-linear-gradient(110deg, transparent 0 10%, #fff1 10.1%, transparent 16%);
+  z-index: 1;
+}
+.reel:after {
+  content: "";
+  background: linear-gradient(
+    0deg,
+    #040b11 0%,
+    #040b11a3 15%,
+    transparent 34%,
+    transparent 83%,
+    #02091146
+  );
+  z-index: 2;
+}
+.reel-sign {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 23% 6% 34% 54%;
+  z-index: 2;
+  grid-template: 100%/100%;
+}
+.reel-sign .brand-art {
+  width: 90%;
+  height: 84%;
+  min-width: 0;
+  min-height: 0;
+  filter: drop-shadow(0 2px 3px #1112);
+  transition: transform 0.6s;
+}
+.enter-world {
+  position: absolute;
+  right: 4.4%;
+  bottom: calc(var(--controls) + 4%);
+  color: #fff;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: clamp(48px, 4.8vw, 88px);
+  aspect-ratio: 1;
+  background: #060e1866;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  transition: background 0.4s;
+}
+.jc .enter-world svg {
+  width: 44%;
+  height: auto;
+  stroke-width: 1.4;
+}
+@media (hover: hover) {
+  .work-feature:hover .reel-sign canvas {
+    transform: scale(1.045);
+  }
+  .work-feature:hover .enter-world {
+    background: #070d16cc;
+  }
+}
+.reel-control,
+.city-sheet .reel-stops {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  color: #fef6e7;
+  font-variant-numeric: tabular-nums;
+}
+.reel-control {
+  left: 4%;
+  bottom: calc(var(--controls) + 4%);
+  gap: clamp(10px, 1.3vw, 34px);
+  border-radius: 50px;
+  background: linear-gradient(120deg, #03070d99, #090b0e55);
+  border: 1px solid #ffeacf47;
+  padding: 3px 5px;
+  backdrop-filter: blur(12px);
+}
+.reel-control button {
+  width: 46px;
+}
+.reel-control output {
+  font-size: clamp(14px, 1.16vw, 24px);
+  white-space: nowrap;
+}
+.reel-control strong {
+  font: italic 1.65em Georgia;
+  margin-right: 0.22em;
+}
+.city-sheet .reel-stops {
+  inset: auto 4% 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: var(--controls);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.jc .reel-stops button {
+  font: 500 clamp(13px, 1.02vw, 22px) Arial;
+  position: relative;
+  min-width: 0;
+  color: #fffdf0;
+  transition: color 0.3s;
+}
+.reel-stops button:before {
+  content: "";
+  position: absolute;
+  inset: 0 1px auto;
+  height: 1px;
+  background: #f8f0e46b;
+  transition:
+    height 0.36s,
+    background 0.36s;
+}
+.reel-stops button:is(:hover, [aria-pressed="true"]):before {
+  height: 4px;
+  background: #ffe3ae;
+  box-shadow: 0 2px 14px #ffcf84a1;
+}
+.jc .reel-stops button:is(:hover, [aria-pressed="true"]),
+.jc .cinema .reel-control button:hover {
+  color: #ffdda1;
+}
+.jc .reel-stops button[aria-pressed="true"] {
+  font-weight: 700;
+  font-size: 1.1em;
+}
+.jc .cinema .work-feature:focus-visible {
+  outline-offset: -6px;
+}
+@keyframes project-reveal {
+  from {
+    opacity: 0;
+    transform: translateX(1.8%) scale(1.03);
+  }
+}
+@keyframes project-lens {
+  from {
+    transform: scale(1.08);
+  }
+}
+@container (width < 1040px) {
+  .cinema {
+    --controls: calc(100px + env(safe-area-inset-bottom));
+  }
+  .city-sheet .reel-stops {
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .reel .work-world {
+    width: 100%;
+    height: 71%;
+    object-position: center;
+    mask-image: linear-gradient(#000 40%, transparent);
+  }
+  .reel .work-grain {
+    width: 100%;
+    height: 44%;
+    top: 42%;
+    mask-image: linear-gradient(transparent, #000 45%, transparent);
+  }
+  .reel:before {
+    width: 100%;
+    height: 64%;
+    top: auto;
+    background: radial-gradient(ellipse, var(--screen) 10%, transparent 73%);
+  }
+  .reel-sign {
+    inset: 49% 19% 30%;
+  }
+}
+.city-panel[data-page="work"] article:has(.band) {
+  height: auto;
+}
+.city-panel[data-page="work"] .city-list[data-wide="false"] {
+  gap: 2px;
+}
+.city-panel[data-page="work"] .city-list .band {
+  aspect-ratio: 3.35;
+  max-height: 216px;
+}
+.city-list .band:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 1px #fff5,
+    inset 0 -2px 3px #03091240;
+  background: linear-gradient(115deg, #fff1, transparent 20%, transparent 74%, #0001);
+  pointer-events: none;
+}
+.city-list .band .brand-art {
+  z-index: 1;
+}
+.jc[data-night="true"] .band .material {
+  filter: brightness(0.83);
+}
+.city-panel .city-sheet nav.reel-stops {
+  display: grid;
+  align-items: center;
+}
+.city-panel .city-sheet .reel-stops button {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
+}
+.city-panel .city-sheet .reel-stops button:focus-visible {
+  outline-color: #fff;
+}
+.city-panel .city-sheet .reel-stops button {
+  font-variant-numeric: tabular-nums;
+}
+.reel-sign canvas {
+  max-width: 100%;
+  max-height: 100%;
+}
+.cinema[data-active="opal-stones"] .reel-sign {
+  background: radial-gradient(ellipse, #0009, transparent 70%);
+}
+
+.city-panel .city-sheet nav.reel-stops {
+  overflow: auto;
+  scrollbar-width: thin;
+  align-content: start;
+  grid-auto-rows: minmax(44px, 1fr);
+}
+@container (max-width:1039.98px) {
+  .city-panel .city-sheet nav.reel-stops {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(11, minmax(0, 1fr));
+  }
+}
+.city-panel[data-page="work"] .city-scroll:has(.cinema) {
+  overscroll-behavior: contain;
+}
+.city-panel[data-page="work"] .city-scroll:has(.cinema) .mobile-sections {
+  display: none;
+}
+.jc .cinema .reel-control {
+  color: #fff9f3;
+}
+.jc .cinema .work-feature img {
+  pointer-events: none;
+}

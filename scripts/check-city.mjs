@@ -178,3 +178,24 @@ test("the work index and solar opening use distinct WebPs and the approved signa
     "438d7de0152498d930c40f03e3a8c8f59de4aa094f71249e001cb74799a4126b",
   );
 });
+
+const { wheelGesture } = await server.ssrLoadModule("/src/components/city/navigation.ts");
+test("a long wheel stream and its momentum advance a single stop", () => {
+  const send = wheelGesture();
+  const series = [450, 310, 150, 109, 82, 60, 44, 28, 19, 16, 12, 8, 6, 4, 2, 1];
+  assert.deepEqual(
+    series.map((deltaY, i) => send({ deltaX: 0, deltaY, deltaMode: 0 }, i * 88, i > 0 && i < 10)),
+    [1, ...series.slice(1).map(() => 0)],
+  );
+  assert.equal(send({ deltaMode: 1, deltaY: -1, deltaX: 0 }, 1600, false), -1);
+});
+test("trackpad accumulation, blocked gestures and zoom do not skip stops", () => {
+  const send = wheelGesture();
+  const at = (time, deltaX, busy = false, ctrlKey = false) =>
+    send({ deltaMode: 0, deltaX, deltaY: 0, ctrlKey }, time, busy);
+  assert.deepEqual([at(0, 4), at(18, 5), at(32, 3), at(60, 5)], [0, 0, 1, 0]);
+  assert.equal(at(400, 64, true), 0);
+  assert.equal(at(532, 34), 0);
+  assert.equal(at(850, 150, false, true), 0);
+  assert.equal(at(900, -22), -1);
+});

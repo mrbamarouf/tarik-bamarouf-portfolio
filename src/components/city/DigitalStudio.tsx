@@ -10,10 +10,8 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { siteCopy, useLanguage } from "@/lib/language";
-import cake from "@/assets/projects/tarta-de-amor/01-hero-960.webp";
 import order from "@/assets/projects/tarta-de-amor/02-order-experience-960.webp";
 import chocolate from "@/assets/projects/tarta-de-amor/03-chocolate-sauce-960.webp";
-import gift from "@/assets/projects/tarta-de-amor/04-packaging-presentation-960.webp";
 import opal from "@/assets/projects/opal-stones/01-homepage-hero-960.webp";
 import stone from "@/assets/projects/opal-stones/08-emerald-necklace-960.webp";
 import opalStory from "@/assets/projects/opal-stones/05-craft-details-960.webp";
@@ -21,6 +19,16 @@ import sip from "@/assets/projects/sip/01-hero-960.webp";
 import lineup from "@/assets/projects/sip/02-product-lineup-960.webp";
 import website from "@/assets/projects/circle-section/01-hero-960.webp";
 import "./digital.css";
+import { ProcessScene } from "./ProcessScene";
+import { entrances, localized } from "./collection";
+const examples = [
+  "mohammed-bawazir-trading",
+  "jorof",
+  "sultan-maarouf-law-office",
+  "first-advance",
+  "bama-smart-solution",
+];
+const serviceExamples = ["opal-stones", "tarta-de-amor", "circle-section", "sip"];
 
 type Props = {
   kind: "services" | "process";
@@ -42,15 +50,24 @@ function Wireframe() {
 }
 
 function ServiceScene({ step, ar }: { step: number; ar: boolean }) {
+  const [focus, setFocus] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [flavor, setFlavor] = useState(0);
   const [range, setRange] = useState(false);
   if (step === 0)
     return (
-      <div className="lookbook" aria-hidden="true">
-        <img src={opalStory} alt="" />
-        <img src={stone} alt="" />
-        <img src={opal} alt="" />
+      <div className="lookbook" data-focus={focus}>
+        {[opal, stone, opalStory].map((src, i) => (
+          <button
+            key={src}
+            data-layer={(i - focus + 3) % 3}
+            aria-pressed={focus === i}
+            aria-label={(ar ? ["الرئيسية", "القطعة", "الحرفة"] : ["Homepage", "Piece", "Craft"])[i]}
+            onClick={() => setFocus(focus === i ? (i + 1) % 3 : i)}
+          >
+            <img src={src} alt="" />
+          </button>
+        ))}
       </div>
     );
   if (step === 1)
@@ -58,7 +75,7 @@ function ServiceScene({ step, ar }: { step: number; ar: boolean }) {
       <div className="prototype">
         <Wireframe />
         <div className="prototype-screen">
-          <img src={flavor ? order : chocolate} alt="" />
+          <img key={flavor} src={flavor ? order : chocolate} alt="" />
         </div>
         <div className="prototype-palette" dir={ar ? "rtl" : "ltr"}>
           <b>{ar ? "اختر النكهة" : "Choose a flavour"}</b>
@@ -75,9 +92,15 @@ function ServiceScene({ step, ar }: { step: number; ar: boolean }) {
     );
   if (step === 2)
     return (
-      <div className="devices" aria-hidden="true">
-        {["desktop", "tablet", "handset"].map((device) => (
-          <div className={device} key={device}>
+      <div className="devices" data-focus={focus}>
+        {["desktop", "tablet", "handset"].map((device, i) => (
+          <button
+            className={device}
+            key={device}
+            onClick={() => setFocus(i)}
+            aria-pressed={focus === i}
+            aria-label={ar ? ["الكمبيوتر", "الجهاز اللوحي", "الجوال"][i] : device}
+          >
             <div className="responsive-page">
               <img src={website} alt="" />
               <div>
@@ -94,7 +117,7 @@ function ServiceScene({ step, ar }: { step: number; ar: boolean }) {
                 <img src={website} alt="" />
               </span>
             </div>
-          </div>
+          </button>
         ))}
       </div>
     );
@@ -113,7 +136,7 @@ function ServiceScene({ step, ar }: { step: number; ar: boolean }) {
         {"  "}&lt;/<b>button</b>&gt;{"\n"})
       </pre>
       <div className="compiled">
-        <img src={range ? lineup : sip} alt="SIP" />
+        <img key={String(range)} src={range ? lineup : sip} alt="SIP" />
         <div>
           <button
             aria-label={ar ? "عرض المنتجات" : "Show products"}
@@ -129,7 +152,7 @@ function ServiceScene({ step, ar }: { step: number; ar: boolean }) {
           >
             <Minus />
           </button>
-          <output>{quantity}</output>
+          <output key={quantity}>{quantity}</output>
           <button
             disabled={quantity === 99}
             aria-label={ar ? "زيادة الكمية" : "Increase quantity"}
@@ -143,78 +166,15 @@ function ServiceScene({ step, ar }: { step: number; ar: boolean }) {
   );
 }
 
-function ProcessScene({ step, ar }: { step: number; ar: boolean }) {
-  const [image, setImage] = useState(0);
-  return (
-    <div className="cake-study" data-phase={step}>
-      <div className="surface">
-        <div className="concept" aria-hidden="true">
-          <svg viewBox="0 0 200 100" fill="none" stroke="currentColor" strokeWidth=".3">
-            <ellipse cx="100" cy="50" rx="86" ry="33" transform="rotate(-14 100 50)" />
-            <ellipse
-              cx="100"
-              cy="50"
-              rx="83"
-              ry="30"
-              transform="rotate(13 100 50)"
-              strokeDasharray="1.4 1.8"
-            />
-            <path d="M13 31 H35 L51 47 M187 68 H165 L151 54" />
-            <circle cx="51" cy="47" r="1.1" fill="currentColor" />
-            <circle cx="151" cy="54" r="1.1" fill="currentColor" />
-          </svg>
-          <span>{ar ? "المنتج" : "Product"}</span>
-          <span>{ar ? "الحجز" : "Reservation"}</span>
-        </div>
-        <div className="product-focus">
-          <img src={cake} alt="" />
-        </div>
-        <div className="story">
-          <b>
-            Madrid
-            <br />
-            Cheesecake
-          </b>
-          <i />
-          <i />
-          <i />
-        </div>
-        <div className="route-sketch">
-          <Wireframe />
-          <div dir={ar ? "rtl" : "ltr"}>
-            {(ar ? ["المنتج", "الطلب", "التغليف"] : ["Product", "Order", "Packaging"]).map((v) => (
-              <span key={v}>{v}</span>
-            ))}
-          </div>
-        </div>
-        <div className="final-site">
-          <img src={step === 4 ? [cake, order, gift][image] : cake} alt="Tarta De Amor" />
-        </div>
-        <div className="swatches">
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-      </div>
-      {step === 4 && (
-        <div className="demo" dir={ar ? "rtl" : "ltr"}>
-          {(ar ? ["المنتج", "الطلب", "التغليف"] : ["Product", "Order", "Packaging"]).map((v, i) => (
-            <button key={i} aria-pressed={image === i} onClick={() => setImage(i)}>
-              {v}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function DigitalStudio({ kind, descriptions, enter }: Props) {
   const { language, isArabic: ar } = useLanguage();
   const [step, setStep] = useState(0);
   const start = useRef<number | null>(null);
+  const moved = useRef(false);
   const process = kind === "process";
+  const example = entrances.find(
+    (item) => item.slug === (process ? examples : serviceExamples)[step],
+  );
   const labels = process ? siteCopy[language].steps : siteCopy[language].services;
   const number = (i: number) => String(i + 1).padStart(2, "0");
   const select = (i: number) => setStep((i + labels.length) % labels.length);
@@ -271,6 +231,7 @@ export function DigitalStudio({ kind, descriptions, enter }: Props) {
         }}
         onPointerDown={(e) => {
           if (!e.isPrimary || e.button !== 0) return;
+          moved.current = false;
           start.current = e.clientX;
           if (!(e.target as HTMLElement).closest("button"))
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -281,18 +242,53 @@ export function DigitalStudio({ kind, descriptions, enter }: Props) {
         onPointerUp={(e) => {
           const x = start.current;
           start.current = null;
-          if (x !== null && Math.abs(x - e.clientX) > 42)
+          if (x !== null && Math.abs(x - e.clientX) > 42) {
+            moved.current = true;
             select(step + (ar ? -1 : 1) * Math.sign(x - e.clientX));
+          }
+        }}
+        onClickCapture={(e) => {
+          if (moved.current && e.detail) {
+            e.preventDefault();
+            e.stopPropagation();
+            moved.current = false;
+          }
         }}
       >
+        <svg
+          className="light-table"
+          viewBox="0 0 840 470"
+          preserveAspectRatio="none"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+          key={kind + step}
+        >
+          {Array.from({ length: 19 }, (_, i) => (
+            <path
+              key={i}
+              d={
+                "M-80 " +
+                (300 + i * 10) +
+                " C 230 " +
+                (220 - i * 12) +
+                ", 610 " +
+                (525 - i * 17) +
+                ", 940 " +
+                (132 + i * 7)
+              }
+              strokeWidth={i % 6 === 0 ? 1.5 : 0.6}
+            />
+          ))}
+        </svg>
         {process ? (
-          <ProcessScene step={step} ar={ar} />
+          <ProcessScene key={step} step={step} ar={ar} />
         ) : (
           <ServiceScene key={step} step={step} ar={ar} />
         )}
       </div>
       <div className="digital-story">
-        <div aria-live="polite" aria-atomic="true">
+        <div key={step} aria-live="polite" aria-atomic="true">
           <h3>{labels[step].t}</h3>
           <p>{descriptions[step]}</p>
         </div>
@@ -307,9 +303,9 @@ export function DigitalStudio({ kind, descriptions, enter }: Props) {
             {ar ? <ArrowLeft /> : <ArrowRight />}
           </button>
         </div>
-        {process && step === 4 && (
-          <button className="show-study" onClick={() => enter("tarta-de-amor")}>
-            {ar ? "زيارة المشروع" : "View project"} <ArrowUpRight />
+        {example && (
+          <button className="show-study" onClick={() => enter(example.slug)}>
+            <bdi>{localized(example, language).name}</bdi> <ArrowUpRight />
           </button>
         )}
       </div>
