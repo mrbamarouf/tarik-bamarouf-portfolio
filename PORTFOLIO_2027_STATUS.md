@@ -21,6 +21,7 @@ The local checkpoint `backup/portfolio-2027-before-rebuild-5a0b810` points to `5
 - Both languages at 320, 375, 390, 393, 430, 768, 820, 844, 1024, 1180, 1280, 1440, 1680 and 1920 CSS pixels in Chrome and WebKit. Checked both light modes, introductory timing, skip, reduced motion, language changes, dialogs, zoom, gallery navigation and all six sections. Chrome touch events covered swiping. Checked all project layouts in both languages across six additional viewport configurations.
 - Desktop Safari WebDriver was unavailable because remote automation is disabled. WebKit 27.2 and Chrome 158 ran on the Mac. Phone and tablet sizes are emulations. Physical iOS devices, native Safari, external account availability and delivery of email or chat messages remain unverified. No messages were sent.
 - The build reports a large JavaScript entry chunk (about 211 kB gzip). The opening only requests the current view, its artwork and nearby assets. Large originals load on demand.
+- Live verification of `30376fd` covered 26 routes, 104 district file comparisons and all 22 round trips on desktop and simulated touch. Both language runs loaded all 175 distinct gallery images. Pakman and Noor Bamarouf each have two source entries sharing an image. A follow-up visual review found an Arabic WebKit line break in Instagram. The contact labels now stay together and the Arabic section header places the name on the right. Both browsers passed the added word wrapping checks across six sections and 20 widths locally.
 
 ## Updating the collection
 

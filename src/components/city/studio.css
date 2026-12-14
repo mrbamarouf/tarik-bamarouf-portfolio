@@ -50,6 +50,10 @@
   margin-inline-end: auto;
   font-size: clamp(14px, 1.14vw, 22px);
 }
+/* The typeset name always runs left to right, even in an Arabic header. */
+.city-panel[dir="rtl"] .city-sheet header .identity {
+  margin-inline: auto 0;
+}
 .city-sheet header nav {
   margin-inline-end: auto;
   gap: clamp(20px, 2vw, 44px);
@@ -360,6 +364,7 @@
 }
 .channels a:not(:first-child) {
   gap: 8px;
+  white-space: nowrap;
 }
 .city-sheet footer {
   font-size: 0.75em;
