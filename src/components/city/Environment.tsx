@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { startTide } from "./tide";
 import "./environment.css";
 
 type Place = "coast" | "sea" | "terrace" | "pavilion" | "atelier" | "showroom";
@@ -11,6 +12,7 @@ function startMotion(
   source: HTMLImageElement,
   place: Place,
   clock: { current: number },
+  restart: () => void,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -112,6 +114,8 @@ function startMotion(
   boat.closePath();
   const sx = source.naturalWidth / w,
     sy = source.naturalHeight / h;
+  const tide = !light && (wide || tall) ? startTide(canvas, source, waves, restart) : undefined;
+  const stripe = light ? 5 : 3;
   let time = clock.current,
     prev = 0,
     handle = 0;
@@ -123,10 +127,10 @@ function startMotion(
     prev = now;
     clock.current = time;
     ctx.clearRect(0, 0, w, h);
-    if (waves.length) {
+    if (waves.length && !tide?.draw(time)) {
       ctx.save();
       ctx.clip(mask);
-      for (let y = ymin; y < ymax; y += 2) {
+      for (let y = ymin; y < ymax; y += stripe) {
         const depth = (y - ymin) / (ymax - ymin);
         const dx =
           (Math.sin(y * 0.315 + time * 1.82) + Math.sin(y * 0.109 - time * 1.26)) *
@@ -137,11 +141,11 @@ function startMotion(
           (xmin + dx) * sx,
           (y + dy) * sy,
           (w - xmin) * sx,
-          sy * 2,
+          sy * stripe,
           xmin,
           y,
           w - xmin,
-          2,
+          stripe,
         );
       }
       ctx.restore();
@@ -151,7 +155,7 @@ function startMotion(
       ctx.beginPath();
       ctx.ellipse(x + width * 0.5, y + height * 0.5, width * 0.5, height * 0.5, 0, 0, Math.PI * 2);
       ctx.clip();
-      for (let row = 0; row < height; row += 4) {
+      for (let row = 0; row < height; row += 7) {
         const k = row / height;
         const bend =
           Math.sin(k * Math.PI) *
@@ -162,11 +166,11 @@ function startMotion(
           x * sx,
           (y + row) * sy,
           width * sx,
-          4 * sy,
+          7 * sy,
           x + bend,
           y + row,
           width,
-          4.15,
+          7.12,
         );
       }
       ctx.restore();
@@ -182,7 +186,10 @@ function startMotion(
     }
   }
   handle = requestAnimationFrame(draw);
-  return () => cancelAnimationFrame(handle);
+  return () => {
+    cancelAnimationFrame(handle);
+    tide?.dispose();
+  };
 }
 
 export function Atmosphere({ place, active }: { place: Place | "harbor"; active: boolean }) {
@@ -201,14 +208,18 @@ export function Atmosphere({ place, active }: { place: Place | "harbor"; active:
       if (document.hidden || reduced.matches || !src.naturalWidth) return;
       const field =
         place === "harbor" ? (src.naturalWidth < src.naturalHeight ? "coast" : "sea") : place;
-      stop = startMotion(canvas, src, field, clock);
+      stop = startMotion(canvas, src, field, clock, restart);
     };
+    const stage = root.closest(".jc");
+    const quality = new MutationObserver(restart);
+    if (stage) quality.observe(stage, { attributes: true, attributeFilter: ["data-effects"] });
     src.addEventListener("load", restart);
     document.addEventListener("visibilitychange", restart);
     reduced.addEventListener("change", restart);
     restart();
     return () => {
       stop?.();
+      quality.disconnect();
       src.removeEventListener("load", restart);
       document.removeEventListener("visibilitychange", restart);
       reduced.removeEventListener("change", restart);

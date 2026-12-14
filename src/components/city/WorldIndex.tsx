@@ -1,24 +1,11 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent,
-  type CSSProperties,
-} from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  ChevronUp,
-  ChevronDown,
-  LayoutGrid,
-  X,
-} from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, LayoutGrid, X } from "lucide-react";
+import { galleryCaption } from "./captions";
 import { palette } from "./palette";
 import { entrances, imagesOf, localized, type Entry } from "./collection";
 import { Mark } from "./Mark";
-import { wheelGesture, transitioning } from "./navigation";
+import { useSwipe } from "./useSwipe";
+import { wheelGesture } from "./navigation";
 import { useLanguage } from "@/lib/language";
 import { getProjectImageMetadata } from "@/lib/projectImages";
 import "./index.css";
@@ -48,8 +35,6 @@ export function WorldIndex({
   const root = useRef<HTMLDivElement>(null);
   const origin = useRef({ x: 0, y: 0, sx: 0.22, sy: 0.64 });
   const gesture = useRef(wheelGesture());
-  const drag = useRef<number | null>(null);
-  const moved = useRef(false);
   const project = entrances[position],
     study = localized(project, language);
   const screens = imagesOf(study);
@@ -80,6 +65,7 @@ export function WorldIndex({
   };
   const launch = () => enter(project.slug, zoom ? slide : 0);
   useEffect(() => {
+    gesture.current = wheelGesture();
     if (!zoom && !listing) return;
     const box = root.current!;
     const parent = box.closest("dialog")!;
@@ -109,7 +95,7 @@ export function WorldIndex({
     if (listing) return;
     const key = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
-      if (e.key === "ArrowLeft" || e.key === "ArrowRight") step(e.key === "ArrowLeft" ? 1 : -1);
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") step(e.key === "ArrowRight" ? 1 : -1);
       else if (e.key === "ArrowDown" || e.key === "ArrowUp") step(e.key === "ArrowDown" ? 1 : -1);
       else if (!zoom && (e.key === "Home" || e.key === "End"))
         select(e.key === "Home" ? 0 : count - 1);
@@ -119,13 +105,32 @@ export function WorldIndex({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [listing, step, zoom]);
-  const up = (e: PointerEvent<HTMLDivElement>) => {
-    if (!e.isPrimary || drag.current === null) return;
-    const dx = e.clientX - drag.current;
-    drag.current = null;
-    moved.current = Math.abs(dx) > 10;
-    if (Math.abs(dx) > 35) step(-Math.sign(dx));
-  };
+  useEffect(() => {
+    const box = root.current;
+    if (box && document.activeElement?.matches(".plaque") && box.contains(document.activeElement))
+      box
+        .querySelector<HTMLButtonElement>('.plaque[data-offset="0"]')
+        ?.focus({ preventScroll: true });
+  }, [position]);
+  useEffect(() => {
+    const box = root.current!;
+    const dialog = box.closest("dialog")!;
+    function wheel(e: WheelEvent) {
+      if (listing || box.hasAttribute("data-dragging")) return;
+      const content = box.querySelector(zoom ? ".spotlight" : ".hall");
+      if (
+        content &&
+        content.scrollHeight > content.clientHeight + 2 &&
+        Math.abs(e.deltaY) >= Math.abs(e.deltaX)
+      )
+        return;
+      const d = gesture.current(e, e.timeStamp);
+      if (d) step(d);
+    }
+    dialog.addEventListener("wheel", wheel, { passive: true });
+    return () => dialog.removeEventListener("wheel", wheel);
+  }, [zoom, listing, step]);
+  const swipe = useSwipe(step, String(zoom) + listing);
   const next = ar ? "التالي" : "Next",
     previous = ar ? "السابق" : "Previous";
   const action = ar ? "ادخل عالم المشروع" : "Enter project";
@@ -136,44 +141,12 @@ export function WorldIndex({
       dir="ltr"
       data-active={project.slug}
       data-focus={zoom}
-      onWheel={(e) => {
-        if (
-          listing ||
-          (zoom &&
-            root.current!.querySelector(".spotlight")!.scrollHeight >
-              root.current!.clientHeight + 2)
-        )
-          return;
-        const d = gesture.current(
-          e,
-          performance.now(),
-          transitioning(root.current?.querySelector(".plaque[data-offset='0']") ?? null),
-        );
-        if (d) step(d);
-      }}
-      onPointerDown={(e) => {
-        if (listing || !e.isPrimary || e.button !== 0) return;
-        drag.current = e.clientX;
-        moved.current = false;
-        const target = (e.target as HTMLElement).closest("button") ?? e.currentTarget;
-        target.setPointerCapture(e.pointerId);
-      }}
-      onPointerCancel={() => {
-        drag.current = null;
-        moved.current = false;
-      }}
-      onPointerUp={up}
-      onClickCapture={(e) => {
-        if (moved.current && e.detail) {
-          e.preventDefault();
-          e.stopPropagation();
-          moved.current = false;
-        }
-      }}
+      {...swipe}
     >
-      <div className="hall" inert={zoom || listing}>
+      <div className="hall" inert={zoom || listing} style={palette(project).style}>
         <div className="monoliths">
-          {Array.from({ length: Math.min(5, count) }, (_, offset) => {
+          {Array.from({ length: Math.min(5, count) }, (_, slot) => {
+            const offset = slot - 2;
             const i = wrap(position + offset),
               item = entrances[i];
             return (
@@ -183,12 +156,14 @@ export function WorldIndex({
                 data-entry={item.slug}
                 data-offset={offset}
                 data-tone={item.panel}
+                tabIndex={offset === 0 ? 0 : -1}
                 aria-pressed={offset === 0}
                 aria-label={number(i) + " " + localized(item, language).name}
                 style={
                   {
                     ...palette(item).style,
                     "--tier": offset,
+                    "--depth": Math.abs(offset),
                     "--art": "url(" + material(item) + ")",
                   } as CSSProperties
                 }
@@ -207,39 +182,33 @@ export function WorldIndex({
         </div>
         <div className="rail" dir={ar ? "rtl" : "ltr"}>
           <h2>{ar ? "الأعمال" : "Work"}</h2>
-          <output aria-live="polite">
-            <bdi>
+          <output aria-live="polite" dir="ltr">
+            <bdi dir="ltr">
               {number(position)} / {count}
-            </bdi>{" "}
-            {ar ? "مشروعًا" : "projects"}
+            </bdi>
           </output>
-          <button className="brass" onClick={launch}>
+        </div>
+        <div className="controls">
+          <button className="brass" dir={ar ? "rtl" : "ltr"} onClick={launch}>
             {action}
             <ArrowUpRight />
           </button>
-          <button className="catalogue" onClick={() => list(true)}>
+          <nav className="stops" aria-label={ar ? "تصفّح المشاريع" : "Browse projects"}>
+            <button onClick={() => step(-1)} aria-label={previous}>
+              <ArrowLeft />
+            </button>
+            <span aria-hidden="true" className="track">
+              <i style={{ transform: "scaleX(" + (position + 1) / count + ")" }} />
+            </span>
+            <button onClick={() => step(1)} aria-label={next}>
+              <ArrowRight />
+            </button>
+          </nav>
+          <button className="catalogue" dir={ar ? "rtl" : "ltr"} onClick={() => list(true)}>
             <LayoutGrid />
             {ar ? "فهرس المشاريع" : "Project index"}
           </button>
         </div>
-        <nav className="stops" aria-label={ar ? "تصفّح" : "Browse"}>
-          <button onClick={() => step(-1)} aria-label={previous}>
-            <ChevronUp />
-          </button>
-          {Array.from({ length: Math.min(5, count) }, (_, k) => wrap(position + k)).map((i) => (
-            <button
-              key={i}
-              aria-current={i === position ? "true" : undefined}
-              aria-label={localized(entrances[i], language).name}
-              onClick={() => select(i)}
-            >
-              {number(i)}
-            </button>
-          ))}
-          <button onClick={() => step(1)} aria-label={next}>
-            <ChevronDown />
-          </button>
-        </nav>
       </div>
       {listing && (
         <div className="quick-list" dir={ar ? "rtl" : "ltr"}>
@@ -296,7 +265,7 @@ export function WorldIndex({
             <button className="reel-sign" onClick={launch} aria-label={study.name}>
               <Mark entry={project} />
             </button>
-            <p>{study.intro.match(/^.*?[.!؟](?=\s|$)/)?.[0] ?? study.intro}</p>
+            <p>{galleryCaption(study, language)}</p>
             <button className="brass enter-project" onClick={launch}>
               {action}
               <ArrowUpRight />

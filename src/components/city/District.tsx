@@ -194,7 +194,7 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
       clearTimeout(timer);
       finish?.();
     };
-    const deadline = window.setTimeout(fallback, 8000);
+    const deadline = window.setTimeout(fallback, 3000);
     move()
       .catch(fallback)
       .finally(() => clearTimeout(deadline));
@@ -254,6 +254,7 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
         data-loading={!failure && (!ready || current.id !== frame(at, entry, night).id)}
         data-status={failure ? "fallback" : ready ? "live" : "loading"}
         data-travel={entering ? "moving" : current.room ? "inside" : "city"}
+        data-approach={!!entering && previous?.outside !== current.outside}
         data-transition={transition}
       >
         {[previous, current].map(
@@ -263,8 +264,16 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
                 key={shot.id}
                 data-frame={shot.id}
                 data-dark={shot.dark}
+                data-material={shot.room?.style}
+                style={
+                  shot.room
+                    ? ({
+                        "--glint": "#" + shot.room.accent.toString(16).padStart(6, "0"),
+                      } as CSSProperties)
+                    : undefined
+                }
                 className={"shot " + (k === 0 ? "outgoing" : "active")}
-                inert={k === 0 || !!entering}
+                inert={k === 0 || !!entering || shot.outside !== at || !!shot.room !== !!entry}
               >
                 {shot.room ? (
                   <img
@@ -282,6 +291,7 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
                 ) : (
                   <Street shot={shot} enter={enter} active={active && k === 1} />
                 )}
+                {!!shot.outside && <i className="raking-light" aria-hidden="true" />}
                 {!!shot.outside && <i className="caustic" aria-hidden="true" />}
               </div>
             ),

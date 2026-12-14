@@ -96,15 +96,6 @@
 .jc .city-panel[data-page="work"] .city-scroll {
   position: relative;
 }
-.jc .plaque:not([data-offset="0"]) .reel-sign {
-  width: 50%;
-  left: 4%;
-}
-.jc .plaque small {
-  text-shadow: none;
-  color: inherit;
-  font-size: clamp(16px, min(11cqw, 7cqh), 44px);
-}
 .quick-list span {
   white-space: nowrap;
   flex-shrink: 0;
@@ -127,9 +118,6 @@
   background: #101520dd;
 }
 @container (width<610px) {
-  .jc .city-list .plaque:not([data-offset="0"]) .reel-sign {
-    width: 42%;
-  }
   .jc .feature-copy p {
     margin: 0;
   }
@@ -787,11 +775,6 @@
   .jc .city-list .spotlight .frames img {
     height: 14cqh;
     width: 14cqw;
-  }
-  .jc .city-list .rail .brass {
-    min-height: 39px;
-    font-size: 12px;
-    padding: 4px 9px;
   }
 }
 .jc .stage-controls .studio-selector button,

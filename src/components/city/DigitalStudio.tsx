@@ -200,7 +200,13 @@ export function DigitalStudio({ kind, descriptions, enter }: Props) {
   const example = entrances.find(
     (item) => item.slug === (process ? examples : serviceExamples)[step],
   );
-  const labels = process ? siteCopy[language].steps : siteCopy[language].services;
+  const labels = process
+    ? siteCopy[language].steps
+    : ar
+      ? ["تصميم المواقع", "تجربة المستخدم والواجهات", "التصميم المتجاوب", "تطوير الواجهات"].map(
+          (t) => ({ t }),
+        )
+      : siteCopy[language].services;
   const number = (i: number) => String(i + 1).padStart(2, "0");
   const select = (i: number) => setStep((i + labels.length) % labels.length);
   return (

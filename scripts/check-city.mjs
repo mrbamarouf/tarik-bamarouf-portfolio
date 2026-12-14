@@ -186,18 +186,53 @@ test("a long wheel stream and its momentum advance a single stop", () => {
   const send = wheelGesture();
   const series = [450, 310, 150, 109, 82, 60, 44, 28, 19, 16, 12, 8, 6, 4, 2, 1];
   assert.deepEqual(
-    series.map((deltaY, i) => send({ deltaX: 0, deltaY, deltaMode: 0 }, i * 88, i > 0 && i < 10)),
+    series.map((deltaY, i) => send({ deltaX: 0, deltaY, deltaMode: 0 }, i * 88)),
     [1, ...series.slice(1).map(() => 0)],
   );
-  assert.equal(send({ deltaMode: 1, deltaY: -1, deltaX: 0 }, 1600, false), -1);
+  assert.equal(send({ deltaMode: 1, deltaY: -1, deltaX: 0 }, 1600), -1);
 });
-test("trackpad accumulation, blocked gestures and zoom do not skip stops", () => {
+test("delayed momentum after a fast fling does not skip a project", () => {
   const send = wheelGesture();
-  const at = (time, deltaX, busy = false, ctrlKey = false) =>
-    send({ deltaMode: 0, deltaX, deltaY: 0, ctrlKey }, time, busy);
+  const at = (time, deltaY) => send({ deltaX: 0, deltaY, deltaMode: 0 }, time);
+  const times = [0, 91, 176, 391, 478, 565, 660, 750, 830, 911, 990];
+  const amounts = [780, 420, 210, 96, 45, 29, 20, 15, 10, 6, 4];
+  assert.deepEqual(
+    times.map((time, i) => at(time, amounts[i])),
+    [1, ...times.slice(1).map(() => 0)],
+  );
+  assert.equal(at(1100, 100), 1);
+  assert.equal(at(1110, -100), -1);
+});
+test("trackpad accumulation, reversal and native zoom are independent of transitions", () => {
+  const send = wheelGesture();
+  const at = (time, deltaX, ctrlKey = false) =>
+    send({ deltaMode: 0, deltaX, deltaY: 0, ctrlKey }, time);
   assert.deepEqual([at(0, 4), at(18, 5), at(32, 3), at(60, 5)], [0, 0, 1, 0]);
-  assert.equal(at(400, 64, true), 0);
-  assert.equal(at(532, 34), 0);
-  assert.equal(at(850, 150, false, true), 0);
-  assert.equal(at(900, -22), -1);
+  assert.equal(at(68, -1), 0);
+  assert.equal(at(72, -22), -1);
+  assert.equal(at(79, -9), 0);
+  assert.equal(at(95, 150, true), 0);
+  assert.equal(at(107, 15), 1);
+});
+test("identical wheel ticks and deliberate re-acceleration do not need a silent interval", () => {
+  const send = wheelGesture();
+  const at = (t, deltaY, deltaMode = 0) => send({ deltaMode, deltaY, deltaX: 0 }, t);
+  assert.deepEqual([at(0, 100), at(112, 100), at(150, -100)], [1, 1, -1]);
+  assert.deepEqual([at(172, -82), at(211, -40), at(232, -12), at(265, -42)], [0, 0, 0, -1]);
+  assert.equal(at(355, 1, 2), 1);
+  assert.equal(at(411, -1, 1), -1);
+});
+
+test("the index and project introduction share a distinct caption for every language and world", async () => {
+  const { galleryCaption } = await server.ssrLoadModule("/src/components/city/captions.ts");
+  for (const language of ["ar", "en"]) {
+    const summaries = entrances.map((entry) => {
+      const study = localized(entry, language);
+      const text = galleryCaption(study, language);
+      assert.ok(text && text !== study.intro && text.length < 170, entry.slug);
+      assert.equal(/[ء-ي]/.test(text), language === "ar", entry.slug);
+      return text;
+    });
+    assert.equal(new Set(summaries).size, entrances.length);
+  }
 });

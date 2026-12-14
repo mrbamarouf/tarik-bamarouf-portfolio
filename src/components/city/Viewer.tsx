@@ -157,8 +157,14 @@ export function Viewer({
         onPointerMove={move}
         onPointerUp={release}
         onPointerCancel={release}
+        onLostPointerCapture={release}
         onDoubleClick={(e) => zoom(view.scale > 1 ? 0.1 : 2.4, { x: e.clientX, y: e.clientY })}
-        onWheel={(e) => zoom(Math.exp(-e.deltaY * 0.002), { x: e.clientX, y: e.clientY })}
+        onWheel={(e) => {
+          const unit = e.deltaMode;
+          const delta =
+            e.deltaY * (unit === 1 ? 16 : unit === 2 ? e.currentTarget.clientHeight : 1);
+          zoom(Math.exp(-delta * 0.002), { x: e.clientX, y: e.clientY });
+        }}
       >
         <img
           ref={image}

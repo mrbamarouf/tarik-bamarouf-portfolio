@@ -72,10 +72,24 @@ export function useStage() {
     const pause = () => {
       el.toggleAttribute("data-paused", document.hidden);
     };
+    let paint = 0,
+      x = 0,
+      y = 0;
     function look(e: PointerEvent) {
       if (!fine.matches || document.hidden || e.pointerType !== "mouse" || e.buttons) return;
-      el.style.setProperty("--look-x", Math.round((0.5 - e.clientX / innerWidth) * 12) + "px");
-      el.style.setProperty("--look-y", Math.round((0.5 - e.clientY / innerHeight) * 8) + "px");
+      x = 0.5 - e.clientX / innerWidth;
+      y = 0.5 - e.clientY / innerHeight;
+      if (paint) return;
+      paint = requestAnimationFrame(() => {
+        paint = 0;
+        const plane =
+          el.querySelector<HTMLElement>(".city-panel[open]") ??
+          el.querySelector<HTMLElement>(".jc-stage");
+        if (!plane) return;
+        plane.style.setProperty("--look-x", Math.round(x * 12) + "px");
+        plane.style.setProperty("--look-y", Math.round(y * 8) + "px");
+        plane.style.setProperty("--tilt", Math.round(-x * 9) + "deg");
+      });
     }
     pause();
     el.addEventListener("pointermove", look, { passive: true });
@@ -93,6 +107,7 @@ export function useStage() {
       el.removeEventListener("pointermove", look);
       document.removeEventListener("visibilitychange", pause);
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(paint);
       el.removeEventListener("animationstart", sample);
       window.removeEventListener("resize", fit);
       viewport?.removeEventListener("resize", fit);

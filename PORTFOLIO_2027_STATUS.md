@@ -4,6 +4,33 @@
 
 Updated 15 December 2026 on `preview/jeddah-first-advance-2027`. Only `tarik-bamarouf-portfolio-2027` is the release target. The official domain, main branch and original Vercel project are outside this release.
 
+## Navigation, Work and art direction · 15 December 2026
+
+The local rollback branch `backup/portfolio-2027-before-control-20261215` points to `a972a928fd8543823fa369c0a7c67426e8e92174`. Owner approval is pending.
+
+- Reproduced the dropped wheel input in the city, Work and the image gallery. Three 100-pixel inputs spaced 135 ms apart (forward, forward, back) previously produced one move. The 185 ms silence rule and unrelated animation/loading gates blocked intentional input. All three moves now register. Tests cover reversals, delayed deceleration, precision input, zoom modifiers, failed image loads and cancelled drags.
+- Work has a compact layout with a centered panel, adjacent panels, a separate index and horizontal controls. Title and entry text stay intact. Short screens can scroll. The desktop gallery adds depth, pointer response, a moving reflection and lighting keyed to the active project. Drag follows the pointer before committing a single change.
+- Reviewed all 22 identities and updated the bilingual introductions, services, process and studio copy. The original marks, project files and signature are unchanged. Couture would benefit from a standalone transparent wordmark. Higher resolution marks for Khalid Bamarouf and Noor Bamarouf would improve large displays.
+- The deployed scene design uses pre-rendered architecture, layered motion and perspective. Water uses a localized WebGL2 mesh with a Canvas fallback. The legacy full Three.js scene is outside this render path. Adjusted foliage, facade light, room-specific reflections and nearby image loading. The shader is reused across quick returns.
+
+### Verification for the controls release
+
+- Type checking, scoped lint, 14 automated checks, whitespace check and production build passed. Vite reports a client bundle size advisory (765 kB minified, 228 kB compressed).
+- Chrome 158 and Playwright WebKit 27.2 exercised 30 viewport sizes per browser in Arabic and English, from 320 × 568 to 3440 × 1440. Checked both lighting modes, simulated solar time, the signature, menus, 53 resizes and simulated hinge changes, all 22 projects and the 177 source gallery positions. Production coalesces identical images in Pakman and Noor Bamarouf while preserving their chapters.
+- Local Chrome on Apple M4, same Vite setup before and after, short 2.8 s samples with ambient movement. The frame callback rate held at 60 Hz with p95 intervals at or below 16.8 ms. Main-thread task time per frame in ms below. These measurements do not represent phone hardware or total GPU time.
+
+| View | 1440 before | 1440 after | 390 before | 390 after |
+| --- | ---: | ---: | ---: | ---: |
+| City | 0.78 | 0.69 | 1.52 | 0.73 |
+| Work | 1.14 | 1.03 | 1.04 | 0.84 |
+| Interior | 0.47 | 0.54 | 0.49 | 0.53 |
+
+- During 12 changes the city reached 59.7 fps and Work 60 fps. Across 16 Work open/close cycles no tasks over 50 ms were observed. After collection, listeners and DOM nodes stayed at 246 and 433 at each checkpoint, with JS heap from 13.99 to 14.43 MiB. Longer sessions remain unmeasured.
+- Hardware GPU timer queries measured median water draw time of 0.29 ms at 1440 and 0.19 ms at 390, one draw of 9,216 triangles, one active texture of about 6 MiB. Verified forced context loss, fallback, restoration, disabled WebGL, delayed images and reduced motion.
+- Touchscreens, foldables, pointer hardware and momentum were simulated. Physical iOS and Android devices, Safari, Magic Mouse and trackpad hardware remain untested. Contact links were checked without sending messages.
+
+---
+
 ## Signature and living environments · 15 December 2026
 
 The local rollback branch `backup/portfolio-2027-before-living-20261215` preserves `9d781a415fbbae90b12ef1654881db50a10c0469`. Owner review is pending.

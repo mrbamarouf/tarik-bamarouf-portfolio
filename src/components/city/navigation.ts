@@ -1,33 +1,52 @@
-// Treat the whole wheel stream, including momentum, as a single gesture.
-// Read deltaMode before the values (Firefox may convert line units on access).
+// Separate deliberate ticks from the decaying tail of a precision scroll.
+// Use the event's clock, independent of image decoding, camera or hover animation.
 export function wheelGesture() {
-  let last = -Infinity;
-  let sum = 0;
-  let consumed = false;
+  let last = -Infinity,
+    fired = -Infinity,
+    previous = 0,
+    sum = 0,
+    direction = 0,
+    decaying = false,
+    tail = false;
   return (
     event: Pick<WheelEvent, "deltaMode" | "deltaX" | "deltaY" | "ctrlKey" | "metaKey">,
     now: number,
-    moving: boolean,
   ) => {
     if (event.ctrlKey || event.metaKey) return 0;
     const unit = event.deltaMode;
     const raw = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
     if (!raw) return 0;
-    if (now - last >= 185) {
-      consumed = false;
+    const delta = raw * (unit === 1 ? 16 : unit === 2 ? 800 : 1);
+    const sign = Math.sign(delta),
+      amount = Math.abs(delta),
+      gap = now - last;
+    const reverse = direction && sign !== direction;
+    // Tiny sign changes at the end of a fling don't start a new gesture.
+    if (reverse && amount < 3 && gap < 80 && tail) return 0;
+    const tick = gap >= 74 && amount >= 14 && Math.abs(amount - previous) < 0.1;
+    const restart =
+      now - fired >= 94 &&
+      amount >= 8 &&
+      (amount > previous * 1.7 + 2 || (gap >= 68 && amount > previous * 1.12));
+    // A late event can still be part of a fast fling. Extend the tail only
+    // while deltas keep falling, never for equal ticks or a reversal.
+    const falling = amount < previous * 0.98;
+    const coasting = tail && falling && gap < (decaying || previous > 240 ? 300 : 170);
+    if (reverse || tick || restart || (gap >= 108 && !coasting)) {
+      tail = false;
+      decaying = false;
       sum = 0;
+    } else if (coasting && amount < previous * 0.92) {
+      decaying = true;
     }
+    direction = sign;
+    previous = amount;
     last = now;
-    if (moving) consumed = true;
-    if (consumed) return 0;
-    if (raw * sum < 0) sum = 0;
-    sum += raw * (unit === 1 ? 16 : unit === 2 ? 800 : 1);
-    if (Math.abs(sum) < 10) return 0;
-    consumed = true;
-    return Math.sign(sum);
+    if (tail) return 0;
+    sum += amount;
+    if (sum < 10) return 0;
+    tail = true;
+    fired = now;
+    return sign;
   };
-}
-
-export function transitioning(element: Element | null) {
-  return !!element?.getAnimations?.().some((a) => a.playState === "running" || a.pending);
 }

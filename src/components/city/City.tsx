@@ -1,13 +1,6 @@
 import { preload } from "react-dom";
 import { useRouter, useLocation } from "@tanstack/react-router";
-import {
-  useLayoutEffect,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent,
-} from "react";
+import { useLayoutEffect, useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -30,7 +23,8 @@ import { StudioPanel } from "./StudioPanel";
 import { getProjectImageMetadata } from "@/lib/projectImages";
 import { initialMode, saveMode, nightFor, type LightMode } from "./sun";
 import { Viewer } from "./Viewer";
-import { wheelGesture, transitioning } from "./navigation";
+import { useSwipe } from "./useSwipe";
+import { wheelGesture } from "./navigation";
 import { useStage } from "./useStage";
 import "./city.css";
 
@@ -88,13 +82,10 @@ export function City({ revealed }: { revealed: boolean }) {
     target: entry?.slug ?? null,
     slide: 0,
   });
-  const moved = useRef(false);
-  const drag = useRef<{ x: number; y: number; at: number } | null>(null);
   const stage = useStage();
   const wheel = useRef(wheelGesture());
   function home() {
-    drag.current = null;
-    moved.current = false;
+    wheel.current = wheelGesture();
     setMenu(false);
     pan(0);
     history.replace("/");
@@ -178,10 +169,9 @@ export function City({ revealed }: { revealed: boolean }) {
     enter(slug);
     if (overlay) layer(overlay);
   }, [mounted, slug, enter, layer, hash, entry, history, pathname]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setMenu(false);
-    drag.current = null;
-    moved.current = false;
+    wheel.current = wheelGesture();
     const s = state.current;
     if (s.target !== (entry?.slug ?? null)) {
       const initial = (history.location.state as { initialSlide?: number }).initialSlide;
@@ -245,44 +235,33 @@ export function City({ revealed }: { revealed: boolean }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  function down(e: PointerEvent<HTMLDivElement>) {
-    if (!e.isPrimary || e.button !== 0) return;
-    drag.current = { x: e.clientX, y: e.clientY, at: state.current.progress };
-    moved.current = false;
-  }
-  function travel(e: PointerEvent<HTMLDivElement>) {
-    const start = drag.current;
-    if (!start || !e.isPrimary) return;
-    const dx = start.x - e.clientX,
-      dy = start.y - e.clientY;
-    const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
-    if (Math.abs(d) < 9 && !moved.current) return;
-    moved.current = true;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    if (!inside)
-      pan(
-        start.at + Math.max(-1, Math.min(1, d / Math.min(540, e.currentTarget.clientWidth * 0.61))),
-      );
-  }
-  function finish(e: PointerEvent<HTMLDivElement>) {
-    const start = drag.current;
-    if (!start || !e.isPrimary) return;
-    drag.current = null;
-    if (!moved.current) return;
-    const dx = start.x - e.clientX,
-      dy = start.y - e.clientY;
-    const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
-    if (inside) {
-      if (Math.abs(dx) > 27) step(Math.sign(dx));
-    } else
-      pan(
-        Math.round(
-          start.at +
-            Math.sign(d) *
-              Math.max(Math.abs(d) > 35 ? 0.58 : 0, Math.abs(state.current.progress - start.at)),
-        ),
-      );
-  }
+  const swipe = useSwipe(inside ? step : shift, pathname + hash + menu, !inside);
+  // Only prime the previous and next display sizes. The viewer uses the original.
+  const prev = screens[(i + screens.length - 1) % screens.length]?.image;
+  const next = screens[(i + 1) % screens.length]?.image;
+  useEffect(() => {
+    if (
+      !prev ||
+      !next ||
+      view ||
+      panel ||
+      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+    )
+      return;
+    const timer = setTimeout(() => {
+      for (const src of new Set([prev, next])) {
+        const preload = new Image();
+        preload.fetchPriority = "low";
+        const meta = getProjectImageMetadata(src);
+        if (meta?.srcSet) {
+          preload.sizes = "(orientation: portrait) 92vw, 70vw";
+          preload.srcset = meta.srcSet;
+        }
+        preload.src = src;
+      }
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [prev, next, view, panel]);
   const nav = (["work", "about", "services", "process", "credentials", "contact"] as const).map(
     (k) => (
       <button
@@ -325,43 +304,15 @@ export function City({ revealed }: { revealed: boolean }) {
       data-inside={inside}
       data-exploring={at > 0}
       data-slug={slug}
+      onWheel={(e) => {
+        if (!revealed || panel || menu || view || stage.current?.querySelector("[data-dragging]"))
+          return;
+        const d = wheel.current(e, e.timeStamp);
+        if (d) (inside ? step : shift)(d);
+      }}
       aria-label={ar ? "مدينة المشاريع" : "Project city"}
     >
-      <div
-        inert={menu}
-        className="jc-stage"
-        onPointerDown={down}
-        onPointerMove={travel}
-        onPointerUp={finish}
-        onPointerCancel={() => {
-          drag.current = null;
-          moved.current = false;
-          pan(at);
-        }}
-        onWheel={(e) => {
-          const district = e.currentTarget.querySelector(".district");
-          const busy =
-            !!drag.current ||
-            !revealed ||
-            !!panel ||
-            !!menu ||
-            !!view ||
-            district?.getAttribute("data-loading") === "true" ||
-            transitioning(district?.querySelector(".active") ?? null) ||
-            transitioning(e.currentTarget.querySelector(".jc-picture img"));
-          const delta = wheel.current(e, performance.now(), busy);
-          if (!delta) return;
-          if (inside) step(delta);
-          else shift(delta);
-        }}
-        onClickCapture={(e) => {
-          if (moved.current && e.detail) {
-            e.preventDefault();
-            e.stopPropagation();
-            moved.current = false;
-          }
-        }}
-      >
+      <div inert={menu} className="jc-stage" {...swipe}>
         <District
           active={revealed && !panel && !view}
           at={at}
@@ -423,8 +374,8 @@ export function City({ revealed }: { revealed: boolean }) {
           <div hidden={at > 0} className="jc-title" dir={direction}>
             <p>
               {ar
-                ? "طارق بامعروف — استوديو رقمي مستقل"
-                : "Tarik Bamarouf — Independent digital studio"}
+                ? "طارق بامعروف · مصمم ومطور مواقع مستقل"
+                : "Tarik Bamarouf · Independent web designer & developer"}
             </p>
             <h1>
               {ar ? (
@@ -441,7 +392,11 @@ export function City({ revealed }: { revealed: boolean }) {
                 </>
               )}
             </h1>
-            <p>{ar ? "تصميم مواقع وتجربة مستخدم." : "Web design and user experience."}</p>
+            <p>
+              {ar
+                ? "أصمّم تجربة المستخدم وأطوّر الواجهات."
+                : "UX design and front-end development."}
+            </p>
             <div>
               <Hand />
               {ar ? "اختر شعارًا، وادخل عالمه." : "Choose a logo to explore its world."}

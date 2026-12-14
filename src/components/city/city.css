@@ -297,24 +297,45 @@
   transform: scale(1.06);
   filter: drop-shadow(0 2px 1px #000a) drop-shadow(0 0 12px #ffdb98);
 }
-[data-panel="light"]:before {
+/* Light projected onto the facade stays separate from the original ink. */
+.jc [data-sign]::before {
   content: "";
   position: absolute;
-  inset: 22% -6%;
-  border-radius: 2px;
-  background: linear-gradient(168deg, #fffdf3, #dfcfb3);
-  border: 1px solid #f6d499;
-  box-shadow:
-    inset 0 0 0 1px #a9845666,
-    0 3px 4px #10090280,
-    0 1px 16px #ffe6a485;
+  inset: 3% -18%;
+  pointer-events: none;
+  background: radial-gradient(ellipse, #060b11ad 22%, transparent 70%);
 }
-[data-panel="light"] .brand-art {
-  filter: drop-shadow(0 1px 1px #42220055);
+.jc [data-sign][data-panel="light"]::before {
+  background: radial-gradient(ellipse, #fff6dfee 20%, #ffeecdb3 41%, transparent 72%);
 }
-[data-sign="first-advance"]:before,
-[data-sign="tarta-de-amor"]:before {
-  inset: 12% -7%;
+.jc .harbor [data-sign="first-advance"]::before,
+.jc [data-sign="giraffe-travel-tourism"]::before,
+.jc [data-sign="bama-smart-solution"]::before {
+  inset: -20% -25%;
+}
+.jc [data-sign="opal-stones"]:before {
+  background: radial-gradient(ellipse, #080809cf, transparent 69%);
+}
+.jc-stage .district,
+.jc-stage .exhibition {
+  transition: translate 0.46s cubic-bezier(0.16, 0.73, 0.24, 1);
+}
+.jc-stage[data-dragging] .district {
+  transition: none;
+}
+.jc[data-inside="false"] .jc-stage[data-dragging] .district {
+  translate: calc(4% * var(--pull)) 0;
+  scale: 1.09;
+}
+.jc-stage .jc-picture {
+  transition: translate 0.4s ease-out;
+}
+.jc-stage[data-dragging] .jc-picture {
+  translate: calc(18% * var(--pull)) 0;
+  transition: none;
+}
+.jc-stage .jc-picture img {
+  touch-action: pinch-zoom;
 }
 [data-sign] .threshold {
   position: absolute;
@@ -350,7 +371,7 @@
 .district[data-travel="moving"] .active {
   animation: cross-door 1.35s cubic-bezier(0.49, 0.12, 0.25, 1) both;
 }
-.district[data-travel="moving"]:has(.outgoing) .active {
+.district[data-travel="moving"][data-approach="true"]:has(.outgoing) .active {
   animation: approach 1.35s cubic-bezier(0.33, 0.04, 0.2, 1) both;
 }
 .district[data-transition="enter"] .outgoing {
@@ -378,7 +399,7 @@
     transform: scale(1.85);
   }
 }
-.district[data-transition="light"] .active {
+.district[data-transition="light"]:not([data-travel="moving"]) .active {
   animation: exposure 1.15s both;
 }
 .district[data-transition="exit"] .active {
@@ -885,7 +906,22 @@
     margin-top: 1.7dvh;
   }
   .jc-title p:first-child {
-    display: none;
+    font-size: clamp(11px, 2.95vw, 16px);
+    font-weight: 500;
+    text-wrap: balance;
+  }
+  .jc-title {
+    text-shadow: 0 1px 5px #05203a88;
+  }
+  .jc[data-night="false"][data-exploring="false"] .shot:after {
+    background: linear-gradient(
+      to top,
+      #060f19ee,
+      transparent 18%,
+      transparent 58%,
+      #11233b5c 80%,
+      #04204170
+    );
   }
   .exhibition {
     inset: calc(var(--rail) + 6dvh) 6vw calc(15dvh + 124px);
@@ -1124,50 +1160,10 @@
     scroll-behavior: auto !important;
   }
 }
-.jc .avenue [data-sign]:before,
-.harbor [data-sign]:before {
-  border-radius: 5px;
-  box-shadow:
-    0 0 0 1px #5e3a1b,
-    0 0 0 2px #f8d998,
-    0 4px 5px #160e04ac,
-    inset 0 0 8px #ad7f4566,
-    0 0 16px #fdd19688;
-}
-[data-sign="giraffe-travel-tourism"]:before,
-[data-sign="bama-smart-solution"]:before {
-  inset: -5%;
-  border-radius: 50%;
-}
-:is(
-  [data-sign="lily-home-spa"],
-  [data-sign="noor-bamarouf"],
-  [data-sign="osama-bin-mahfouz-law-firm"],
-  [data-sign="mahn-platform"],
-  [data-sign="sultan-maarouf-law-office"],
-  [data-sign="ex-events-exhibitions"]
-):before {
-  position: absolute;
-  content: "";
-  inset: -4%;
-  border-radius: 50%;
-  background: linear-gradient(150deg, #332f28, #111918);
-  border: 1px solid #ffd593;
-}
-[data-sign="sultan-maarouf-law-office"]:before {
-  inset: 21% -5%;
-  border-radius: 2px;
-}
-[data-sign="ex-events-exhibitions"]:before {
-  inset: 1% -4%;
-}
-.gallery-emblem[data-panel="dark"]:before {
+.jc .gallery-emblem:before {
   content: "";
   position: absolute;
-  inset: -7%;
-  background: linear-gradient(140deg, #1d1c1a, #0e1413);
-  box-shadow: 0 1px 3px #1a0d00;
-  border: 1px solid #cda669;
+  pointer-events: none;
 }
 .jc .gallery-emblem .brand-art {
   padding: 3px;
@@ -1177,16 +1173,6 @@
 }
 .jc [data-sign="opal-stones"] .brand-art {
   filter: drop-shadow(0 2px 3px #0d0707) drop-shadow(0 0 9px #ffe5a7a0);
-}
-
-.jc .avenue [data-sign="lily-home-spa"]:before,
-.jc .avenue [data-sign="osama-bin-mahfouz-law-firm"]:before,
-.jc .avenue [data-sign="noor-bamarouf"]:before {
-  border-radius: 50%;
-}
-.jc .avenue [data-sign="mahn-platform"]:before,
-.jc .avenue [data-sign="giraffe-travel-tourism"]:before {
-  border-radius: 50% 50% 6% 6%;
 }
 
 @media (max-aspect-ratio: 7/10) {
@@ -1684,4 +1670,19 @@
 }
 .jc .jc-stage {
   touch-action: pinch-zoom;
+}
+
+.jc :is(.signed-home, .jc-home):focus-visible,
+.fa-view .signed-home:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -2px #ffda92;
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .jc .jc-title h1 {
+    margin-block: 0.5dvh;
+    font-size: min(10.8vw, 5.15dvh);
+  }
+  .jc .jc-title p:last-of-type {
+    font-size: 0.9em;
+  }
 }

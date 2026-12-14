@@ -16,6 +16,7 @@ import instagram from "@/assets/city-marks/instagram.svg";
 import tiktok from "@/assets/city-marks/tiktok.svg";
 import whatsapp from "@/assets/city-marks/whatsapp.svg";
 import { Identity } from "./Identity";
+import { galleryCaption } from "./captions";
 import { palette } from "./palette";
 import { WorldIndex } from "./WorldIndex";
 import { DigitalStudio } from "./DigitalStudio";
@@ -78,27 +79,27 @@ export function StudioPanel({
     ));
   const services = ar
     ? [
-        "أصمم موقعًا ينطلق من هوية العلامة، ويربط قصتها ومنتجاتها بما يبحث عنه زوارها.",
-        "أرتب المحتوى وأرسم خطوات التصفح، ثم أصمم الواجهة من أول عنوان حتى نموذج التواصل.",
-        "أحدد لكل شاشة ما يظهر أولًا، وأختبر القراءة والتنقل باللمس على الجوال والآيباد وبالفأرة على الكمبيوتر.",
-        "أحوّل التصميم إلى واجهة سريعة، وأضبط الحركة وتحميل الصور وأراجع التفاعل مع لوحة المفاتيح.",
+        "أصمّم الموقع حول ما يميّز علامتك. في معرض المجوهرات مثلًا، أترك مساحة لتفاصيل القطعة وطريقة صنعها.",
+        "أرسم خطوات الطلب وأختبر وضوحها، من اختيار النكهة إلى مراجعة التفاصيل قبل الإرسال.",
+        "أرتّب الصور والنصوص لكل مقاس، وأختبر تصفّح القائمة باللمس وبالماوس.",
+        "أبرمج الواجهة وأختبر استجابتها، من تحميل صور المنتجات إلى تحديث الكمية عند الطلب.",
       ]
     : [
-        "I design a site around the character of your brand, connecting its story and products with what visitors come to find.",
-        "I map the path from a visitor’s first question to their next step, then design the interface down to the last form field.",
-        "I shape the reading order for each screen and check touch, pointer and keyboard interactions across devices.",
-        "I build the interface, tune motion and image loading, and test the details that make the site feel responsive.",
+        "I design around what makes your brand distinctive. In a jewellery gallery, I give each piece room to show its materials and craftsmanship.",
+        "I map the steps in an order and test each choice, from selecting a flavour to reviewing the details before sending.",
+        "I adapt the layout to each screen and check how visitors browse the menu by touch, mouse and keyboard.",
+        "I build and test the interface, from loading product images to updating the quantity in an order.",
       ];
   const process = ar
     ? [
-        "أبدأ بحوار معك حول جمهور المشروع واحتياجاته، ونحدد معًا ما نريد أن يحققه الموقع.",
+        "نحدّد معًا من سيزور الموقع وما يحتاج إليه. هل يبحث عن منتج أم عن أقرب فرع؟",
         "نختار الفكرة التي ينبغي أن يتذكرها الزائر، ونرتب النصوص والصور حولها.",
         "أرسم مسارات التصفح وأختبرها في نموذج أولي، من أول زيارة حتى الطلب أو التواصل.",
         "أضبط الخطوط والألوان والمساحات والحركة بما يناسب هوية المشروع على كل شاشة.",
         "أبرمج الواجهات وأراجع سرعة التحميل والروابط وسهولة الاستخدام قبل الإطلاق.",
       ]
     : [
-        "We start with your audience, what they need and the purpose of the site. Together we agree on the brief.",
+        "We identify who will use the site and why. Is someone looking for a product or trying to find their nearest branch?",
         "We choose the idea a visitor should remember and arrange the writing and imagery around it.",
         "I map the routes through the site and test a prototype from the first visit through to an order or enquiry.",
         "I refine type, colour, spacing and motion to express the brand on every screen.",
@@ -161,9 +162,7 @@ export function StudioPanel({
             {study && next ? (
               <>
                 <h3 className="overview">{ar ? "نظرة عامة" : "Overview"}</h3>
-                <p className="abstract">
-                  {study.intro.match(/^.*?[.!؟](?=\s|$)/)?.[0] ?? study.intro}
-                </p>
+                <p className="abstract">{galleryCaption(study, language)}</p>
                 <section className="scope">
                   <h3>{ar ? "الأعمال المنفذة" : "Scope of work"}</h3>
                   <p>
@@ -265,8 +264,8 @@ export function StudioPanel({
               <>
                 <p>
                   {ar
-                    ? "حدثني عن مشروعك، وما تود أن يراه زوار موقعك."
-                    : "Tell me about your project and what you want visitors to discover."}
+                    ? "حدّثني عن مشروعك وجمهوره، وما تريد أن يفعله الزائر على موقعك."
+                    : "Tell me who your site is for and what you want visitors to do there."}
                 </p>
                 <div className="correspondence">
                   <a href={emailHref}>
@@ -314,14 +313,24 @@ export function StudioPanel({
                       ? "أبدأ بالسؤال الذي جاء الزائر ليجد إجابته. ثم أرتب النصوص والصور وأختار إيقاع الحركة حتى تتضح له الخطوة التالية."
                       : "I start with the question that brought someone to the site. The order of the copy, the choice of images and the timing of a transition should make the next step clear.",
                   },
-                  { t: a.disciplines, d: a.disciplineItems.join(" · ") },
+                  {
+                    t: a.disciplines,
+                    d: ar
+                      ? "تصميم المواقع · تجربة المستخدم وتصميم الواجهات · التصميم المتجاوب · تطوير الواجهات"
+                      : a.disciplineItems.join(" · "),
+                  },
                   {
                     t: ar ? "ما أهتم به" : "What I look for",
                     d: ar
                       ? "أراجع التفاصيل التي تمنح كل موقع طابعه، من طريقة قراءة العناوين بالعربية والإنجليزية إلى سهولة التنقل بيد واحدة."
                       : "I look for the details that give a site its character, from the rhythm of Arabic and English headlines to the way a page feels when you navigate it with one hand.",
                   },
-                  { t: ar ? "التعاون" : "Availability", d: a.recognitionBody },
+                  {
+                    t: ar ? "العمل معي" : "Working together",
+                    d: ar
+                      ? "راسلني بفكرة الموقع والموعد الذي تستهدفه لنناقش نطاق العمل."
+                      : "Send me your idea and target launch date so we can discuss the scope.",
+                  },
                 ])}
               </>
             )}
