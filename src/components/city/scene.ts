@@ -70,7 +70,7 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
   const compact = matchMedia("(pointer: coarse)").matches || innerWidth < 750;
   const constrained =
     renderer.capabilities.maxTextureSize <= 4096 || navigator.hardwareConcurrency <= 4;
-  const { water, field } = bay(compact || constrained, env);
+  const { water, field, reflection } = bay(compact || constrained, env);
   scene.add(water);
   // Reuse one planar capture for the polished floors. Only one reflector
   // can be visible at a time, and a stationary view reuses the last capture.
@@ -367,12 +367,17 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
     night = lerp(night, +state.night, reduced ? 1 : 1 - Math.exp(-dt * 3));
     env.time.value = tick;
     env.night.value = night;
-    water.visible = progress < 6 && travel < 0.48;
+    // Open sight lines past SIP and between buildings still need a horizon.
+    // Fade only the planar capture as the camera moves inland.
+    water.visible = travel < 0.48;
+    reflection.value = 1 - smoothstep(progress, 6.1, 7);
     refresh =
-      now - refreshed > (compact ? 230 : 150) ||
-      (travel > 0 && now - refreshed > (compact ? 44 : 22)) ||
-      (Math.abs(previousProgress - progress) > 0.006 && now - refreshed > (compact ? 42 : 21)) ||
-      (lastNight !== night && Math.abs(lastNight - night) > 0.02);
+      water.visible &&
+      reflection.value > 0 &&
+      (now - refreshed > (compact ? 230 : 150) ||
+        (travel > 0 && now - refreshed > (compact ? 44 : 22)) ||
+        (Math.abs(previousProgress - progress) > 0.006 && now - refreshed > (compact ? 42 : 21)) ||
+        (lastNight !== night && Math.abs(lastNight - night) > 0.02));
     if (refresh) {
       refreshed = now;
       lastNight = night;

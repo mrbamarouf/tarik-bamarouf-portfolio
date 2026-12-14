@@ -59,7 +59,9 @@ export function bay(compact: boolean, env: { time: { value: number }; night: { v
   water.position.set(0, -0.678, -77);
   const mat = water.material as T.ShaderMaterial;
   const field = windField();
+  const reflection = { value: 1 };
   Object.assign(mat.uniforms, env, {
+    reflection,
     field: { value: field },
     moorings: { value: marina.map((v) => new T.Vector4().fromArray(v)) },
   });
@@ -72,7 +74,7 @@ export function bay(compact: boolean, env: { time: { value: number }; night: { v
   mat.fragmentShader = `
   uniform sampler2D tDiffuse,field;
   uniform vec4 moorings[4];
-  uniform float time,night;
+  uniform float time,night,reflection;
   varying vec4 vUv;
   varying vec3 world;
   void main(){
@@ -101,8 +103,11 @@ export function bay(compact: boolean, env: { time: { value: number }; night: { v
    vec2 uv=vUv.xy/vUv.w;
    vec2 flow=vec2(dot(slope,vec2(eye.z,-eye.x)),dot(slope,eye.xz));
    vec2 warp=flow*vec2(.118,.408)*smoothstep(0.,.18,eye.y);
-   vec3 reflected=texture2D(tDiffuse,clamp(uv+warp,.001,.999)).rgb;
-   reflected=linearToOutputTexel(vec4(reflected/(1.+reflected*.58),1.)).rgb;
+   vec3 reflected=mix(vec3(.75,.85,.95),vec3(.075,.126,.26),night);
+   if(reflection>0.){
+     vec3 captured=texture2D(tDiffuse,clamp(uv+warp,.001,.999)).rgb;
+     reflected=mix(reflected,linearToOutputTexel(vec4(captured/(1.+captured*.58),1.)).rgb,reflection);
+   }
    vec3 deep=mix(vec3(.038,.298,.413),vec3(.012,.082,.158),night);
    vec3 shelf=mix(vec3(.045,.531,.542),vec3(.015,.254,.317),night);
    vec3 col=mix(deep,shelf,shallows);
@@ -123,7 +128,7 @@ export function bay(compact: boolean, env: { time: { value: number }; night: { v
    col=mix(col,mix(vec3(.81,.88,.92),vec3(.15,.22,.38),night),.52*exp(-eye.y*18.));
    gl_FragColor=vec4(col,1.);
   }`;
-  return { water, field };
+  return { water, field, reflection };
 }
 
 // Rounded, fractured breakwater with continuous normals across the original UV seam.

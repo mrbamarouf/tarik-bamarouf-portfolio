@@ -667,9 +667,10 @@ export function cityModel(scene: T.Group, m: Palette) {
     if (j % 3 === 1) palm(x - 3.6, z, 3.95);
   }
   yachts(tools, m);
+  const rows = Math.ceil((2 * radius + 79) / 10);
   for (let j = 0; j < Math.ceil((130 + 2 * radius) / 10) + 5; j++) {
     const x = 43 - j * 10;
-    for (let k = 0; k < Math.ceil((2 * radius + 79) / 10); k++)
+    for (let k = 0; k < rows; k++)
       if (x < -22 || k * 10 > radius - 10)
         box(x, -0.06, -105 + radius - k * 10, 10, 0.1, 10, 0xfff1de, pavement);
   }
@@ -790,5 +791,24 @@ export function cityModel(scene: T.Group, m: Palette) {
       j % 4 ? metal : warm,
     );
   }
+  // Return the railing along the exposed end of the quay beyond the arcade.
+  const quayZ = -100 + radius - rows * 10;
+  const quayLength = -136 - quayZ;
+  for (let z = -136; z >= quayZ; z -= 2) {
+    box(47.92, 0.47, z, 0.094, 0.98, 0.094, steel, metal);
+    if (z % 6 === 0) {
+      box(47.7, 0.49, z, 0.28, 1, 0.28, steel, metal);
+      box(47.7, 0.94, z, 0.3, 0.14, 0.3, 0xffffff, warm);
+      glow(47.7, 0.94, z + 0.24, 1.5, 1.5);
+      put(quad, m.splash, 0xffc475, 47, 0.02, z, 3, 4.1, 1, -Math.PI / 2);
+    }
+  }
+  const mid = quayZ + quayLength / 2;
+  for (const h of [0.44, 0.91]) box(47.92, h, mid, 0.069, 0.069, quayLength, steel, metal);
+  box(47.92, -0.39, mid, 0.32, 0.87, quayLength, stone, m.limestone);
+  palm(45.7, -154, 5.43);
+  palm(46.2, -165, 4.47);
+  palm(45.9, -178, 5.87);
+  bench(43.32, -159.44);
   finish();
 }
