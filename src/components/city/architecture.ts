@@ -1,5 +1,5 @@
 import * as T from "three";
-import { radius, square } from "./route";
+import { radius, square, stops } from "./route";
 
 export function palette() {
   const loader = new T.TextureLoader();
@@ -93,7 +93,6 @@ export function kit(scene: T.Group, m: Palette) {
   };
   const steel = 0x364249,
     stone = 0xf2dec3,
-    timber = 0x653b25,
     gilt = 0xcb873e;
   const boxGeo = new T.BoxGeometry(),
     sphere = new T.SphereGeometry(1, 9, 7),
@@ -176,19 +175,20 @@ export function kit(scene: T.Group, m: Palette) {
   }
   function palm(x: number, z: number, h: number) {
     shadow(x - h * 0.3, z, h * 1.27, h * 0.57);
-    const base = h * 0.032;
+    const base = h * 0.021;
     put(cylinder, wood, 0x926546, x, h * 0.49, z, base, h, base);
-    for (let i = 0; i < 13; i++)
+    for (let i = 0; i < 27; i++)
       put(
         cylinder,
         plaster,
-        0x967352,
+        i % 3 ? 0x694021 : 0x754e2d,
         x,
-        h * (0.07 + i * 0.071),
+        h * (0.04 + i * 0.035),
         z,
         base * 1.09,
-        h * 0.03,
+        h * 0.008,
         base * 1.09,
+        (i % 2 ? 1 : -1) * 0.23,
       );
     for (let i = 0; i < 18; i++) {
       const angle = i * 2.4 + rand() * 0.22,
@@ -242,7 +242,7 @@ export function kit(scene: T.Group, m: Palette) {
     for (let i = 0; i < w; i++)
       box(x - w / 2 + i + 0.42, h + 0.25, z - 0.21, 0.6, 0.62, 0.42, stone, limestone);
     for (let y = 2; y < h - 1.15; y += 3.65) {
-      const wood = rand() < 0.38 ? 0x125552 : timber;
+      const wood = rand() < 0.38 ? 0x42ac98 : 0xeaa671;
       if (z > -60 || x < -70)
         for (let n = 0; n < 2; n++) {
           const q = x + w / 2 + 0.42,
@@ -315,7 +315,10 @@ export function kit(scene: T.Group, m: Palette) {
   return { beam, box, put, ring, glow, shadow, bench, palm, house, finish, cylinder, sphere, gilt };
 }
 export function cityModel(scene: T.Group, m: Palette) {
-  const { beam, box, put, glow, bench, palm, house, finish, cylinder, sphere } = kit(scene, m);
+  const { beam, box, put, glow, bench, palm, house, finish, shadow, cylinder, sphere } = kit(
+    scene,
+    m,
+  );
   const { marble, metal, plaster, pavement, mirror, lamp, warm, wood } = m;
   let seed = 73626;
   const rand = () => {
@@ -324,15 +327,28 @@ export function cityModel(scene: T.Group, m: Palette) {
   };
   const steel = 0x364249,
     stone = 0xf2dec3;
-  house(-19.88, -24.3, 8.7, 14.7);
+  house(-23.57, -24.3, 7.9, 14.7);
   house(-23, -15, 8.2, 12.5);
-  house(-17.9, -15.6, 7.8, 9.6);
-  house(-13.95, -13.8, 6.1, 4.05);
+  house(-19.65, -15.6, 6.91, 12.3);
+  house(-16.86, -13.44, 4.14, 5.38);
   house(-24.68, -27, 11, 17.9);
 
   // Curved quay, inlaid rails, planted terraces, eaves and the skyline.
+  const reef = new T.DodecahedronGeometry(1, 1);
+  const rock = reef.getAttribute("position");
+  for (let k = 0; k < rock.count; k++) {
+    const x = rock.getX(k),
+      y = rock.getY(k),
+      z = rock.getZ(k);
+    const r = 1 + 0.19 * Math.sin(x * 6 + z * 5) * Math.cos(y * 5);
+    rock.setXYZ(k, x * r, y * r, z * r);
+  }
+  reef.computeVertexNormals();
   const edge = (z: number) =>
-    Math.max(2.5, -0.195 * z) + Math.sin(z * 0.19) * 0.88 + Math.max(0, -z - 22) * 0.88;
+    Math.min(
+      51 + 0.85 * Math.sin(z * 0.125),
+      Math.max(2.5, -0.195 * z) + Math.sin(z * 0.19) * 0.88 + Math.max(0, -z - 22) * 0.88,
+    );
   for (let j = 0; j < 71; j++) {
     const z = 5 - j * 2,
       r = edge(z);
@@ -351,15 +367,15 @@ export function cityModel(scene: T.Group, m: Palette) {
     }
     for (let k = 0; k < 5; k++)
       put(
-        sphere,
-        plaster,
+        reef,
+        m.limestone,
         [0x75675f, 0x4a4d52, 0x9b795e][k % 3],
         r + 0.29 + rand() * 1.36,
         -0.56,
         z - rand() * 2,
-        0.54 + rand() * 0.52,
-        0.41 + rand() * 0.42,
-        0.87,
+        0.48 + rand() * 0.64,
+        0.37 + rand() * 0.35,
+        0.53 + rand() * 0.45,
         rand(),
         rand(),
       );
@@ -432,6 +448,24 @@ export function cityModel(scene: T.Group, m: Palette) {
     palm(x, z, 5.36 + rand() * 1.8);
   }
 
+  // Lit pavements and glazed shopfronts share the same world coordinates.
+  // Blend the light pools into the stone without introducing a light per window.
+  const pool = new T.MeshBasicMaterial({
+    map: m.aura.map,
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    opacity: 0.32,
+  });
+  const quad = new T.PlaneGeometry();
+  for (const door of stops) {
+    const pt = door.local(0, 0.038, 2.04);
+    put(quad, pool, 0xffb067, pt.x, pt.y, pt.z, 11, 6.7, 1, -Math.PI / 2, 0, door.yaw);
+    for (const sign of [-1, 1]) {
+      const foot = door.local(sign * 4.93, 0.036, 1.95);
+      shadow(foot.x, foot.z, 2.6, 2.18);
+    }
+  }
   // A skyline set behind the spray, with lit strips along the waterline.
   for (let i = 0; i < 20; i++) {
     const x = 48 + i * 1.9,
@@ -465,7 +499,7 @@ export function cityModel(scene: T.Group, m: Palette) {
     if (j % 3 === 1) palm(x - 3.6, z, 3.95);
   }
   for (const [x, z] of [
-    [14, -24],
+    [18.5, -30],
     [32, -42],
     [52, -60],
     [68, -77],

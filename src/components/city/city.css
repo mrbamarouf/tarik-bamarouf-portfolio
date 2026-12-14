@@ -823,7 +823,14 @@
   z-index: 1;
 }
 .jc[data-inside="true"]:before {
-  background: linear-gradient(0deg, #150f0bde, transparent 19%, transparent 86%, #120f0a94);
+  background: linear-gradient(
+    0deg,
+    #150f0bf2,
+    #150f0b80 10%,
+    transparent 24%,
+    transparent 86%,
+    #120f0a94
+  );
 }
 .jc[data-exploring="true"] .jc-edition {
   color: inherit;
@@ -846,7 +853,14 @@
 }
 @media (max-aspect-ratio: 1/1), (max-width: 680px) {
   .jc[data-inside="true"]:before {
-    background: linear-gradient(0deg, #160f0af7, transparent 37%, transparent 84%, #120f0aa8);
+    background: linear-gradient(
+      0deg,
+      #160f0af7,
+      #160f0a85 18%,
+      transparent 37%,
+      transparent 84%,
+      #120f0aa8
+    );
   }
   .jc .jc-gallery .jc-name p {
     line-height: 1.35;

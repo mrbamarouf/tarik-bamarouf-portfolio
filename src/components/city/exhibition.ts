@@ -34,7 +34,9 @@ export function exhibition(entry: Entry, host: T.Group, m: Palette) {
     bevel.position.z = -0.036;
     const pedestal = new T.Mesh(slab, rail.material);
     const strip = new T.Mesh(slab, m.warm);
-    group.add(rail, bevel, face, pedestal, strip);
+    const base = new T.Mesh(slab, rail.material);
+    const glow = new T.Mesh(plane, m.aura);
+    group.add(rail, bevel, face, pedestal, strip, base, glow);
     group.visible = false;
     host.add(group);
     const md = getProjectImageMetadata(src);
@@ -89,9 +91,18 @@ export function exhibition(entry: Entry, host: T.Group, m: Palette) {
         bevel.scale.set(width + 0.043, height + 0.043, 0.054);
         const drop = Math.max(0, group.position.y - height / 2 - 0.37);
         pedestal.position.set(0, -(height + drop) / 2, -0.196);
-        pedestal.scale.set(width * 0.085, drop + 0.02, 0.093);
-        strip.position.set(0, -height / 2 - 0.071, -0.119);
-        strip.scale.set(width * 0.94, 0.027, 0.05);
+        const floating =
+          entry.layout === "float" || entry.layout === "stack" || entry.layout === "stage";
+        const sill =
+          entry.style === "ribbon" || entry.style === "rotunda" || entry.style === "canopy";
+        pedestal.visible = !floating && w > 2.1;
+        pedestal.scale.set(width * (sill ? 0.54 : 0.93), drop + 0.02, 0.18);
+        base.position.set(0, -height / 2 - 0.124, -0.116);
+        base.scale.set(width + 0.113, 0.144, 0.25);
+        glow.position.set(0, -height / 2 - 0.204, 0.033);
+        glow.scale.set(width * 1.22, 0.34, 1);
+        strip.position.set(0, -height / 2 - 0.18, 0.016);
+        strip.scale.set(width + 0.1, 0.028, 0.038);
       },
       dispose() {
         disposed = true;

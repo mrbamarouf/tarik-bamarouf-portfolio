@@ -121,6 +121,15 @@ export function buildWorld(stop: Stop, m: Palette) {
   // The silhouette, ceiling structure and exhibits belong to the same architectural motif.
   switch (style) {
     case "prism": {
+      for (const side of both) {
+        for (let i = 0; i < 8; i++) {
+          const x = side * (3.99 + i * 0.19);
+          const h = 5.36 + 1.4 * Math.sin(0.91 * i);
+          box(x, h / 2, -11.98, 0.18, h, 0.28, i % 2 ? p : 0x495667, mirror, side * 0.31);
+          beam([side * 4.15, 0.45, -11.73], [x, h, -11.69], 0.022);
+        }
+      }
+      for (let j = 0; j < 3; j++) ring(0, 0.41, -9.2, 3.71 + j * 0.13, true);
       const gem = new T.OctahedronGeometry(1);
       for (const q of both) {
         beam([5.94 * q, 0, 0.76], [5.94 * q, 11, 0.76], 0.062);
@@ -191,6 +200,29 @@ export function buildWorld(stop: Stop, m: Palette) {
       break;
     }
     case "rotunda":
+      for (let j = 0; j < 7; j++) {
+        const x = -4.95 + j * 1.65;
+        ring(x, 3.56, -12.65, 1.64).material = metal;
+        ring(x, 3.56, -12.61, 1.55);
+      }
+      for (let j = 0; j < 3; j++) {
+        ring(0, 0.49 + 0.093 * j, -9, 5.67 - j * 0.36, true);
+        ring(0, 5.66 + 0.15 * j, -8.37, 3.85 - j * 0.47, true);
+      }
+      for (let j = -20; j <= 20; j++) {
+        const theta = 0.055 * j;
+        box(
+          Math.sin(theta) * 6.71,
+          3.44,
+          -6.13 - Math.cos(theta) * 6.71,
+          0.28,
+          6.12,
+          0.35,
+          p,
+          stucco,
+          theta,
+        );
+      }
       for (let j = -23; j <= 23; j++) {
         const t = j * 0.053,
           x = 6.32 * Math.sin(t),
@@ -232,7 +264,39 @@ export function buildWorld(stop: Stop, m: Palette) {
       for (let j = 0; j < 4; j++) box(-4.12 + j * 2.63, 7.44, -7, 0.16, 1.27, 11.2, a, metal);
       ring(0, 0.405, -8, 5.04, true);
       break;
-    case "ribbon":
+    case "ribbon": {
+      // Swept plaster waves behind the pastry counter, with a fine bronze reveal.
+      for (let row = 0; row < 3; row++) {
+        const pts = Array.from({ length: 15 }, (_, i) => [
+          -6.2 + 0.89 * i,
+          5.68 + row * 0.44 + 0.62 * Math.cos(i * 0.62 + row * 0.43),
+          -11.61 + Math.sin(i * 0.54 + row * 0.1) * 0.46,
+        ]);
+        curve(pts, 0.32, row === 0 ? p : s, row === 0 ? stucco : marble);
+        curve(
+          pts.map(([x, y, z]) => [x, y - 0.24, z + 0.23]),
+          0.024,
+          0xffffff,
+          warm,
+        );
+      }
+      for (const side of both) {
+        for (let j = 0; j < 13; j++) {
+          const x = side * (4.11 + 0.122 * j);
+          disc(x, 3.7, -11.3 + 0.22 * Math.sin(j * 0.38), 0.066, 6.7, j % 3 ? a : p, metal);
+        }
+        gild(side * 4.01, 3.75, -11.23, 0.038, 7);
+        glow(side * 4.01, 3.68, -11.2, 1.94, 8.94);
+        for (let j = 0; j < 6; j++) {
+          const v = 0.81 + j * 0.25;
+          ring(side * (4.98 + 0.4 * Math.cos(j)), 8 + Math.sin(j) * 1.36, 0.21, v * 0.41).material =
+            metal;
+        }
+      }
+      for (let j = 0; j < 4; j++) {
+        const h = 0.42 + 0.135 * j;
+        ring(0, h, -9, 4.54 - j * 0.18, true);
+      }
       for (let j = 0; j < 17; j++) {
         const pts = Array.from({ length: 10 }, (_, k) => [
           k * 1.29 - 5.8,
@@ -255,6 +319,7 @@ export function buildWorld(stop: Stop, m: Palette) {
         ring(-5.5 + j, 10.31 + 0.29 * Math.cos(j), 0.43, 0.79).material = m.metal;
       for (const side of both) disc(side * 4.98, 2.71, 0.25, 0.94, 5.37, s, marble);
       break;
+    }
     case "stage":
       for (let j = 0; j < 7; j++) {
         const z = 0.84 - j * 2,
@@ -721,6 +786,32 @@ export function buildWorld(stop: Stop, m: Palette) {
       box(q * 3.45, 0.55, -5.03, 1.82, 0.038, 0.85, a, metal);
     }
   }
+  // Inset floor lights, projected shadows and stone plinths stay behind the work.
+  for (const side of both) {
+    for (let k = 0; k < 4; k++) {
+      const z = -5.98 - 1.57 * k;
+      const x = side * (style === "library" || style === "exchange" ? 4.05 : 4.89);
+      disc(x, 0.425, z, 0.19, 0.058, a, metal);
+      disc(x, 0.459, z, 0.127, 0.032, 0xffffff, warm);
+      glow(x, 0.623, z, 1.15, 1.36);
+    }
+    if (style === "library" || style === "exchange") {
+      for (let k = 0; k < 4; k++)
+        box(side * 4.21, 0.89 + k * 1.56, -7, 0.044, 0.03, 10.32, 0xffffff, lamp);
+    }
+    for (let k = 0; k < 3; k++) {
+      const z = -3.62 - k * 3.88;
+      box(side * 5.476, 3.02, z, 0.06, 5.47, 0.24, a, metal);
+      glow(side * 5.39, 2.62, z + 0.16, 0.91, 6.14);
+    }
+    box(side * 3.24, 0.392, -6.59, 0.04, 0.023, 11.7, a, metal);
+    box(side * 3.17, 0.393, -6.59, 0.022, 0.024, 11.7, 0xffffff, warm);
+    // A hospitality desk and low seating visible through the doors.
+    const x = side * 3.74;
+    box(x, 0.693, -7.98, 1.74, 0.64, 0.78, p, stucco);
+    box(x, 1.03, -7.98, 1.78, 0.09, 0.81, s, marble);
+    box(x, 0.437, -7.98, 1.78, 0.073, 0.8, a, metal);
+  }
   const logo = new T.Mesh(
     new T.PlaneGeometry(),
     new T.MeshBasicMaterial({
@@ -735,28 +826,20 @@ export function buildWorld(stop: Stop, m: Palette) {
   logo.renderOrder = 4;
   group.add(logo);
   const brand = logo.clone();
-  let plaqueMount: T.Group | undefined;
-  brand.position.set(layout === "suite" ? 3.57 : 0, layout === "suite" ? 4.94 : 6.12, -10.43);
-  if (
-    layout === "suite" ||
-    ["prism", "cliff", "fold", "orbit", "rotunda", "court", "bridge", "exchange"].includes(style)
-  ) {
-    const plaque = new T.Mesh(
-      new T.BoxGeometry(2.1, 0.99, 0.24),
-      new T.MeshBasicMaterial({ color: sign, toneMapped: false }),
-    );
-    plaque.position.z = -0.21;
-    const inset = new T.Mesh(new T.BoxGeometry(2.12, 0.033, 0.04), warm);
-    inset.position.set(0, -0.5, -0.06);
-    const mount = new T.Group();
-    mount.add(plaque, inset);
-    group.add(mount);
-    // The mark and panel share a center even after a change of orientation.
-    mount.position.copy(brand.position);
-    plaqueMount = mount;
-  }
-  brand.visible = false;
-  group.add(brand);
+  brand.position.set(0, 0, 0);
+  // A shallow suspended sign in front of the high beams keeps the
+  // original mark legible from the lower portrait camera.
+  const plaqueMount = new T.Group();
+  const plaque = new T.Mesh(
+    new T.BoxGeometry(2.1, 0.99, 0.1),
+    new T.MeshBasicMaterial({ color: sign, toneMapped: false }),
+  );
+  plaque.position.z = -0.067;
+  const inset = new T.Mesh(new T.BoxGeometry(2.1, 0.024, 0.038), warm);
+  inset.position.set(0, -0.5, -0.022);
+  plaqueMount.add(plaque, inset, brand);
+  plaqueMount.visible = false;
+  group.add(plaqueMount);
   finish();
   return { group, doors, logo, brand, plaqueMount, floorHeight, width: circular ? 3.76 : 5.56 };
 }

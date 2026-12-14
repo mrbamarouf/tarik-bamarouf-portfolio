@@ -50,10 +50,10 @@ export function itinerary(aspect: number) {
   const fov = (span: number) => T.MathUtils.radToDeg(2 * Math.atan(span / aspect));
   const views: Pose[] = [
     {
-      eye: portrait ? new T.Vector3(1.1, 9.38, 1.6) : new T.Vector3(0, 6.5, 0),
-      yaw: portrait ? -0.071 : -0.055,
-      horizon: portrait ? 0.509 : 0.554,
-      fov: portrait ? fov(0.686) : tablet ? fov(0.76) : Math.max(42, fov(0.8)),
+      eye: portrait ? new T.Vector3(0.43, 8.7, 1.65) : new T.Vector3(0.4, 6.7, 0),
+      yaw: portrait ? -0.026 : -0.045,
+      horizon: portrait ? 0.541 : 0.567,
+      fov: portrait ? fov(0.714) : tablet ? fov(0.76) : Math.max(42, fov(0.8)),
       zoom: 1,
     },
   ];

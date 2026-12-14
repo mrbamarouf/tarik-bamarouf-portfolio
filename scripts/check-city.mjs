@@ -1,7 +1,8 @@
 // node --test scripts/check-city.mjs
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createServer } from "vite";
 
@@ -14,7 +15,7 @@ const server = await createServer({
 });
 after(() => server.close());
 const { portfolioProjects } = await server.ssrLoadModule("/src/lib/portfolio-projects.ts");
-const { entrances, imagesOf, localized, buildCollection } = await server.ssrLoadModule(
+const { entrances, imagesOf, galleryOf, localized, buildCollection } = await server.ssrLoadModule(
   "/src/components/city/collection.ts",
 );
 const { itinerary, through, stops } = await server.ssrLoadModule("/src/components/city/route.ts");
@@ -48,6 +49,34 @@ test("every project has a unique accessible door and the original ordered files 
     }
   }
   assert.throws(() => buildCollection([...entrances, entrances[0]]), /Invalid world/);
+});
+
+test("production image deduplication retains the full localized chapter list", () => {
+  for (const entry of entrances) {
+    for (const lang of ["en", "ar"]) {
+      const study = localized(entry, lang);
+      const hash = (url) =>
+        createHash("sha256")
+          .update(
+            url.startsWith("data:")
+              ? url
+              : readFileSync(resolve("." + decodeURI(url.split("?")[0]))),
+          )
+          .digest("hex");
+      const bundled = {
+        ...study,
+        image: hash(study.image),
+        gallery: study.gallery?.map((g) => ({ ...g, image: hash(g.image) })),
+      };
+      const captions = ({ title, caption }) => [title, caption];
+      assert.deepEqual(galleryOf(bundled).map(captions), galleryOf(study).map(captions));
+      const expected = new Set(galleryOf(study).map(({ image }) => hash(image)));
+      assert.deepEqual(
+        imagesOf(bundled).map(({ image }) => image),
+        [...expected],
+      );
+    }
+  }
 });
 
 test("each device path reaches the correct side of each door, crosses and returns to the same pose", () => {

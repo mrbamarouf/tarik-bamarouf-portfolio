@@ -291,12 +291,18 @@ export type Entry = Design & {
   disciplines: string;
 };
 export type Screen = { image: string; title: string; caption: string };
-export function imagesOf(p: ProjectData): Screen[] {
+export function galleryOf(p: ProjectData): Screen[] {
   const all = p.gallery?.slice() ?? [];
   if (!all.some((s) => s.image === p.image))
     all.unshift({ image: p.image, title: p.name, caption: p.intro });
+  return all;
+}
+
+// Vite publishes byte-identical files at one URL. Keep the original chapter
+// order and captions in the information panel while exhibiting each photo once.
+export function imagesOf(p: ProjectData): Screen[] {
   const used = new Set<string>();
-  return all.filter((s) => {
+  return galleryOf(p).filter((s) => {
     if (!s.image || used.has(s.image)) return false;
     used.add(s.image);
     return true;

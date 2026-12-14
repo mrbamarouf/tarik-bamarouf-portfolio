@@ -20,7 +20,7 @@ Keep deployment on the separate Vercel project `tarik-bamarouf-portfolio-2027` u
 
 The following list follows the walking route. Source project numbers remain unchanged. Each entrance, original viewer set, direct link and return to the door was exercised in Chrome.
 
-| Stop | Project | Interior | Originals |
+| Stop | Project | Interior | Published images |
 | --- | --- | --- | ---: |
 | 01 | OPAL STONES | Faceted stone and suspended crystals | 9 |
 | 02 | Circle Section | Rotunda with illuminated rings | 14 |
@@ -31,13 +31,13 @@ The following list follows the walking route. Source project numbers remain unch
 | 07 | NOORIX | Color spectrum baffles | 10 |
 | 08 | Lilly Breeze | Planted arcade and reflecting pool | 8 |
 | 09 | JOROF | Stone strata and mirrored vertical blades | 8 |
-| 10 | Pakman | Folded timber planes and stacked packages | 10 |
+| 10 | Pakman | Folded timber planes and stacked packages | 9 |
 | 11 | Pokémon SA | Orbital rings and colored spheres | 11 |
 | 12 | Mihn | Suspended bridge and stepped galleries | 6 |
 | 13 | Osama Bin Ahmed Bin Mahfouz Law Firm | Colonnaded court | 6 |
 | 14 | BAMAROUF STUDIO | Series of receding frames | 8 |
 | 15 | KHALID BAMAROUF | Shutter slats and stepped mirrors | 7 |
-| 16 | NOOR BAMAROUF | Flowing sculpted canopy | 7 |
+| 16 | NOOR BAMAROUF | Flowing sculpted canopy | 6 |
 | 17 | Double Act | Paired portals and divided floor | 5 |
 | 18 | Giraffe Travel & Tourism | Angled terminal trusses | 10 |
 | 19 | Sultan Maarouf Law Office | Shelved law library | 6 |
@@ -45,12 +45,14 @@ The following list follows the walking route. Source project numbers remain unch
 | 21 | Mohammed Bawazir Trading Company | Warehouse aisles and pitched roof | 6 |
 | 22 | Couture Experience | Pleated fabric wall and runway | 10 |
 
+The source contains two pairs of byte-identical files, already present on main. Pakman chapters 7 and 9 (07-quote-form.webp and 10-why-pakman.webp) share one image. NOOR BAMAROUF chapters 1 and 2 (01-hero-matcha.jpg and 02-introduction.jpg) also share an image. The published viewer shows each image once. All localized chapter headings, captions and links are retained in the information panel. No original was replaced.
+
 ## Validation
 
 - `node --test scripts/check-*.mjs`, `npx tsc --noEmit`, targeted ESLint, `git diff --check`, `npm run build` and sitemap validation (26 URLs). Existing intro hook dependency warning in ESLint. Vite flags the index and lazy scene chunks over 500 kB before gzip.
 - Both languages at 320×568, 375×667, 390×844, 393×852, 430×932, 844×390, 768×1024, 820×1180, 1024×768, 1180×820, 1280×800, 1440×810, 1680×1050 and 1920×1080 for city and MBT layout. Tested six navigation panels in both languages at 375, 820 and 1366 px, including each PDF response.
-- Playwright with Chrome, WebGL and reduced motion for exhaustive sign, route, history and viewer checks. Decoded 177 originals and checked unique URLs per gallery. The Node tests also compare ordered originals in Arabic and English. At 390×844 emulated touch, visited all 22 doors and opened the last image through each Arabic information panel.
-- Full-motion walk and camera return checks, wheel and keyboard navigation. Simulated single tap, swipe, pinch, index jump and browser back. No repeated intro or remaining intro lock observed in the tested transitions.
+- Playwright with Chrome, WebGL and reduced motion for exhaustive sign, route, history and viewer checks. Decoded 175 distinct original images across 177 gallery entries and checked unique URLs per gallery. The Node tests also compare ordered originals in Arabic and English. At 390×844 emulated touch, visited all 22 doors and opened the last image through each Arabic information panel.
+- Full-motion walk and camera return checks at all 22 doors, wheel and keyboard navigation. Simulated single tap, swipe, pinch, index jump and browser back. No repeated intro or remaining intro lock observed in the tested transitions.
 - Tested a temporary 23rd entry locally with a distinct slug and borrowed test assets. Verified count, index, door, entry, back, re-entry and removal before publication.
 - Tested solar boundaries across all 365 days of 2027 under Tokyo and Los Angeles time zones. Checked automatic day, night and day again using a simulated browser clock.
 

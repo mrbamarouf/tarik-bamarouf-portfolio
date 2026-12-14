@@ -9,7 +9,7 @@ import {
   INSTAGRAM_URL,
   TIKTOK_URL,
 } from "@/lib/contact";
-import { entrances, localized, imagesOf, type Entry } from "./collection";
+import { entrances, localized, galleryOf, imagesOf, type Entry } from "./collection";
 import { professionalCredentialsCopy, serviceVisuals } from "./studio";
 import portrait from "@/assets/about.webp";
 import wall from "@/assets/final-cta-wall.webp";
@@ -42,6 +42,7 @@ export function StudioPanel({
   }, []);
   const docs = professionalCredentialsCopy[language];
   const study = entry && localized(entry, language);
+  const screens = study ? imagesOf(study) : [];
   const next =
     study &&
     (entrances.find((e) => e.slug === study.nextSlug) ??
@@ -141,9 +142,13 @@ export function StudioPanel({
                   </section>
                 )}
                 <h3>{p.gallery}</h3>
-                {imagesOf(study).map((s, i) => (
-                  <section key={s.image}>
-                    <button onClick={() => select(i)}>
+                {galleryOf(study).map((s, i) => (
+                  <section key={i}>
+                    <button
+                      onClick={() =>
+                        select(screens.findIndex((screen) => screen.image === s.image))
+                      }
+                    >
                       {s.title}
                       <ArrowUpRight />
                     </button>

@@ -58,7 +58,8 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
   const ambient = new T.HemisphereLight(0xe0efff, 0xcea985, 1.2);
   const hall = new T.PointLight(0xffdc98, 86, 15);
   const sill = new T.PointLight(0xffbe68, 36, 11);
-  scene.add(hall, sill, ambient, sun, sun.target);
+  const rim = new T.PointLight(0xffbf70, 30, 9);
+  scene.add(hall, sill, ambient, sun, sun.target, rim);
   const fog = new T.FogExp2(0xe0efff, 0.006);
   scene.fog = fog;
   const colors = [0xffe7c6, 0x789bea, 0xe4f1ff, 0x758ccd, 0xdceafb, 0x1f3262].map(
@@ -98,7 +99,7 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
   polish.depthWrite = false;
   polish.fragmentShader = polish.fragmentShader.replace(
     "blendOverlay( base.rgb, color ), 1.0",
-    "base.rgb, .24 * smoothstep(.0, .48, vUv.y/vUv.w)",
+    "base.rgb, .36",
   );
   const capture = floor.onBeforeRender.bind(floor);
   let nextCapture = 0;
@@ -156,11 +157,8 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
       const r = relative ? (u * w) / (v * h) : u / v;
       const size = Math.min(width, r * 3.11);
       logo.scale.set(size, size / r, 1);
-      brand.scale
-        .copy(logo.scale)
-        .multiplyScalar(block.plaqueMount ? Math.min(1.84 / size, (0.87 * r) / size) : 0.36);
+      brand.scale.copy(logo.scale).multiplyScalar(Math.min(1.84 / size, (0.87 * r) / size));
       logo.material.map = t;
-      if (block.plaqueMount) block.plaqueMount.position.copy(brand.position);
       logo.material.needsUpdate = true;
       logo.visible = true;
       brand.visible = true;
@@ -258,6 +256,7 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
     if (active >= 0 && target !== active) {
       travel = reduced ? 0 : Math.max(0, travel - dt / 1.54);
       if (!travel) {
+        blocks[active].plaqueMount.visible = false;
         show?.dispose();
         show = undefined;
         active = -1;
@@ -295,7 +294,7 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
           /* The in-memory pose survives storage restrictions. */
         }
         b.group.add(floor);
-        floor.position.set(0, b.floorHeight + 0.002, -8.07);
+        floor.position.set(0, b.floorHeight + 0.012, -8.07);
         show = exhibition(b.stop.entry, b.group, m);
       }
     }
@@ -318,13 +317,16 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
     if (active >= 0) {
-      const { plaqueMount, brand } = blocks[active];
-      const showBrand = aspect < 1.36 || blocks[active].stop.entry.layout === "suite";
-      brand.visible = showBrand && blocks[active].logo.visible;
-      if (plaqueMount) plaqueMount.visible = showBrand;
-      if (plaqueMount && blocks[active].stop.entry.layout === "suite") {
-        brand.position.set(aspect >= 1.36 ? 3.57 : 0, aspect >= 1.36 ? 4.94 : 5.98, -10.43);
-        plaqueMount.position.copy(brand.position);
+      const block = blocks[active];
+      const { plaqueMount } = block;
+      const portrait = aspect < 0.9;
+      plaqueMount.visible = portrait || (aspect >= 1.36 && block.stop.entry.layout === "suite");
+      if (portrait) {
+        plaqueMount.scale.setScalar(0.63);
+        plaqueMount.position.set(0, 4.94, -7.57);
+      } else {
+        plaqueMount.scale.setScalar(1);
+        plaqueMount.position.set(3.57, 4.94, -10.43);
       }
     }
     floor.visible = travel > 0.52;
@@ -382,7 +384,7 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
     if (shadowPos.distanceToSquared(pose.eye) > 7) {
       shadowPos.copy(pose.eye);
       sun.target.position.copy(look(pose));
-      sun.position.copy(sun.target.position).add(new T.Vector3(38, 34, 24));
+      sun.position.copy(sun.target.position).add(new T.Vector3(35, 24, 33));
       renderer.shadowMap.needsUpdate = true;
     }
     sun.intensity = lerp(2.56, 0.34, night);
@@ -394,10 +396,12 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
     fog.density = 0.0073 * (1 - travel);
     m.lamp.color.setRGB(1, 0.7, 0.32).multiplyScalar(0.64 + night * 0.72);
     m.warm.color.setRGB(1, 0.73, 0.33).multiplyScalar(1 + night * 0.44);
-    m.glass.opacity = 0.215 + night * 0.05;
+    m.glass.opacity = 0.15 + night * 0.046;
     hall.position.copy(b.local(-2, 5.21, -7.34));
     hall.color.setHex(b.entry.accent).lerp(colors[0], 0.54);
-    hall.intensity = 98 + night * 34;
+    hall.intensity = 76 + night * 29;
+    rim.position.copy(b.local(3.95, 1.67, -9.52));
+    rim.intensity = 6 + night * 3;
     sill.position.copy(b.local(1.6, 3.3, -0.91));
     sill.intensity = 37 + night * 21;
     buttons();
