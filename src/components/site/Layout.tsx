@@ -3,10 +3,16 @@ import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { BidiText, formatSectionIndex, useLanguage } from "@/lib/language";
 
-export function SiteLayout({ children }: { children: ReactNode }) {
+export function SiteLayout({
+  children,
+  immersive = false,
+}: {
+  children: ReactNode;
+  immersive?: boolean;
+}) {
   return (
     <div className="site-shell min-h-screen bg-background text-foreground flex flex-col">
-      <Header />
+      {!immersive && <Header />}
       <main className="site-main flex-1">{children}</main>
       <Footer />
     </div>
