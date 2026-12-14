@@ -4,6 +4,28 @@
 
 Updated 15 December 2026 on `preview/jeddah-first-advance-2027`. Only `tarik-bamarouf-portfolio-2027` is the release target. The official domain, main branch and original Vercel project are outside this release.
 
+## Signature and living environments · 15 December 2026
+
+The local rollback branch `backup/portfolio-2027-before-living-20261215` preserves `9d781a415fbbae90b12ef1654881db50a10c0469`. Owner review is pending.
+
+- The opening reveals the original signature alone over a light or charcoal surface. It runs for about five seconds, with a shorter reduced-motion version, an immediate skip and a timeout. Route, language and lighting changes keep the current journey.
+- The original city and 22 project interiors use pre-rendered architecture. The browser adds localized movement, depth, reflections, rippling water and a passing boat. It pauses effects in the background. Automatic lighting follows the Jeddah solar calendar in Asia/Riyadh and respects saved overrides. The next environment is decoded before fading in. Original work and official documents stay independent of lighting.
+- Work opens a perspective gallery with a direct index. Select a panel, browse its images and enter at the chosen image. Closing details or zoom preserves that image. Return to the corresponding door, or use the signature to go home.
+- Services and Methodology offer four and five interactive demonstrations. About, Credentials and Contact share the new studio environments. The new illustrations and backdrops in `public/studio` are decorative. The original projects, marks, signature, links and credentials remain in place.
+
+### Verification for this release
+
+- Passed type checking, linting of edited TypeScript, the 11 automated checks, diff validation and the Vercel production build. The main client bundle still triggers the size advisory at about 752 kB minified, 223 kB compressed.
+- Chrome and WebKit layout checks covered 24 viewport sizes from 320 × 568 to 3440 × 1440 in Arabic and English. Browser journeys covered 22 doors, 177 gallery entries in source order, poster selection at three sizes, nine demonstrations, zoom, details, returning to the door and switching language and light.
+- Checked opening duration, skip, failed signature load, reduced motion, delayed backgrounds, a simulated clock outside Saudi Arabia, visibility changes, wheel bursts, cancelled touch, rapid taps, 53 resizes and simulated split panes. In three rounds of eight visits, Chrome reported roughly 14.0–14.6 MiB of JS heap after collection, with one canvas back on the street. This is a short observation, not a long-term memory or GPU benchmark.
+- Mobile, tablet, hinge, touch and trackpad-like input were simulated. Physical devices, native Safari, hardware trackpads and live contact submissions remain unverified.
+
+---
+
+## Earlier releases · Historical notes
+
+The opening, gallery and environment descriptions below refer to previous versions.
+
 The local rollback branch `backup/portfolio-2027-before-master-refinement-20261215` preserves the previous 2027 release at `cc0bbad53a760185462d795cbedaa0aed34be8eb`. Owner review is pending.
 
 The local checkpoint `backup/portfolio-2027-before-rebuild-5a0b810` points to `5a0b8101daa38360e925865594ac8a01bf85b5e4`. Earlier checkpoints remain available at `9101b61` and `c51ac25`.
@@ -44,4 +66,4 @@ Cold-load captures revealed a flat colour before the first photograph arrived. T
 
 Keep the original entries and order in `collection.ts`. For a new numbered stop N (zero-based), add eN-day.webp, eN-night.webp, iN.webp and iN-night.webp. Set its fascia center, width and door height in `District.tsx`. Keep the crop bounds for the original mark. Couture uses lettering from its existing hero, and the MBT sign uses the original embedded PNG. Preserve the source images alongside display derivatives.
 
-Place dedicated horizontal background artwork in src/assets/bands using the slug as the WebP filename. Keep its centre clear for the original logo. A new entry without a strip uses its room behind the logo until the custom artwork is ready. Set the brand background, text and accent in palette.ts. The default uses the facade colour with a contrasting foreground.
+Place dedicated horizontal background artwork in src/assets/bands using the slug as the WebP filename. Keep its centre clear for the original logo. A new entry without a strip uses its study image behind the logo until the custom artwork is ready. Set the brand background, text and accent in palette.ts. The default uses the facade colour with a contrasting foreground.

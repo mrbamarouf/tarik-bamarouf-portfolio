@@ -8,6 +8,9 @@ export function Identity() {
       height="433"
       src={signature}
       alt="Tarik Bamarouf"
+      onError={(e) => {
+        e.currentTarget.classList.add("identity-unavailable");
+      }}
       draggable="false"
     />
   );

@@ -1,3 +1,4 @@
+import { jeddahSun } from "@/components/city/sun";
 import { Overture } from "@/components/city/Overture";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -9,7 +10,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useCallback, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -167,9 +168,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const { sunrise, sunset } = jeddahSun(new Date());
   return (
     <html lang="en" dir="ltr" suppressHydrationWarning>
       <head>
+        <script
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `(()=>{let m;try{m=localStorage.getItem("tarik-2027-light")}catch{} const t=Date.now();document.documentElement.toggleAttribute("data-opening-dark",m==="night"||(m!=="day"&&(t<${sunrise}||t>=${sunset})))})()`,
+          }}
+        />
         <HeadContent />
         <script id="google-analytics-script" async src={GOOGLE_ANALYTICS_SCRIPT_SRC} />
         <script
@@ -194,21 +202,28 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const [opening, setOpening] = useState(true);
+  const finishOpening = useCallback(() => setOpening(false), []);
   useEffect(() => {
     if (!opening) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setOpening(false);
-      return;
-    }
-    const id = window.setTimeout(() => setOpening(false), 6450);
-    return () => clearTimeout(id);
-  }, [opening]);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const timer = window.setTimeout(finishOpening, reduced.matches ? 680 : 5500);
+    const restored = (e: PageTransitionEvent) => {
+      if (e.persisted) finishOpening();
+    };
+    window.addEventListener("pageshow", restored);
+    reduced.addEventListener?.("change", finishOpening);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pageshow", restored);
+      reduced.removeEventListener?.("change", finishOpening);
+    };
+  }, [opening, finishOpening]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <ProductionReliabilityGuards />
       <GoogleAnalyticsPageViews />
-      {opening && <Overture finish={() => setOpening(false)} />}
+      {opening && <Overture finish={finishOpening} />}
       <PortfolioExperience opening={opening} />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />

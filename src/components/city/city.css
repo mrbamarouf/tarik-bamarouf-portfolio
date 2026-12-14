@@ -1116,9 +1116,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .overture {
-    display: none;
-  }
   .jc *,
   .jc *:before,
   .jc *:after {
@@ -1658,4 +1655,33 @@
 .jc .jc-gallery .jc-name:has(h1:dir(rtl)) :is(h1, p) {
   text-align: right;
   line-height: 1.5;
+}
+
+.jc canvas[hidden],
+.jc .fallback-name[hidden] {
+  display: none;
+}
+.fallback-name {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(10px, 1.2vw, 19px);
+  text-align: center;
+  color: white;
+  text-shadow: 0 1px 5px #000;
+}
+[data-panel="light"] .fallback-name,
+[data-tone="light"] .fallback-name {
+  color: #141519;
+  text-shadow: 0 1px 5px #fff;
+}
+
+.jc .identity-unavailable {
+  font-size: 12px;
+  line-height: 1.2;
+  color: currentColor;
+}
+.jc .jc-stage {
+  touch-action: pinch-zoom;
 }

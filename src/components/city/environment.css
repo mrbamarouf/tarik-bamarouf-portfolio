@@ -1,0 +1,127 @@
+.scenery,
+.take,
+.take > img,
+.breeze,
+.haze,
+.caustic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  max-width: none;
+}
+.scenery {
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(150deg, #283743, #1b1917);
+}
+.take > img,
+.take > .breeze {
+  object-fit: cover;
+  object-position: var(--frame, 50% 50%);
+}
+.take + .take {
+  animation: exposure 0.92s both;
+}
+.scenery[data-place="atelier"] {
+  --frame: 18% 50%;
+}
+.scenery[data-place="showroom"] {
+  --frame: 6% 50%;
+}
+.scenery[data-place="pavilion"] {
+  --frame: 22% 50%;
+}
+.haze {
+  height: 47%;
+  background:
+    radial-gradient(ellipse at 51% 37%, #ffefd530, transparent 35%),
+    radial-gradient(ellipse at 35% 24%, #fff7de22, transparent 20%);
+  mix-blend-mode: screen;
+  animation: drift-air 38s ease-in-out infinite alternate;
+}
+[data-place="showroom"] .haze,
+[data-place="atelier"] .haze {
+  display: none;
+}
+.caustic {
+  inset: auto 0 0;
+  height: 35%;
+  background: linear-gradient(
+    110deg,
+    transparent 24%,
+    #ffdc9822 45%,
+    transparent 53%,
+    #ffda830f 62%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  animation: glide-reflection 11s ease-in-out infinite alternate;
+  mask-image: linear-gradient(transparent, #000);
+}
+@keyframes drift-air {
+  from {
+    transform: translate3d(-16%, 0, 0);
+    opacity: 0.38;
+  }
+  to {
+    transform: translate3d(13%, 4%, 0);
+    opacity: 0.9;
+  }
+}
+@keyframes glide-reflection {
+  from {
+    transform: translateX(-26%);
+    opacity: 0.44;
+  }
+  to {
+    transform: translateX(30%);
+    opacity: 0.93;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .haze,
+  .caustic,
+  .breeze {
+    display: none;
+  }
+}
+.jc[data-effects="light"] :is(.haze, .caustic) {
+  mix-blend-mode: normal;
+}
+.jc[data-paused] *,
+.jc[data-paused] *:before,
+.jc[data-paused] *:after,
+.jc:has(dialog[open]) .jc-stage * {
+  animation-play-state: paused !important;
+}
+.jc:has(dialog[open]) .jc-stage {
+  visibility: hidden;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .scenery .take {
+    inset: -1%;
+    width: 102%;
+    height: 102%;
+    translate: var(--look-x, 0) var(--look-y, 0);
+    transition: translate 0.72s ease-out;
+  }
+  .jc-stage .caustic,
+  .jc-stage .haze {
+    translate: var(--look-x, 0) var(--look-y, 0);
+    transition: translate 0.85s;
+  }
+}
+.jc-stage {
+  touch-action: pinch-zoom;
+}
+.jc-stage .shot img:not([src]),
+.jc-stage img[data-failed] {
+  visibility: hidden;
+}
+@media (max-aspect-ratio: 1672/941) and (min-aspect-ratio: 701/1000) {
+  .harbor .breeze {
+    mask-image: linear-gradient(transparent, #000 12%, #000 86%, transparent);
+  }
+}

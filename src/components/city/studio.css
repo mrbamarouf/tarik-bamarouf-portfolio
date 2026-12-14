@@ -341,94 +341,6 @@
   max-width: 1640px;
   padding: 0 clamp(26px, 5vw, 102px) max(30px, env(safe-area-inset-bottom));
 }
-.index-title {
-  gap: 24px;
-  justify-content: space-between;
-  padding-block: clamp(20px, 3.8vh, 58px);
-}
-.index-title h2 {
-  margin: 0;
-}
-.index-title span {
-  font-size: 0.94em;
-  color: var(--accent);
-}
-.city-list {
-  display: grid;
-  gap: clamp(8px, 0.9vw, 16px);
-}
-.city-list button.band {
-  display: grid;
-  position: relative;
-  grid-template: 100%/100%;
-  width: 100%;
-  aspect-ratio: 5.8;
-  overflow: hidden;
-  isolation: isolate;
-  place-items: center;
-  background: var(--base);
-  padding: 0;
-  gap: 0;
-}
-.city-list .material,
-.soft-light {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.84s cubic-bezier(0.22, 0.66, 0.2, 1);
-}
-.soft-light {
-  background: radial-gradient(ellipse, #101517 18%, transparent 70%);
-}
-[data-sign-tone="light"] .soft-light {
-  background: radial-gradient(ellipse, #f6f5ec 18%, transparent 70%);
-}
-.city-list small {
-  position: absolute;
-  top: 0;
-  inset-inline-start: 0;
-  padding: 1em 1.45em;
-  color: white;
-  font: 500 clamp(14px, 1.4vw, 24px)/1.3 Arial;
-  z-index: 1;
-  text-shadow: 0 1px 4px #100700;
-}
-.city-list small:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse, #100900db 8%, transparent 73%);
-  z-index: -1;
-}
-.city-list .band .brand-art {
-  position: relative;
-  width: 28%;
-  height: 68%;
-  min-width: 0;
-  min-height: 0;
-  transition: transform 0.6s;
-  filter: drop-shadow(0 1px 2px #13070125);
-}
-.city-list [data-entry="opal-stones"] .brand-art {
-  filter: drop-shadow(0 0 7px #ffe1b855);
-}
-.city-list [data-entry="giraffe-travel-tourism"] .brand-art {
-  filter: drop-shadow(0 1px 1px #6334086b);
-}
-@media (hover: hover) {
-  .city-list button.band:hover .material {
-    transform: scale(1.055);
-  }
-  .city-list button.band:hover .brand-art {
-    transform: scale(1.07);
-  }
-}
-.city-list button.band:active .brand-art {
-  transform: scale(0.94);
-  transition-duration: 0.12s;
-}
 .city-list button:focus-visible {
   outline: 3px solid white;
   outline-offset: -6px;
@@ -497,9 +409,6 @@
   }
   .correspondence bdi {
     font-size: 1.3em;
-  }
-  .city-list button.band {
-    aspect-ratio: 4.6;
   }
   .city-panel[data-page="work"] article {
     padding-inline: var(--edge);
@@ -573,28 +482,8 @@
   .city-panel[data-page="work"] article {
     padding-inline: 0;
   }
-  .index-title {
-    padding-inline: var(--margin);
-  }
-  .city-list {
-    gap: 5px;
-  }
-  .city-list button.band {
-    aspect-ratio: 4.18;
-  }
-  .city-list .band .brand-art {
-    width: 35%;
-    height: 69%;
-  }
-  .city-list small {
-    padding: 0.5em 0.8em;
-    font-size: 13px;
-  }
 }
 .jc .jc-menu {
-  background:
-    linear-gradient(110deg, #091819fc 18%, #0e1a20c7),
-    url("/district/p5.webp") center/cover;
   border: 0;
   border-radius: 0;
   padding: 18px 24px;
@@ -633,51 +522,9 @@
   --base: #0b1c29;
   --accent: #f2d5a9;
   --ink: #fffaf0;
-  --water: url("../../assets/intro/water-day.webp");
-  --beam: #72e4ff3a;
-  --shade: linear-gradient(123deg, #05141fc9, #082331e8 50%, #102835af);
 }
 .jc[data-night="true"] .city-panel[open]:not([data-world]) {
   --base: #060d1a;
-  --beam: #6c94ed28;
-  --water: url("../../assets/intro/water-night.webp");
-  --shade: linear-gradient(110deg, #08101df0, #051320ed 68%, #0d111ac7);
-}
-.city-panel:not([data-page="work"]) .city-sheet {
-  background:
-    radial-gradient(ellipse at 28% 8%, var(--beam, #fff1), transparent 62%),
-    var(
-      --shade,
-      linear-gradient(135deg, var(--base), color-mix(in srgb, var(--base) 91%, transparent))
-    ),
-    var(--water, url("/materials/marble_01-Diffuse.jpg")) center/cover;
-}
-.city-panel[open] .city-sheet header {
-  position: relative;
-  isolation: isolate;
-  background: linear-gradient(
-    104deg,
-    color-mix(in srgb, var(--base) 95%, transparent),
-    color-mix(in srgb, var(--base) 75%, transparent)
-  );
-  box-shadow: 0 6px 30px #03061022;
-  backdrop-filter: blur(12px);
-}
-.city-panel .city-sheet header:after {
-  content: "";
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    #ffecbe99 25%,
-    transparent 54%,
-    #e8ffff7a 88%,
-    transparent
-  );
 }
 .city-panel[dir="rtl"] .city-sheet :is(h2, h3, p, button, nav) {
   letter-spacing: normal;
@@ -708,12 +555,6 @@
 }
 .city-sheet .channels a:first-child img {
   filter: drop-shadow(0 3px 6px #05091966);
-}
-.city-panel[data-page="credentials"] .city-sheet {
-  background:
-    linear-gradient(111deg, #041321d9, #0a152791 44%, #03121edb),
-    linear-gradient(32deg, transparent 50%, #ffdda244 61%, transparent 72%),
-    var(--water) center/cover;
 }
 .city-panel[data-page="credentials"] .city-scroll {
   display: block;

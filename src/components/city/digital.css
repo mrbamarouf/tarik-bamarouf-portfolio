@@ -588,18 +588,6 @@
   }
 }
 
-/* The light table borrows the ripple of the sea, with a finer grid for drawings. */
-.city-panel:is([data-page="process"], [data-page="services"]) .city-sheet {
-  background:
-    radial-gradient(ellipse at 68% 82%, var(--beam), transparent 58%),
-    linear-gradient(180deg, #061927eb, #071b2be8 54%, #061122d9),
-    var(--water) center/cover;
-}
-.jc[data-night="true"] .city-panel:is([data-page="process"], [data-page="services"]) .city-sheet {
-  background:
-    linear-gradient(156deg, #020613e8, #03102af2 45%, #030614cc),
-    var(--water) center/cover;
-}
 .city-panel:is([data-page="process"], [data-page="services"]) .digital {
   --pool: #51abfc59;
   --glint: #9aeaff;

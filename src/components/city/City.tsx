@@ -1,6 +1,13 @@
 import { preload } from "react-dom";
 import { useRouter, useLocation } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import {
+  useLayoutEffect,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,7 +27,8 @@ import { District } from "./District";
 import { siteCopy, useLanguage } from "@/lib/language";
 import { entrances, imagesOf, localized } from "./collection";
 import { StudioPanel } from "./StudioPanel";
-import { isNight, type LightMode } from "./sun";
+import { getProjectImageMetadata } from "@/lib/projectImages";
+import { initialMode, saveMode, nightFor, type LightMode } from "./sun";
 import { Viewer } from "./Viewer";
 import { wheelGesture, transitioning } from "./navigation";
 import { useStage } from "./useStage";
@@ -33,7 +41,6 @@ const modes = [
 ] as const;
 const digits = (n: number) => String(n).padStart(2, "0");
 
-let savedMode: LightMode = "auto";
 const clamp = (x: number) => Math.max(0, Math.min(x, entrances.length));
 const find = (slug: string) => entrances.findIndex((e) => e.slug === slug);
 const station = (hash: string) => (hash.startsWith("door-") ? find(hash.slice(5)) + 1 : 0);
@@ -73,7 +80,7 @@ export function City({ revealed }: { revealed: boolean }) {
   const screens = study ? imagesOf(study) : [];
   const [index, setIndex] = useState(0);
   const [progress, setProgress] = useState(inside ? door + 1 : station(hash));
-  const [mode, setMode] = useState<LightMode>(savedMode);
+  const [mode, setMode] = useState<LightMode>("auto");
   const [night, setNight] = useState(false);
   const [menu, setMenu] = useState(false);
   const state = useRef({
@@ -117,11 +124,11 @@ export function City({ revealed }: { revealed: boolean }) {
   }
   // A deep link gets the same back stack as a visit through its entrance.
   const enter = useCallback(
-    (id: string) => {
+    (id: string, slide = 0) => {
       const base = "/work/" + id;
       history.replace("/#door-" + id);
       history.flush();
-      history.push(base, { worldDoor: id });
+      history.push(base, { worldDoor: id, initialSlide: slide });
       history.flush();
     },
     [history],
@@ -177,22 +184,39 @@ export function City({ revealed }: { revealed: boolean }) {
     moved.current = false;
     const s = state.current;
     if (s.target !== (entry?.slug ?? null)) {
-      s.slide = 0;
-      setIndex(0);
+      const initial = (history.location.state as { initialSlide?: number }).initialSlide;
+      s.slide =
+        entry && initial && initial > 0 && initial < imagesOf(entry.study).length ? initial : 0;
+      setIndex(s.slide);
     }
     s.target = entry?.slug ?? null;
     if (inside) pan(door + 1);
     else if (station(hash)) pan(station(hash));
     else if (!panel && pathname === "/" && !hash) pan(0);
-  }, [hash, pathname, door, entry, inside, view, panel]);
+  }, [hash, pathname, door, entry, inside, view, panel, history]);
+  const strip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const setting = initialMode();
+    setMode(setting);
+    setNight(nightFor(setting));
+  }, []);
   useEffect(() => {
-    const refresh = () => {
-      const dark = mode === "auto" ? isNight(new Date()) : mode === "night";
-
-      setNight(dark);
+    const row = strip.current;
+    const selected = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !selected) return;
+    const center = () => {
+      row.scrollLeft = selected.offsetLeft + (selected.offsetWidth - row.clientWidth) / 2;
     };
-    savedMode = mode;
-    refresh();
+    center();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(center);
+    observer?.observe(row);
+    return () => observer?.disconnect();
+  }, [i, entry]);
+  useEffect(() => {
+    if (mode !== "auto") return;
+    const refresh = () => {
+      if (!document.hidden) setNight(nightFor(mode));
+    };
     const timer = window.setInterval(refresh, 1000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -271,6 +295,25 @@ export function City({ revealed }: { revealed: boolean }) {
       </button>
     ),
   );
+  const lighting = (
+    <div className="jc-mode" role="group" aria-label={ar ? "الإضاءة" : "Lighting"}>
+      {modes.map(([key, Icon, a, b]) => (
+        <button
+          key={key}
+          title={ar ? a : b}
+          aria-label={ar ? a : b}
+          aria-pressed={mode === key}
+          onClick={() => {
+            saveMode(key);
+            setMode(key);
+            setNight(nightFor(key));
+          }}
+        >
+          <Icon size={16} strokeWidth={1.9} />
+        </button>
+      ))}
+    </div>
+  );
   return (
     <section
       className="jc"
@@ -320,6 +363,7 @@ export function City({ revealed }: { revealed: boolean }) {
         }}
       >
         <District
+          active={revealed && !panel && !view}
           at={at}
           entry={entry}
           night={night}
@@ -328,7 +372,7 @@ export function City({ revealed }: { revealed: boolean }) {
           open={() => layer("view")}
         />
       </div>
-      <header className="jc-header">
+      <header className="jc-header" dir={direction}>
         <button className="jc-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
           <Identity />
         </button>
@@ -354,19 +398,7 @@ export function City({ revealed }: { revealed: boolean }) {
             EN
           </button>
         </div>
-        <div className="jc-mode" role="group" aria-label={ar ? "الإضاءة" : "Lighting"}>
-          {modes.map(([key, Icon, a, b]) => (
-            <button
-              key={key}
-              title={ar ? a : b}
-              aria-label={ar ? a : b}
-              aria-pressed={mode === key}
-              onClick={() => setMode(key)}
-            >
-              <Icon size={16} strokeWidth={1.9} />
-            </button>
-          ))}
-        </div>
+        {lighting}
         {!inside && (
           <button
             className="jc-burger"
@@ -479,14 +511,22 @@ export function City({ revealed }: { revealed: boolean }) {
                 <ArrowRight />
               </button>
             </div>
-            <div className="jc-dots">
+            <div ref={strip} className="jc-dots">
               {screens.map((s, k) => (
                 <button
                   key={s.image}
                   aria-label={s.title}
                   aria-pressed={k === i}
                   onClick={() => step(k - i)}
-                />
+                >
+                  <img
+                    alt=""
+                    loading="lazy"
+                    src={s.image}
+                    srcSet={getProjectImageMetadata(s.image)?.srcSet}
+                    sizes="110px"
+                  />
+                </button>
               ))}
             </div>
             <small>
@@ -506,6 +546,8 @@ export function City({ revealed }: { revealed: boolean }) {
       )}
       {revealed && panel && (
         <StudioPanel
+          lighting={lighting}
+          currentImage={screens[i]?.image}
           key={panel}
           name={panel}
           entry={entry}

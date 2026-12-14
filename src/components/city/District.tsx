@@ -1,3 +1,4 @@
+import { Atmosphere } from "./Environment";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "@/lib/language";
 import { entrances, type Entry, type Screen } from "./collection";
@@ -57,7 +58,15 @@ const fascia = [
   [50, 32, 15, 66],
 ];
 
-function Street({ shot, enter }: { shot: Frame; enter: (slug: string) => void }) {
+function Street({
+  shot,
+  enter,
+  active,
+}: {
+  active: boolean;
+  shot: Frame;
+  enter: (slug: string) => void;
+}) {
   const stops = shot.outside ? [entrances[shot.outside - 1]] : entrances.slice(0, 3);
   return (
     <div className={shot.outside ? "avenue" : "harbor"}>
@@ -69,10 +78,17 @@ function Street({ shot, enter }: { shot: Frame; enter: (slug: string) => void })
           className="exposure"
           draggable="false"
           src={source(shot.id)}
+          onError={(e) => {
+            e.currentTarget.dataset.failed = "";
+          }}
+          onLoad={(e) => {
+            delete e.currentTarget.dataset.failed;
+          }}
           fetchPriority="high"
           alt=""
         />
       </picture>
+      {!shot.outside && <Atmosphere place="harbor" active={active} />}
       {stops.map((item) => {
         const [x, y, w, door] = (shot.outside ? fascia[item.order] : harbor[item.order]) ?? [
           50, 32, 16, 70,
@@ -113,6 +129,7 @@ function Street({ shot, enter }: { shot: Frame; enter: (slug: string) => void })
 }
 
 type Props = {
+  active: boolean;
   at: number;
   entry?: Entry;
   night: boolean;
@@ -120,7 +137,7 @@ type Props = {
   screen?: Screen;
   open: () => void;
 };
-export function District({ at, entry, night, enter, screen, open }: Props) {
+export function District({ active, at, entry, night, enter, screen, open }: Props) {
   const { isArabic } = useLanguage();
   const image = screen && getProjectImageMetadata(screen.image);
   const [current, setCurrent] = useState(() => frame(entry ? entry.order + 1 : at, entry, night));
@@ -171,7 +188,7 @@ export function District({ at, entry, night, enter, screen, open }: Props) {
     // Let the visible image finish loading independently of the transition.
     const fallback = () => {
       if (cancelled) return;
-      show(next);
+      if (from.outside !== next.outside || from.room !== next.room || !ready) show(next);
       setFailure(true);
       cancelled = true;
       clearTimeout(timer);
@@ -250,10 +267,22 @@ export function District({ at, entry, night, enter, screen, open }: Props) {
                 inert={k === 0 || !!entering}
               >
                 {shot.room ? (
-                  <img className="chamber" src={source(shot.id)} alt="" draggable="false" />
+                  <img
+                    className="chamber"
+                    src={source(shot.id)}
+                    onError={(e) => {
+                      e.currentTarget.dataset.failed = "";
+                    }}
+                    onLoad={(e) => {
+                      delete e.currentTarget.dataset.failed;
+                    }}
+                    alt=""
+                    draggable="false"
+                  />
                 ) : (
-                  <Street shot={shot} enter={enter} />
+                  <Street shot={shot} enter={enter} active={active && k === 1} />
                 )}
+                {!!shot.outside && <i className="caustic" aria-hidden="true" />}
               </div>
             ),
         )}
@@ -274,6 +303,9 @@ export function District({ at, entry, night, enter, screen, open }: Props) {
               alt={screen.title}
               src={screen.image}
               srcSet={image?.srcSet}
+              onError={(e) => {
+                if (e.currentTarget.srcset) e.currentTarget.removeAttribute("srcset");
+              }}
               sizes={image?.srcSet ? "(orientation: portrait) 92vw, 70vw" : undefined}
               fetchPriority="high"
             />

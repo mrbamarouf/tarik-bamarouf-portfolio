@@ -159,10 +159,12 @@ test("every district view, room, editorial scene and light exposure has its own 
   }
 });
 
-test("the work index and solar opening use distinct WebPs and the approved signature", () => {
+test("the work index and day/night backgrounds use distinct WebPs and the approved signature", () => {
   const sources = [
     ...entrances.map(({ slug }) => "bands/" + slug),
-    ...["water-day", "water-night", "wood-day", "wood-night"].map((name) => "intro/" + name),
+    ...["atelier", "pavilion", "showroom", "terrace"].flatMap((place) =>
+      ["day", "night"].map((mode) => "../../public/studio/" + place + "-" + mode),
+    ),
   ];
   const hashes = new Set();
   for (const name of sources) {

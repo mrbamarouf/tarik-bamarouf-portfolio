@@ -1,22 +1,22 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useLanguage } from "@/lib/language";
-import seaAM from "@/assets/intro/water-day.webp";
-import seaPM from "@/assets/intro/water-night.webp";
-import woodAM from "@/assets/intro/wood-day.webp";
-import woodPM from "@/assets/intro/wood-night.webp";
-import { isNight } from "./sun";
-import { Identity } from "./Identity";
+import { initialMode, nightFor } from "./sun";
+import signature from "@/assets/signature.webp";
 import "./overture.css";
 
 export function Overture({ finish }: { finish: () => void }) {
   const { history } = useRouter();
   const { isArabic } = useLanguage();
   const [night, setNight] = useState<boolean>();
-  useEffect(() => {
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setNight(isNight(new Date()));
-  }, []);
+  const image = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => {
+    setNight(nightFor(initialMode()));
+    const asset = image.current!;
+    if (asset.complete && !asset.naturalWidth) finish();
+  }, [finish]);
+
   return (
     <div
       className="overture"
@@ -25,28 +25,28 @@ export function Overture({ finish }: { finish: () => void }) {
         if (e.target === e.currentTarget) finish();
       }}
     >
-      {night !== undefined && (
-        <>
-          <div className="wake">
-            <img src={night ? seaPM : seaAM} fetchPriority="high" alt="" />
-          </div>
-          <div className="rowshan">
-            <img src={night ? woodPM : woodAM} alt="" />
-          </div>
-          <button
-            type="button"
-            aria-label={isArabic ? "البداية" : "Home"}
-            className="ink-reveal"
-            onClick={() => {
-              history.replace("/");
-              history.flush();
-              finish();
-            }}
-          >
-            <Identity />
-          </button>
-        </>
-      )}
+      <button
+        type="button"
+        className="ink-reveal"
+        aria-label={isArabic ? "البداية" : "Home"}
+        onClick={() => {
+          history.replace("/");
+          history.flush();
+          finish();
+        }}
+      >
+        <img
+          ref={image}
+          className="identity"
+          fetchPriority="high"
+          src={signature}
+          width="1008"
+          height="433"
+          alt="Tarik Bamarouf"
+          onError={finish}
+        />
+        <span aria-hidden="true" style={{ maskImage: "url(" + signature + ")" }} />
+      </button>
       <button type="button" dir={isArabic ? "rtl" : "ltr"} onClick={finish}>
         {isArabic ? "تخطي" : "Skip"} <ChevronRight />
       </button>

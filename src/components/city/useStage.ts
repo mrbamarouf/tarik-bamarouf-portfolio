@@ -66,6 +66,20 @@ export function useStage() {
       el.style.setProperty("--camera-y", 50 + Math.min(10, Math.max(0, ratio - 1.78) * 10) + "%");
       el.style.setProperty("--room-width", Math.min(94, Math.max(62, 102 / ratio)) + "%");
     }
+    const fine = matchMedia(
+      "(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)",
+    );
+    const pause = () => {
+      el.toggleAttribute("data-paused", document.hidden);
+    };
+    function look(e: PointerEvent) {
+      if (!fine.matches || document.hidden || e.pointerType !== "mouse" || e.buttons) return;
+      el.style.setProperty("--look-x", Math.round((0.5 - e.clientX / innerWidth) * 12) + "px");
+      el.style.setProperty("--look-y", Math.round((0.5 - e.clientY / innerHeight) * 8) + "px");
+    }
+    pause();
+    el.addEventListener("pointermove", look, { passive: true });
+    document.addEventListener("visibilitychange", pause);
     fit();
     compose();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(compose) : null;
@@ -76,6 +90,8 @@ export function useStage() {
     fold.addEventListener?.("change", fit);
     return () => {
       ro?.disconnect();
+      el.removeEventListener("pointermove", look);
+      document.removeEventListener("visibilitychange", pause);
       cancelAnimationFrame(raf);
       el.removeEventListener("animationstart", sample);
       window.removeEventListener("resize", fit);

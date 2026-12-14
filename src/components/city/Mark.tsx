@@ -1,13 +1,16 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Entry } from "./collection";
 
 // The crop rectangles belong to the approved originals in collection.ts.
 // Draw once, retaining color and transparency even on very wide fascias.
 export function Mark({ entry }: { entry: Entry }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const canvas = ref.current!;
     const image = new Image();
+    const fallback = () => setFailed(true);
+    image.onerror = fallback;
     image.onload = () => {
       const [x, y, w, h] = entry.crop;
       const dx = w <= 1 ? image.naturalWidth : 1,
@@ -17,7 +20,8 @@ export function Mark({ entry }: { entry: Entry }) {
       const scale = Math.min(1, limit / Math.max(w * dx, h * dy));
       canvas.width = Math.round(w * dx * scale);
       canvas.height = Math.round(h * dy * scale);
-      const ctx = canvas.getContext("2d")!;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return fallback();
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(image, x * dx, y * dy, w * dx, h * dy, 0, 0, canvas.width, canvas.height);
       if (entry.slug === "couture-experience") {
@@ -49,8 +53,15 @@ export function Mark({ entry }: { entry: Entry }) {
     } else load();
     return () => {
       observer?.disconnect();
-      image.onload = null;
+      image.onload = image.onerror = null;
     };
   }, [entry]);
-  return <canvas className="brand-art" ref={ref} aria-hidden="true" />;
+  return (
+    <>
+      <canvas hidden={failed} className="brand-art" ref={ref} aria-hidden="true" />
+      <span className="fallback-name" dir="auto" hidden={!failed}>
+        {entry.name}
+      </span>
+    </>
+  );
 }

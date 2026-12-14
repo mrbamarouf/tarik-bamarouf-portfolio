@@ -56,3 +56,24 @@ export function isNight(now: Date) {
   const { sunrise, sunset } = jeddahSun(now);
   return now.getTime() < sunrise || now.getTime() >= sunset;
 }
+
+const lightKey = "tarik-2027-light";
+export function initialMode(): LightMode {
+  try {
+    const choice = window.localStorage.getItem(lightKey);
+    if (choice === "night" || choice === "day") return choice;
+  } catch {
+    /* Private browsing can disable storage. */
+  }
+  return "auto";
+}
+export function saveMode(mode: LightMode) {
+  try {
+    window.localStorage.setItem(lightKey, mode);
+  } catch {
+    /* The current view still works. */
+  }
+}
+export function nightFor(mode: LightMode) {
+  return mode === "auto" ? isNight(new Date()) : mode === "night";
+}

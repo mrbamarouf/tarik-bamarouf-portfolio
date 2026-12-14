@@ -1,275 +1,204 @@
 .overture {
+  --run: 5s;
+  --metal: #8d5f1e;
+  --ground: #e6ddcd;
+  --spot: #fffbf4;
   position: fixed;
   inset: 0;
-  height: 100dvh;
   z-index: 1000;
-  overflow: hidden;
   display: grid;
   place-items: center;
-  color: #fff8ea;
-  --runtime: 6.2s;
-  background: linear-gradient(180deg, #020f1d33, #04111b88 55%, #030d1644);
-  animation: arrive var(--runtime) both;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 48% 43%, var(--spot), var(--ground) 78%);
+  color: #332818;
+  isolation: isolate;
+  font:
+    500 15px "Noto Sans Arabic",
+    Arial,
+    sans-serif;
 }
-.overture:not([data-night]) {
-  background:
-    linear-gradient(#06192880, #0620349c),
-    url("../../assets/intro/water-day-preview.webp?inline") 78% center/cover;
-  animation: none;
+html[data-opening-dark] .overture:not([data-night]),
+.overture[data-night="true"] {
+  --metal: #ffc97b;
+  --ground: #080a0f;
+  --spot: #242529;
+  color: #fff6e2;
 }
-.overture :is(.wake, .rowshan),
-.overture :is(.wake, .rowshan) img {
+.overture:not([data-night]) button {
+  visibility: hidden;
+}
+.overture[data-night] {
+  animation: reveal-end var(--run) both;
+}
+.overture .ink-reveal {
+  width: min(50vw, 87dvh, 860px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  position: relative;
+  cursor: pointer;
+  aspect-ratio: 1008/433;
+  animation: signature-appear var(--run) ease both;
+}
+.ink-reveal .identity,
+.ink-reveal span {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
   pointer-events: none;
 }
-.overture[data-night="false"] {
-  --sea: url("../../assets/intro/water-day-preview.webp?inline");
-  --wood: url("../../assets/intro/wood-day-preview.webp?inline");
-}
-.overture[data-night="true"] {
-  --sea: url("../../assets/intro/water-night-preview.webp?inline");
-  --wood: url("../../assets/intro/wood-night-preview.webp?inline");
-}
-/* The first frames travel with the stylesheet. Match each full image's
-   framing and animation so a cold network cannot leave a flat interval. */
-.overture :is(.wake, .rowshan)::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: var(--sea);
-  background-size: cover;
-  background-position: var(--framing);
-}
-.overture .rowshan::before {
-  background-image: var(--wood);
-}
-.overture :is(.wake, .rowshan) img {
-  object-position: var(--framing);
-}
-.wake {
-  --framing: 70% 55%;
-  animation: tide var(--runtime) linear both;
-}
-.wake::before,
-.wake img {
-  transform-origin: 70% 16%;
-  animation: drift var(--runtime) linear both;
-}
-.rowshan {
-  --framing: 50% center;
-  animation: balcony var(--runtime) both;
-}
-.rowshan::before,
-.rowshan img {
-  transform-origin: 90% 41%;
-  animation: track var(--runtime) linear both;
-}
-.ink-reveal {
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  position: relative;
-  width: min(48vw, 79vh, 820px);
-  animation: inscribe var(--runtime) both;
-}
-.ink-reveal:before {
-  content: "";
-  position: absolute;
-  inset: -55% -36%;
-  pointer-events: none;
-  background: radial-gradient(ellipse, #02101ad9, transparent 69%);
-}
-.ink-reveal img.identity {
-  position: relative;
-  width: 100%;
-  filter: drop-shadow(0 0 1px #fff4db) drop-shadow(0 2px 7px #04060bd9);
-  mask-image: linear-gradient(100deg, #000 46%, transparent 51%);
+.ink-reveal .identity {
+  filter: brightness(0.16) drop-shadow(0 1px 1px #55331533);
+  mask-image: linear-gradient(100deg, black 43%, transparent 51%);
   mask-size: 250% 100%;
-  animation: ink var(--runtime) linear both;
+  animation: sign-write var(--run) both;
+}
+[data-night="true"] .ink-reveal .identity {
+  filter: drop-shadow(0 1px 2px #e4b06970);
+}
+.ink-reveal span {
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  background: linear-gradient(
+    100deg,
+    transparent 43%,
+    var(--metal) 49%,
+    #fffded 50%,
+    var(--metal) 51%,
+    transparent 56%
+  );
+  background-size: 290% 100%;
+  animation: sign-highlight var(--run) both;
+}
+.ink-reveal:after {
+  content: "";
+  position: absolute;
+  top: 15%;
+  height: 70%;
+  width: 1px;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--metal), transparent);
+  box-shadow: 0 0 24px var(--metal);
+  transform: skewX(-10deg);
+  animation: sign-tip var(--run) both;
 }
 .overture button[dir] {
   position: absolute;
-  bottom: max(24px, env(safe-area-inset-bottom));
+  bottom: max(22px, env(safe-area-inset-bottom));
   right: max(4vw, env(safe-area-inset-right));
   display: flex;
-  gap: 7px;
   align-items: center;
   justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+  border-radius: 2em;
   min-height: 44px;
-  cursor: pointer;
   color: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  background: #02152099;
-  border: 1px solid #ffffff66;
-  border-radius: 24px;
-  padding: 0 19px;
-  backdrop-filter: blur(8px);
+  border: 1px solid color-mix(in srgb, currentColor 36%, transparent);
+  background: transparent;
+  cursor: pointer;
 }
 .overture button[dir="rtl"] svg {
   transform: rotate(180deg);
 }
-.overture[data-night] + .site-main .jc-stage {
-  transform-origin: 54% 58%;
-  animation: land 6.2s cubic-bezier(0.19, 0.6, 0.44, 1) both;
+.overture button[dir]:hover {
+  border-color: currentColor;
 }
-.overture[data-night] + .site-main :is(.jc-header, .jc-shore, .jc-title, .jc-gallery) {
-  animation: unveil 6.2s ease-out both;
-}
-@keyframes land {
+@keyframes sign-write {
   0%,
-  49% {
-    transform: scale(1.28);
-  }
-  100% {
-    transform: none;
-  }
-}
-@keyframes unveil {
-  0%,
-  88% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-@keyframes arrive {
-  0%,
-  84% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes tide {
-  0%,
-  42% {
-    opacity: 1;
-  }
-  52%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes drift {
-  0% {
-    transform: scale(1.37) translateY(-3%);
-  }
-  43%,
-  100% {
-    transform: scale(1.02);
-  }
-}
-@keyframes balcony {
-  0%,
-  24% {
-    opacity: 0;
-  }
-  38%,
-  50% {
-    opacity: 1;
-  }
-  70%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes track {
-  0%,
-  23% {
-    transform: scale(1.42) translateX(2%);
-  }
-  72%,
-  100% {
-    transform: scale(1.04) translateX(-2%);
-  }
-}
-@keyframes inscribe {
-  0%,
-  53% {
-    visibility: hidden;
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  67%,
-  84% {
-    visibility: visible;
-    opacity: 1;
-  }
-  96%,
-  100% {
-    visibility: hidden;
-    opacity: 0;
-    transform: scale(1.07);
-  }
-}
-@keyframes ink {
-  0%,
-  54% {
+  6% {
     mask-position: 100% 50%;
   }
-  75%,
+  54%,
   100% {
     mask-position: 0% 50%;
   }
 }
-@media (max-aspect-ratio: 1/1) {
-  .rowshan {
-    --framing: 54% center;
+@keyframes sign-tip {
+  0%,
+  6% {
+    left: 0;
+    opacity: 0;
   }
-  .rowshan::before,
-  .rowshan img {
-    transform-origin: 74% 40%;
+  16%,
+  40% {
+    opacity: 0.75;
   }
-  .wake {
-    --framing: 76% center;
-  }
-  .ink-reveal {
-    width: 72vw;
+  54%,
+  100% {
+    left: 100%;
+    opacity: 0;
   }
 }
-@media (max-width: 600px) and (orientation: portrait) {
-  .ink-reveal {
-    width: 88vw;
-    top: -4dvh;
+@keyframes sign-highlight {
+  0%,
+  51% {
+    background-position: 100% center;
   }
-  .rowshan {
-    --framing: 61% center;
+  74%,
+  100% {
+    background-position: 0% center;
   }
-  .wake {
-    --framing: 83% center;
+}
+@keyframes signature-appear {
+  0% {
+    opacity: 0;
+    transform: translateY(1vh);
   }
-  .wake::before,
-  .wake img {
-    transform-origin: 50% 0;
+  16%,
+  100% {
+    opacity: 1;
+    transform: none;
   }
-  .overture[data-night] + .site-main .jc-stage {
-    transform-origin: 40% 68%;
+}
+@keyframes reveal-end {
+  0%,
+  87% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .overture .ink-reveal {
+    width: 80vw;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .overture {
+    --run: 0.48s;
+  }
+  .overture .ink-reveal,
+  .ink-reveal .identity {
+    animation: none;
+    mask-image: none;
+  }
+  .ink-reveal span,
+  .ink-reveal:after {
     display: none;
   }
 }
 @media (horizontal-viewport-segments: 2) {
+  .overture {
+    width: env(viewport-segment-width 0 0);
+    background-color: var(--ground);
+  }
   .overture .ink-reveal {
-    position: absolute;
-    left: 5vw;
-    width: 39vw;
+    width: 75%;
   }
 }
 @media (vertical-viewport-segments: 2) {
-  .overture .ink-reveal {
-    position: absolute;
-    top: 9dvh;
-    width: min(68vw, 76dvh);
+  .overture {
+    height: env(viewport-segment-height 0 0);
   }
+  .overture .ink-reveal {
+    max-height: 50%;
+  }
+}
+
+.overture:not([data-night]) *,
+.overture:not([data-night]) *:before {
+  animation-play-state: paused;
 }

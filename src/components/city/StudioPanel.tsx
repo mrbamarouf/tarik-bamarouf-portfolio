@@ -19,12 +19,13 @@ import { Identity } from "./Identity";
 import { palette } from "./palette";
 import { WorldIndex } from "./WorldIndex";
 import { DigitalStudio } from "./DigitalStudio";
+import { Environment } from "./Environment";
 import "./studio.css";
-
-const rooms = ["work", "about", "services", "process", "credentials", "contact"];
-const visual = (n: number) => "/district/p" + n + ".webp";
+import "./finish.css";
 
 export function StudioPanel({
+  lighting,
+  currentImage,
   name,
   entry,
   close,
@@ -34,12 +35,14 @@ export function StudioPanel({
   nav,
   night,
 }: {
+  lighting: ReactNode;
+  currentImage?: string;
   name: string;
   entry?: Entry;
   close: () => void;
   home: () => void;
   at: number;
-  enter: (id: string) => void;
+  enter: (id: string, slide?: number) => void;
   nav: ReactNode;
   night: boolean;
 }) {
@@ -66,10 +69,6 @@ export function StudioPanel({
     : name === "credentials"
       ? docs.title
       : t.nav[name as keyof typeof t.nav] || t.nav.about;
-  const number = Math.max(0, rooms.indexOf(name));
-  const picture = entry
-    ? "/district/i" + entry.order + (night ? "-night" : "") + ".webp"
-    : visual(number);
   const sections = (items: readonly { t: string; d: string }[]) =>
     items.map(({ t, d }) => (
       <section key={t}>
@@ -123,6 +122,7 @@ export function StudioPanel({
         if (e.target === dialog.current) close();
       }}
     >
+      <Environment page={name} night={night} room={entry?.order} />
       <div className="city-sheet">
         <header>
           <button className="signed-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
@@ -136,6 +136,7 @@ export function StudioPanel({
           >
             {ar ? "EN" : "عربي"}
           </button>
+          {lighting}
           <button className="sheet-close" onClick={close} aria-label={t.nav.close}>
             <X />
           </button>
@@ -143,7 +144,11 @@ export function StudioPanel({
         <div className="city-scroll" tabIndex={0}>
           {["about", "contact", "info"].includes(name) && (
             <aside>
-              <img src={picture} alt="" />
+              {name === "info" && currentImage && (
+                <div className="case-device">
+                  <img src={currentImage} alt={study?.name} />
+                </div>
+              )}
               {name === "about" && (
                 <button className="signed-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
                   <Identity />
@@ -151,20 +156,11 @@ export function StudioPanel({
               )}
             </aside>
           )}
-          <article>
-            {name === "work" ? (
-              <div className="index-title">
-                <h2>{title}</h2>
-                <span>
-                  {entrances.length}
-                  {ar ? " مشروعًا" : " projects"}
-                </span>
-              </div>
-            ) : (
-              <h2 dir="auto">{title}</h2>
-            )}
+          <article dir={ar ? "rtl" : "ltr"}>
+            {name !== "work" && <h2 dir="auto">{title}</h2>}
             {study && next ? (
               <>
+                <h3 className="overview">{ar ? "نظرة عامة" : "Overview"}</h3>
                 <p className="abstract">
                   {study.intro.match(/^.*?[.!؟](?=\s|$)/)?.[0] ?? study.intro}
                 </p>
@@ -213,7 +209,7 @@ export function StudioPanel({
                 </nav>
               </>
             ) : name === "work" ? (
-              <WorldIndex enter={enter} night={night} at={at} />
+              <WorldIndex enter={enter} at={at} />
             ) : name === "credentials" ? (
               <div className="archive">
                 <button className="folio" onClick={home} aria-label={ar ? "البداية" : "Home"}>

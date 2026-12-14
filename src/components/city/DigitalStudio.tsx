@@ -19,6 +19,8 @@ import sip from "@/assets/projects/sip/01-hero-960.webp";
 import lineup from "@/assets/projects/sip/02-product-lineup-960.webp";
 import website from "@/assets/projects/circle-section/01-hero-960.webp";
 import "./digital.css";
+import art from "@/assets/projects/first-advance/01-hero-homepage-960.webp";
+import signature from "@/assets/signature.webp";
 import { ProcessScene } from "./ProcessScene";
 import { entrances, localized } from "./collection";
 const examples = [
@@ -166,6 +168,29 @@ function ServiceScene({ step, ar }: { step: number; ar: boolean }) {
   );
 }
 
+function Exhibit({ process, index }: { process: boolean; index: number }) {
+  const kind = (
+    process
+      ? ["vision", "message", "map", "palette", "code"]
+      : ["design", "stack", "devices", "code"]
+  )[index];
+  const sample = process ? art : [opal, chocolate, website][index];
+  return (
+    <i className="model" data-kind={kind} aria-hidden="true" dir="ltr">
+      {["vision", "message", "map", "code"].includes(kind) ? (
+        <span className="sculpture">
+          <img src={"/studio/" + kind + ".webp"} alt="" />
+          {kind === "message" && <img className="emboss" src={signature} alt="" />}
+        </span>
+      ) : (
+        <b>
+          <img src={sample} alt="" />
+        </b>
+      )}
+    </i>
+  );
+}
+
 export function DigitalStudio({ kind, descriptions, enter }: Props) {
   const { language, isArabic: ar } = useLanguage();
   const [step, setStep] = useState(0);
@@ -198,9 +223,22 @@ export function DigitalStudio({ kind, descriptions, enter }: Props) {
         event.currentTarget
           .querySelectorAll<HTMLButtonElement>(".studio-selector button")
           [index].focus({ preventScroll: true });
+        if ((event.target as Element).closest(".studio-selector"))
+          event.currentTarget
+            .querySelectorAll(".studio-selector button")
+            [index].scrollIntoView({ block: "nearest", inline: "center" });
       }}
     >
       <div className="stage-controls">
+        <p>
+          {ar
+            ? process
+              ? "من الفكرة إلى الإطلاق، في خمس خطوات."
+              : "من تصميم الموقع إلى تطوير واجهاته."
+            : process
+              ? "Five steps from the first conversation to launch."
+              : "From website design to front-end development."}
+        </p>
         <nav
           className="studio-selector"
           aria-label={
@@ -208,15 +246,34 @@ export function DigitalStudio({ kind, descriptions, enter }: Props) {
           }
         >
           {labels.map(({ t }, i) => (
-            <button key={i} aria-label={t} aria-pressed={i === step} onClick={() => select(i)}>
+            <button
+              key={i}
+              aria-label={t}
+              aria-pressed={i === step}
+              onClick={(e) => {
+                select(i);
+                const scene = e.currentTarget
+                  .closest(".digital")
+                  ?.querySelector<HTMLElement>(".digital-scene");
+                scene?.focus({ preventScroll: true });
+                scene?.scrollIntoView({
+                  block: "start",
+                  behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                    ? "instant"
+                    : "smooth",
+                });
+              }}
+            >
               <span dir="ltr">{number(i)}</span>
               <b>{t}</b>
+              <Exhibit index={i} process={process} />
             </button>
           ))}
         </nav>
       </div>
       <div
         className="digital-scene"
+        tabIndex={-1}
         dir="ltr"
         onPointerMove={(e) => {
           if (e.pointerType !== "mouse" || e.buttons !== 0) return;
@@ -303,6 +360,19 @@ export function DigitalStudio({ kind, descriptions, enter }: Props) {
             {ar ? <ArrowLeft /> : <ArrowRight />}
           </button>
         </div>
+        <button
+          className="back-to-plates"
+          onClick={(e) => {
+            const button = e.currentTarget
+              .closest(".digital")
+              ?.querySelector<HTMLElement>(".studio-selector [aria-pressed=true]");
+            button?.focus({ preventScroll: true });
+            button?.scrollIntoView({ block: "nearest", inline: "center" });
+            e.currentTarget.closest(".city-scroll")?.scrollTo({ top: 0 });
+          }}
+        >
+          {ar ? (process ? "كل المراحل" : "كل الخدمات") : process ? "All steps" : "All services"} ↑
+        </button>
         {example && (
           <button className="show-study" onClick={() => enter(example.slug)}>
             <bdi>{localized(example, language).name}</bdi> <ArrowUpRight />
