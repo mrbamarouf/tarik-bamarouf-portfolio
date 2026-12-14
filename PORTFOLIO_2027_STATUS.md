@@ -4,9 +4,20 @@
 
 **Branch** `preview/jeddah-first-advance-2027` in `mrbamarouf/tarik-bamarouf-portfolio`
 
-**Rollback** `c51ac258de70d2641c5b87ff4d039a1235e6b195`, retained locally as `backup/portfolio-2027-first-advance-c51ac25`.
+**Rollback before the realism pass** `9101b6185376594aa21b44c6401d62520df34dff`, retained locally as `backup/portfolio-2027-before-realism-9101b61`.
+
+**First Advance checkpoint** `c51ac258de70d2641c5b87ff4d039a1235e6b195`, retained locally as `backup/portfolio-2027-first-advance-c51ac25`.
 
 Keep deployment on the separate Vercel project `tarik-bamarouf-portfolio-2027` until approval. The original domain and main branch are outside this release.
+
+## Waterfront, architecture and legibility · 14 December 2026
+
+- The new sea combines wind ripples at three scales, view-dependent reflections, shore and hull details, and a lower capture budget on mobile. The quay now has weathered rocks, planted edges, detailed boats and warm pools of light.
+- Recessed glazing, thicker entries, metal edging and scaled surface maps carry through the walking route. Timber bays and shaded doors take cues from [wooden rawasheen](https://commons.wikimedia.org/wiki/File:Rawasheen_of_the_Culture_Square_in_Historic_Jeddah_%282025%29_-2.jpg) and [a traditional door](https://commons.wikimedia.org/wiki/File:Traditional_door_in_Jeddah.jpg) in Jeddah. Both photographs served as study references only.
+- Exterior and interior signs retain the original artwork on dimensional mounts. DOUBLE ACT has a wider hanging mount above the display. OPAL keeps its circular panel. The MBT mark uses the exact 550 × 202 PNG embedded in the small SVG wrapper. No usable vector outlines were available for extrusion. Couture Experience still needs an isolated wordmark. KHALID BAMAROUF (170 × 279 visible pixels) and NOOR BAMAROUF (270 × 328) would benefit from larger originals.
+- The exhibition uses a more frontal viewing angle, screen-aware texture sizes and anisotropic filtering. The full viewer opens the original, with pinch zoom tracking the gesture midpoint. Project data, source images, door locations and camera paths remain unchanged.
+- Rechecked 22/22 doors with motion, direct links, full viewer, Arabic touch emulation, both languages across 14 sizes and tablet rotation. Compared 25 matched views with the preceding release. TypeScript, scoped ESLint, seven automated checks and the release build passed.
+- Chrome 158 on an Apple M4 Mac, 16 GB, ANGLE Metal. Each round measured WebGL main-frame intervals during entry into the first five projects, changing the slide and returning between entries. At 1440 × 900 the two means were 56.4 and 57.2 fps (previous release 57.0 and 57.6). At emulated 390 × 844 they were 56.6 and 57.6, and at emulated 820 × 1180 they were 56.8 and 57.4. Live WebGL texture and buffer counts matched at the end of both rounds for each viewport (40/1729 desktop, 39/1645 emulated). These counts do not measure total memory or long-session thermal behavior.
 
 ## What to review
 

@@ -1,42 +1,48 @@
 import * as T from "three";
+import { boulder, edge, yachts } from "./waterfront";
+import { metric, brushed, enamelPlate } from "./surfaces";
+import { heritageDoor } from "./heritage";
 import { radius, square, stops } from "./route";
 
 export function palette() {
   const loader = new T.TextureLoader();
-  function finish(base: string, strength: number, repeats = 1) {
+  function finish(base: string, strength: number, span = 2.4) {
     function layer(suffix: string) {
       const t = loader.load("/materials/" + base + "-" + suffix + ".jpg");
       t.wrapS = t.wrapT = T.RepeatWrapping;
-      t.repeat.set(repeats, repeats);
       t.anisotropy = 4;
       if (suffix === "Diffuse") t.colorSpace = T.SRGBColorSpace;
       return t;
     }
-    return new T.MeshStandardMaterial({
-      map: layer("Diffuse"),
-      normalMap: layer("nor_gl"),
-      roughnessMap: layer("arm"),
-      normalScale: new T.Vector2(strength, strength),
-    });
+    return metric(
+      new T.MeshStandardMaterial({
+        map: layer("Diffuse"),
+        normalMap: layer("nor_gl"),
+        roughnessMap: layer("arm"),
+        normalScale: new T.Vector2(strength, strength),
+      }),
+      span,
+      base === "pavement_02",
+    );
   }
-  const limestone = finish("stone_wall_03", 0.67, 2),
+  const limestone = finish("stone_wall_03", 0.51, 3.3),
     wood = finish("wood_table_001", 0.36),
-    marble = finish("marble_01", 0.23),
-    stucco = finish("plastered_wall_02", 0.43, 2),
-    pavement = finish("pavement_02", 0.46, 2);
+    marble = finish("marble_01", 0.27, 3.7),
+    stucco = finish("plastered_wall_02", 0.39, 3.8),
+    pavement = finish("pavement_02", 0.42, 3.8);
   marble.roughness = 0.48;
-  const mirror = new T.MeshStandardMaterial({ metalness: 0.52, roughness: 0.17 });
+  const mirror = new T.MeshStandardMaterial({ metalness: 0.71, roughness: 0.11 });
   const warm = new T.MeshBasicMaterial({ color: 0xffd99c });
   const lamp = new T.MeshBasicMaterial({ color: 0xffba68 });
   const enamel = new T.MeshBasicMaterial({ color: 0xfff1d5 });
   const plaster = new T.MeshStandardMaterial({ roughness: 0.78 });
-  const metal = new T.MeshStandardMaterial({ roughness: 0.39, metalness: 0.23 });
+  const metal = brushed(new T.MeshStandardMaterial({ roughness: 0.32, metalness: 0.52 }));
 
   const glass = new T.MeshStandardMaterial({
     transparent: true,
     opacity: 0.34,
-    roughness: 0.13,
-    metalness: 0.46,
+    roughness: 0.087,
+    metalness: 0.56,
     depthWrite: false,
   });
   const canvas = document.createElement("canvas");
@@ -62,11 +68,22 @@ export function palette() {
     transparent: true,
     depthWrite: false,
     color: 0x0b0703,
-    opacity: 0.81,
+    opacity: 0.93,
   });
-  const signage = new T.MeshBasicMaterial({ toneMapped: false, fog: false });
+  const signage = enamelPlate();
+  const splash = new T.MeshBasicMaterial({
+    map: aura.map,
+    transparent: true,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+    opacity: 0,
+  });
+  const panes = new T.MeshBasicMaterial({ toneMapped: false, fog: false });
   return {
     signage,
+    splash,
+    panes,
     limestone,
     wood,
     marble,
@@ -170,13 +187,55 @@ export function kit(scene: T.Group, m: Palette) {
     for (let i = 0; i < 3; i++) hues.push(color.r, color.g, color.b);
   }
 
-  function shadow(x: number, z: number, w: number, d: number) {
-    put(plane, contact, 0xffffff, x, 0.021, z, w, d, 1, -Math.PI / 2);
+  function shadow(x: number, z: number, w: number, d: number, y = 0.021) {
+    put(plane, contact, 0xffffff, x, y, z, w, d, 1, -Math.PI / 2);
+  }
+  // Folded, tapered leaves keep a broken silhouette even at the door.
+  function shrub(x: number, z: number, y: number, r: number, phase: number) {
+    for (let j = 0; j < 13; j++) {
+      const a = j * 2.4 + phase,
+        u = Math.sin(a),
+        v = Math.cos(a);
+      const span = r * (0.32 + 0.46 * Math.sin(j * 15 + phase) ** 2);
+      const rise = r * (1.36 - span / r) * (0.84 + 0.33 * Math.cos(j) ** 2);
+      const stem = [x, y, z],
+        center = [x + span * u * 0.51, y + rise * 0.81, z + span * v * 0.51];
+      const tip = [x + span * u, y + rise, z + span * v];
+      const col = new T.Color([0x344d20, 0x607534, 0x6a7929, 0x8f9e47][j % 4]);
+      for (const side of [-1, 1]) {
+        const blade = [
+          center[0] + side * v * r * 0.115,
+          center[1] - r * 0.082,
+          center[2] - side * u * r * 0.115,
+        ];
+        leaf(stem, blade, center, col);
+        leaf(center, blade, tip, col.clone().multiplyScalar(1.25));
+      }
+    }
   }
   function palm(x: number, z: number, h: number) {
     shadow(x - h * 0.3, z, h * 1.27, h * 0.57);
+    shadow(x, z, h * 0.96, h * 0.9);
     const base = h * 0.021;
-    put(cylinder, wood, 0x926546, x, h * 0.49, z, base, h, base);
+    put(cylinder, wood, 0xe8ac72, x, h * 0.49, z, base, h, base);
+    for (let j = 0; j < 11; j++) {
+      const dx = Math.sin(j * 2.4) * base,
+        dz = Math.cos(j * 2.4) * base;
+      put(
+        sphere,
+        plaster,
+        0x776031,
+        x + dx,
+        h - base * 1.62,
+        z + dz,
+        base * 0.68,
+        base * 1.93,
+        base * 0.63,
+        dx * 3,
+        j,
+        dz * 2,
+      );
+    }
     for (let i = 0; i < 27; i++)
       put(
         cylinder,
@@ -188,10 +247,10 @@ export function kit(scene: T.Group, m: Palette) {
         base * 1.09,
         h * 0.008,
         base * 1.09,
-        (i % 2 ? 1 : -1) * 0.23,
+        (i % 2 ? 1 : -1) * 0.16,
       );
     for (let i = 0; i < 18; i++) {
-      const angle = i * 2.4 + rand() * 0.22,
+      const angle = i * 2.4 + rand() * 0.36 + x * 0.72,
         len = h * (0.26 + rand() * 0.19),
         up = 0.37 + (i % 5) * 0.29;
       const dx = Math.sin(angle),
@@ -215,34 +274,47 @@ export function kit(scene: T.Group, m: Palette) {
         }
       }
     }
-    put(cylinder, plaster, 0xc6b399, x, 0.18, z, h * 0.25, 0.36, h * 0.25);
+    put(cylinder, m.marble, 0xd1ba97, x, 0.17, z, h * 0.25, 0.33, h * 0.25);
+    put(cylinder, m.marble, 0xf6e3c4, x, 0.36, z, h * 0.254, 0.067, h * 0.254);
+    put(cylinder, metal, 0x8c6846, x, 0.074, z, h * 0.253, 0.04, h * 0.253);
     put(cylinder, plaster, 0x617b29, x, 0.38, z, h * 0.227, 0.07, h * 0.227);
     for (let k = 0; k < 21; k++) {
       const u = x + Math.sin(k * 2.4) * h * 0.159,
         v = z + Math.cos(k * 2.4) * h * 0.159;
-      put(
-        sphere,
-        plaster,
-        k % 2 ? 0x456429 : 0x70852c,
-        u,
-        0.44 + rand() * 0.14,
-        v,
-        h * 0.075,
-        h * 0.063,
-        h * 0.076,
-      );
+      shrub(u, v, 0.39, h * (0.055 + rand() * 0.036), k * 1.75);
       if (k % 3 === 1)
         put(sphere, plaster, k % 4 ? 0xdd4075 : 0xffc777, u, 0.71, v, 0.065, 0.088, 0.065);
     }
   }
   // Historic limestone houses and projecting timber lattice windows
   function house(x: number, z: number, w: number, h: number) {
-    box(x, h / 2, z - 4, w, h, 8, 0xfff1df, limestone);
+    const close = z > -60;
+    const patina = x < -20 ? 0xffebd1 : 0xffefdd;
+    box(x, h / 2, z - 4, w, h, 8, patina, m.stucco);
+    for (let i = 0; i < h - 0.7; i += 3.65) {
+      box(x, i + 0.12, z - 4, w + 0.08, 0.17, 8.08, 0xe8caa9, limestone);
+      box(x, i + 0.244, z - 4, w + 0.11, 0.058, 8.11, patina, m.stucco);
+    }
+    if (close) {
+      for (let i = 0; i < Math.floor(h / 0.49); i++) {
+        const length = i % 2 ? 0.58 : 0.84;
+        box(
+          x + w / 2 - length / 2,
+          i * 0.49 + 0.245,
+          z - length / 2,
+          length + 0.047,
+          0.472,
+          length + 0.047,
+          patina,
+          limestone,
+        );
+      }
+    }
     box(x, h - 0.32, z - 4, w + 0.35, 0.29, 8.3);
     for (let i = 0; i < w; i++)
       box(x - w / 2 + i + 0.42, h + 0.25, z - 0.21, 0.6, 0.62, 0.42, stone, limestone);
     for (let y = 2; y < h - 1.15; y += 3.65) {
-      const wood = rand() < 0.38 ? 0x42ac98 : 0xeaa671;
+      const wood = rand() < 0.38 ? 0x83ffe7 : 0xffd8a2;
       if (z > -60 || x < -70)
         for (let n = 0; n < 2; n++) {
           const q = x + w / 2 + 0.42,
@@ -252,6 +324,21 @@ export function kit(scene: T.Group, m: Palette) {
           for (let k = -5; k <= 5; k++) {
             box(q + 0.73, y, u + k * 0.19, 0.12, 1.96, 0.083, wood, m.wood);
             box(q + 0.73, y + k * 0.18, u, 0.12, 0.063, 2.06, wood, m.wood);
+          }
+          if (close) {
+            for (let k = -2; k <= 2; k++)
+              box(q + 0.861, y - 1.234, u + k * 0.365, 0.072, 0.235, 0.269, wood, m.wood);
+            for (const d of [-1, 1]) {
+              box(q + 0.76, y, u + d * 1.055, 0.179, 2.93, 0.135, wood, m.wood);
+
+              beam(
+                [q - 0.26, y - 2.09, u + d * 0.82],
+                [q + 0.73, y - 1.42, u + d * 0.82],
+                0.143,
+                wood,
+                m.wood,
+              );
+            }
           }
           for (const offset of [-1.41, -1.04, 1.04, 1.46])
             box(q, y + offset, u, 1.81, 0.107, 2.62, wood, m.wood);
@@ -269,7 +356,41 @@ export function kit(scene: T.Group, m: Palette) {
         }
       }
       for (let u = x - w / 2 + 1.44; u < x + w / 2 - 0.9; u += 2.93) {
+        if (y === 2 && (close || x < -70) && u === x - w / 2 + 1.44) {
+          heritageDoor({ box, beam, put, cylinder, shadow }, m, u, z, 1, x > -20);
+          continue;
+        }
         box(u, y, z + 0.41, 2.2, 2.91, 1.17, wood, m.wood);
+        if (close || (x < -70 && y < 6)) {
+          const railZ = z + 1.26;
+          for (const k of [-1, 0, 1]) {
+            const center = u + k * 0.678;
+            box(center, y + 0.054, z + 1.157, 0.572, 1.39, 0.081, 0x3c2720, m.mirror);
+            for (let j = 0; j < 6; j++) {
+              const node = (l: number) => [
+                center + 0.295 * Math.cos((l * Math.PI) / 6),
+                y + 0.635 + 0.295 * Math.sin((l * Math.PI) / 6),
+                railZ,
+              ];
+              beam(node(j), node(j + 1), 0.076, wood, m.wood);
+            }
+            for (const d of [-1, 1]) {
+              box(center + 0.298 * d, y - 0.049, railZ, 0.074, 1.47, 0.097, wood, m.wood);
+              box(center + 0.298 * d, y + 0.581, railZ, 0.119, 0.124, 0.152, wood, m.wood);
+              box(center, y + 1.11, railZ, 0.47, 0.034, 0.068, wood, m.wood, 0, d * 0.424);
+            }
+            box(center, y - 1.089, z + 1.127, 0.621, 0.484, 0.124, wood, m.wood);
+            box(center, y - 1.089, z + 1.2, 0.499, 0.337, 0.045, 0xb77d4e, m.wood);
+            beam([center, y - 2, z + 0.13], [center, y - 1.43, z + 1.18], 0.149, wood, m.wood);
+          }
+          for (let j = -7; j <= 7; j++)
+            box(u + j * 0.139, y - 0.456, railZ + 0.069, 0.058, 0.532, 0.062, wood, m.wood);
+          for (const off of [-0.767, -0.187, 0.984, 1.251, 1.438])
+            box(u, y + off, railZ, 2.21, 0.084, 0.261, wood, m.wood);
+          box(u, y + 1.522, z + 0.717, 2.62, 0.089, 1.812, wood, m.wood);
+          box(u, y - 1.4, z + 0.699, 2.456, 0.139, 1.603, wood, m.wood);
+          continue;
+        }
         box(u, y + 0.26, z + 1.02, 1.96, 1.95, 0.1, 0xffffff, lamp);
         for (let j = -5; j <= 5; j++)
           box(u + j * 0.18, y + 0.22, z + 1.08, 0.086, 2.07, 0.12, wood, m.wood);
@@ -308,17 +429,31 @@ export function kit(scene: T.Group, m: Palette) {
     }
   }
   function bench(x: number, z: number) {
+    shadow(x, z, 4.6, 1.98);
     for (const side of [-1, 1]) box(x + side * 0.92, 0.24, z, 0.13, 0.48, 0.74, steel, metal);
     for (let j = 0; j < 6; j++)
       box(x, 0.49, z - 0.31 + j * 0.123, 2.45, 0.076, 0.109, 0xc78149, wood);
   }
-  return { beam, box, put, ring, glow, shadow, bench, palm, house, finish, cylinder, sphere, gilt };
+  return {
+    shrub,
+    beam,
+    box,
+    put,
+    ring,
+    glow,
+    shadow,
+    bench,
+    palm,
+    house,
+    finish,
+    cylinder,
+    sphere,
+    gilt,
+  };
 }
 export function cityModel(scene: T.Group, m: Palette) {
-  const { beam, box, put, glow, bench, palm, house, finish, shadow, cylinder, sphere } = kit(
-    scene,
-    m,
-  );
+  const tools = kit(scene, m);
+  const { beam, box, put, glow, bench, palm, house, finish, shadow, cylinder, sphere } = tools;
   const { marble, metal, plaster, pavement, mirror, lamp, warm, wood } = m;
   let seed = 73626;
   const rand = () => {
@@ -334,21 +469,21 @@ export function cityModel(scene: T.Group, m: Palette) {
   house(-24.68, -27, 11, 17.9);
 
   // Curved quay, inlaid rails, planted terraces, eaves and the skyline.
-  const reef = new T.DodecahedronGeometry(1, 1);
-  const rock = reef.getAttribute("position");
-  for (let k = 0; k < rock.count; k++) {
-    const x = rock.getX(k),
-      y = rock.getY(k),
-      z = rock.getZ(k);
-    const r = 1 + 0.19 * Math.sin(x * 6 + z * 5) * Math.cos(y * 5);
-    rock.setXYZ(k, x * r, y * r, z * r);
-  }
-  reef.computeVertexNormals();
-  const edge = (z: number) =>
-    Math.min(
-      51 + 0.85 * Math.sin(z * 0.125),
-      Math.max(2.5, -0.195 * z) + Math.sin(z * 0.19) * 0.88 + Math.max(0, -z - 22) * 0.88,
+  const reef = boulder(4),
+    distant = boulder(2);
+  const rockMaterial = m.limestone.clone();
+  rockMaterial.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `
+      #include <roughnessmap_fragment>
+      float h=cameraPosition.y-(vec4(vViewPosition,0.)*viewMatrix).y;
+      float wet=1.-smoothstep(-.59,-.29,h);
+      diffuseColor.rgb*=1.-.36*wet;
+      roughnessFactor*=1.-.57*wet;
+    `,
     );
+  };
   for (let j = 0; j < 71; j++) {
     const z = 5 - j * 2,
       r = edge(z);
@@ -359,6 +494,7 @@ export function cityModel(scene: T.Group, m: Palette) {
       b = [edge(z - 2), 0.02, z - 2];
     for (const h of [0, 0.43, 0.92])
       beam([a[0], h, z], [b[0], h, z - 2], h ? 0.055 : 0.25, h ? steel : stone, h ? metal : marble);
+    shadow(r - 0.09, z, 0.79, 0.67);
     box(r, 0.49, z, 0.091, 1, 0.091, steel, metal);
     if (j % 2 === 0) {
       box(r - 0.38, 0.32, z, 0.26, 0.71, 0.26, steel);
@@ -367,8 +503,8 @@ export function cityModel(scene: T.Group, m: Palette) {
     }
     for (let k = 0; k < 5; k++)
       put(
-        reef,
-        m.limestone,
+        j < 30 ? reef : distant,
+        rockMaterial,
         [0x75675f, 0x4a4d52, 0x9b795e][k % 3],
         r + 0.29 + rand() * 1.36,
         -0.56,
@@ -405,6 +541,7 @@ export function cityModel(scene: T.Group, m: Palette) {
     for (const d of [0, 0.15])
       beam([x - d, 0.006, z], [x2 - d, 0.006, z - 4.9], 0.032, d ? 0xb28a5c : 0xf8e6ce, metal);
     if (j % 2 === 1) {
+      shadow(x - 1.24, z, 3.72, 3.65);
       box(x - 1.24, 0.39, z, 1.17, 0.79, 1.17, 0xffefd5, marble);
       box(x - 1.24, 0.71, z, 1.2, 0.055, 1.2, 0xffffff, lamp);
       for (let k = 0; k < 50; k++) {
@@ -413,22 +550,24 @@ export function cityModel(scene: T.Group, m: Palette) {
         const u = x - 1.24 + r * Math.cos(a),
           v = z + r * Math.sin(a),
           y = 1.33 - 0.54 * r + rand() * 0.17;
-        put(
-          sphere,
-          plaster,
-          k % 3 ? 0x436320 : 0x93a54c,
-          u,
-          y - 0.13,
-          v,
-          0.093,
-          0.31,
-          0.082,
-          rand() - 0.5,
-          rand(),
-          Math.sin(k),
-        );
-        if (k % 4 === 0)
-          put(sphere, plaster, k % 8 ? 0xf47c73 : 0xffd0cd, u, y + 0.119, v, 0.09, 0.064, 0.082);
+        const phi = rand() * 6.28;
+        tools.shrub(u, v, 0.765, y - 0.73, phi + rand());
+        if (k % 4 === 0) {
+          for (let n = 0; n < 5; n++)
+            put(
+              sphere,
+              plaster,
+              k % 8 ? 0xe75456 : 0xffd8c1,
+              u + 0.05 * Math.cos(1.256 * n),
+              y - 0.068,
+              v + 0.05 * Math.sin(1.256 * n),
+              0.052,
+              0.033,
+              0.043,
+              n,
+              phi,
+            );
+        }
       }
     }
   }
@@ -460,15 +599,27 @@ export function cityModel(scene: T.Group, m: Palette) {
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
-    opacity: 0.32,
+    opacity: 0.4,
   });
   const quad = new T.PlaneGeometry();
+  for (let j = 0; j < 33; j++) {
+    const z = 5 - j * 4,
+      x = edge(z) - 0.38;
+    put(quad, m.splash, 0xffc475, x - 0.39, 0.033, z, 3.97, 3.69, 1, -Math.PI / 2);
+    put(quad, m.splash, 0xffd6a2, x, 0.76, z + 0.19, 1.52, 1.55, 1);
+  }
   for (const door of stops) {
+    const bed = door.local(0, 0.02, 0.68);
+    put(quad, m.contact, 0xffffff, bed.x, bed.y, bed.z, 21, 5.81, 1, -Math.PI / 2, 0, door.yaw);
+    const wash = door.local(0, 0.037, 2.72);
+    put(quad, m.splash, 0xffb76b, wash.x, wash.y, wash.z, 16, 9.2, 1, -Math.PI / 2, 0, door.yaw);
     const pt = door.local(0, 0.038, 2.04);
     put(quad, pool, 0xffb067, pt.x, pt.y, pt.z, 11, 6.7, 1, -Math.PI / 2, 0, door.yaw);
     for (const sign of [-1, 1]) {
       const foot = door.local(sign * 4.93, 0.036, 1.95);
       shadow(foot.x, foot.z, 2.6, 2.18);
+      const up = door.local(sign * 4.99, 1.44, 1.15);
+      put(quad, m.splash, 0xffaf5e, up.x, up.y, up.z, 3.24, 6.47, 1, 0, door.yaw);
     }
   }
   // A skyline set behind the spray, with lit strips along the waterline.
@@ -477,8 +628,20 @@ export function cityModel(scene: T.Group, m: Palette) {
       h = 5 + rand() * 8,
       z = -135 - rand() * 7;
     box(x, h * 0.5, z, 1.68, h, 2, 0x8296a6, mirror);
-    for (let j = 0; j < h - 0.5; j += 0.75)
-      box(x, j, z + 1.05, 1.48, 0.076, 0.074, 0xffffff, rand() > 0.53 ? lamp : metal);
+    for (let j = 0; j < h - 0.5; j += 0.75) {
+      const c = rand();
+      for (let l = -1; l <= 1; l++)
+        box(
+          x + l * 0.52,
+          j,
+          z + 1.054,
+          0.368,
+          0.18,
+          0.076,
+          c < 0.45 ? 0xffd7b2 : 0xfff9f0,
+          ((l + 2) * c) % 1 > 0.41 ? m.panes : metal,
+        );
+    }
   }
   for (let i = 0; i < 110; i++) {
     const u = -115 + i * 2.29;
@@ -487,7 +650,7 @@ export function cityModel(scene: T.Group, m: Palette) {
     box(u, h / 2, z, 2.42, h, 3, rand() > 0.5 ? 0xdcd2bf : 0x7991a4);
     if (i % 5 === 0) box(u, h + 0.62, z, 0.085, 2, 0.085, steel);
     for (let j = 1; j < h; j += 0.77)
-      box(u, j, z + 1.52, 1.91, 0.225, 0.08, 0xffffff, rand() < 0.38 ? lamp : mirror);
+      box(u, j, z + 1.52, 1.91, 0.225, 0.08, 0xffffff, rand() < 0.38 ? m.panes : mirror);
   }
   for (let j = 0; j < 24; j++) {
     const z = -48 - j * 3.3;
@@ -503,23 +666,7 @@ export function cityModel(scene: T.Group, m: Palette) {
     }
     if (j % 3 === 1) palm(x - 3.6, z, 3.95);
   }
-  for (const [x, z] of [
-    [18.5, -30],
-    [32, -42],
-    [52, -60],
-    [68, -77],
-  ]) {
-    put(sphere, metal, 0xfaf8ef, x, -0.25, z, 3.43, 0.63, 0.86);
-    box(x - 0.36, 0.4, z, 3.85, 0.72, 1.31, 0xfefefe);
-    box(x - 0.36, 0.58, z, 3.99, 0.27, 1.35, steel, mirror);
-    box(x - 0.67, 0.97, z, 2.39, 0.32, 1);
-    box(x - 0.55, 1.6, z, 0.057, 1.52, 0.057, steel);
-    for (const s of [-1, 1])
-      beam([x - 0.55, 2.24, z], [x + s * 1.92, 0.68, z], 0.017, stone, metal);
-    for (let i = 0; i < 9; i++)
-      box(x - 2.24 + i * 0.53, -0.09, z + 0.77, 0.22, 0.11, 0.12, steel, mirror);
-  }
-
+  yachts(tools, m);
   for (let j = 0; j < Math.ceil((130 + 2 * radius) / 10) + 5; j++) {
     const x = 43 - j * 10;
     for (let k = 0; k < Math.ceil((2 * radius + 79) / 10); k++)
@@ -562,7 +709,7 @@ export function cityModel(scene: T.Group, m: Palette) {
       for (let t = -2; t <= 2; t++) {
         box(x + t * 3.09, 0.008, square.z + s * 6.3, 0.087, 0.022, 3.67, 0x695e53, metal);
       }
-      palm(x + 6, z, 4.85);
+      palm(x + 6, z, 4.49 + Math.sin(j * 1.63 + s) * 0.6);
       bench(x - 4, z);
       // Fill the gaps between staggered buildings with set-back colonnades.
       if ((j % 2 === 0) === s > 0) {
@@ -572,16 +719,29 @@ export function cityModel(scene: T.Group, m: Palette) {
         box(x, 7.38, rear - s * 3.56, 19, 0.064, 0.12, 0xffffff, warm);
         for (let c = -3; c <= 3; c++) {
           const u = x + c * 2.59;
-          box(u, 3.42, rear - s * 0.78, 2.31, 5.81, 0.16, 0x354554, mirror);
+          if (c % 3 === 0) {
+            box(u, 2.15, rear - s * 0.82, 2.42, 4.33, 0.18, 0xf2d7b3, m.stucco);
+            heritageDoor(tools, m, u, rear - s * 0.906, -s, j % 3 === 1);
+          } else box(u, 3.42, rear - s * 0.78, 2.31, 5.81, 0.16, 0x354554, mirror);
           box(u, 5.66, rear - s * 0.905, 2.18, 1.04, 0.12, 0xfcbc78, lamp);
           for (let l = -4; l <= 4; l++)
             box(u + 0.251 * l, 5.66, rear - s * 1.01, 0.073, 1.29, 0.19, 0x71492b, wood);
+          shadow(u - 1.28, rear - s * 3, 2.1, 1.93);
+          box(u - 1.28, 0.298, rear - s * 3, 0.62, 0.596, 0.73, stone, m.limestone);
           box(u - 1.28, 3.68, rear - s * 3, 0.39, 7.41, 0.47, stone, marble);
           box(u - 1.28, 7.13, rear - s * 3, 0.61, 0.28, 0.66, 0xab703e, metal);
         }
       }
-      box(x + 6, 5, z, 0.33, 10, 0.33, steel, metal);
-      box(x + 6, 9, z, 1.26, 0.13, 1.26, 0xffffff, lamp);
+      const post = x + 6;
+      put(cylinder, metal, steel, post, 4.27, z, 0.129, 8.54, 0.129);
+      put(cylinder, metal, steel, post, 8.56, z, 0.348, 0.19, 0.348);
+      put(cylinder, lamp, 0xffecc2, post, 8.99, z, 0.254, 0.737, 0.254);
+      for (const a of [-1, 1])
+        for (const b of [-1, 1])
+          box(post + a * 0.201, 8.99, z + b * 0.201, 0.044, 0.77, 0.044, steel, metal);
+      put(cylinder, metal, steel, post, 9.392, z, 0.39, 0.129, 0.39);
+      put(sphere, metal, 0xb47835, post, 9.469, z, 0.32, 0.14, 0.32);
+      glow(post, 9, z + 0.35, 2.33, 2.84);
     }
     if (j === 1 || j === 4 || j === 6) {
       for (let k = -8; k <= 8; k++)

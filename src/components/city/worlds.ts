@@ -1,4 +1,6 @@
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { nameplate } from "./signage";
 import { kit, type Palette } from "./architecture";
 import type { Stop } from "./route";
 
@@ -7,7 +9,10 @@ export function buildWorld(stop: Stop, m: Palette) {
   const group = new T.Group();
   group.position.set(stop.x, 0, stop.z);
   group.rotation.y = stop.yaw;
-  const { box, beam, put, ring, glow, palm, finish, shadow, cylinder, sphere } = kit(group, m);
+  const { shrub, box, beam, put, ring, glow, palm, finish, shadow, cylinder, sphere } = kit(
+    group,
+    m,
+  );
   const { accent: a, stone: s, primary: p, style, layout, panel } = stop.entry;
   const { metal, mirror, warm, marble, glass, wood, stucco, limestone, lamp } = m;
   const gild = (x: number, y: number, z: number, w: number, h: number) =>
@@ -44,6 +49,7 @@ export function buildWorld(stop: Stop, m: Palette) {
     c: number,
     material: T.Material,
   ) => put(cylinder, material, c, x, y, z, r, h, r);
+  const chamfer = new RoundedBoxGeometry(1, 1, 1, 1, 0.044);
   // Recessed foyer, returns, lintel, sliding glazing and continuous threshold.
   for (const side of both) {
     box(
@@ -60,10 +66,16 @@ export function buildWorld(stop: Stop, m: Palette) {
     box(side * 5.05, 2.8, 0.04, 1.65, 5.52, 0.96, p, wall);
     box(side * 3.52, 2.7, -0.18, 1.53, 4.98, 0.08, 0xf2e4d2, glass);
     for (const u of [2.67, 4.34, 4.95, 5.66]) {
-      box(side * u, 2.79, 0.23, 0.106, 5.58, 0.29, a, metal);
+      put(chamfer, metal, a, side * u, 2.79, 0.21, 0.14, 5.58, 0.32);
+      box(side * (u + 0.083), 2.79, 0.17, 0.048, 5.5, 0.25, 0x302a23, mirror);
       if (u === 2.67) gild(side * u, 2.8, 0.39, 0.031, 5.55);
     }
     glow(side * 2.7, 2.69, 0.44, 0.65, 6);
+    for (const y of [1.11, 4.75]) {
+      box(side * 4.28, y, 0.421, 0.168, 0.21, 0.112, a, metal);
+      box(side * 4.28, y, 0.481, 0.145, 0.143, 0.047, 0xffffff, lamp);
+      glow(side * 4.28, y, 0.55, 1.32, 2.25);
+    }
     shadow(side * 4.8, 0.34, 4.2, 2.5);
     for (let k = 0; k < 5; k++) {
       box(side * 5.48, 3.95, -1.8 - k * 2.34, 0.22, 7.5, 0.16, a, metal);
@@ -96,24 +108,42 @@ export function buildWorld(stop: Stop, m: Palette) {
     for (let j = 0; j < 6; j++)
       box(side * (4.42 + j * 0.276), 2.87, 0.63, 0.133, 5.35, 0.16, a, metal);
   }
-  box(0, 5.43, 0.06, 8.83, 0.33, 0.48, a, metal);
+  put(chamfer, metal, a, 0, 5.48, 0.075, 8.94, 0.36, 0.52);
+  box(0, 5.38, 0.22, 8.91, 0.054, 0.245, 0x4c3421, mirror);
+  for (const q of both) {
+    box(3.48 * q, 2.68, -0.32, 1.58, 4.81, 0.064, 0x465463, glass);
+    box(q * 3.46, 0.45, 0.13, 1.64, 0.15, 0.64, s, marble);
+    put(chamfer, metal, a, q * 3.51, 5.13, 0.052, 1.68, 0.14, 0.68);
+    for (let i = 0; i < 5; i++)
+      box(q * (2.97 + i * 0.278), 2.75, -0.36, 0.032, 4.67, 0.17, a, metal);
+  }
   gild(0, 5.28, 0.34, 8.74, 0.041);
   glow(0, 5.36, 0.41, 11, 0.86);
   for (let j = 0; j < 8; j++)
     box(0, 5.17, -0.15 - j * 0.34, 9, 0.12, 0.17, j % 3 ? 0xa1653e : 0xffffff, j % 3 ? wood : warm);
+  const frames = new Map<string, T.BufferGeometry>();
   const doors = both.map((side) => {
     const leaf = new T.Group();
     const frame = (x: number, y: number, w: number, h: number, mat: T.Material, depth = 0.074) => {
-      const part = new T.Mesh(new T.BoxGeometry(w, h, depth), mat);
+      const key = [w, h, depth].join("/");
+      let geo = frames.get(key);
+      if (!geo) {
+        geo = new RoundedBoxGeometry(w, h, depth, 1, Math.min(w, h, depth) * 0.21);
+        frames.set(key, geo);
+      }
+      const part = new T.Mesh(geo, mat);
+      part.castShadow = part.receiveShadow = mat !== glass;
       part.position.set(x, y, 0);
       leaf.add(part);
+      return part;
     };
     frame(0, 2.79, 2.61, 4.84, glass);
     for (const q of both) {
       frame(1.29 * q, 2.79, 0.07, 4.92, mirror);
       frame(0, 2.79 + 2.4 * q, 2.6, 0.075, metal);
     }
-    frame(-1.1 * side, 2.42, 0.08, 1.3, metal, 0.185);
+    frame(-1.1 * side, 2.42, 0.067, 1.3, metal, 0.11).position.z = 0.156;
+    for (const y of [1.91, 2.93]) frame(-1.1 * side, y, 0.085, 0.071, mirror, 0.275);
     leaf.position.set(1.33 * side, 0, 0.036);
     group.add(leaf);
     return leaf;
@@ -162,6 +192,21 @@ export function buildWorld(stop: Stop, m: Palette) {
           1,
           1,
         );
+        // Inner mullions follow the cut of the reflective panes.
+        const at = (corner: number[], weight: number) =>
+          corner.map((n, i) => n + (center[i] - n) * weight + (i === 2 ? 0.01 : 0));
+        for (const k of [0.33, 0.66]) beam(at(u, k), at(v, k), 0.022, 0x584839, metal);
+        for (const k of [0.33, 0.66])
+          beam(
+            at(
+              u.map((n, i) => n + (v[i] - n) * k),
+              0,
+            ),
+            center,
+            0.023,
+            0x624b34,
+            metal,
+          );
         beam(u, v, 0.065, a, metal);
         beam(u, center, 0.026);
       }
@@ -710,7 +755,7 @@ export function buildWorld(stop: Stop, m: Palette) {
     }
   }
   const circular = ["fins", "prism", "orbit", "garden", "bottle"].includes(style);
-  const ratio = stop.entry.crop[2] / stop.entry.crop[3];
+  const ratio = (stop.entry.crop[2] / stop.entry.crop[3]) * (stop.entry.crop[2] <= 1 ? 1.96 : 1);
   const markWidth = circular ? 3.76 : Math.min(5.56, ratio * 3.11);
   const surroundWidth = Math.max(3.24, markWidth + 1.19);
   const faceZ = style === "rotunda" ? 2.1 : style === "prism" ? 1.73 : 1.24;
@@ -751,7 +796,18 @@ export function buildWorld(stop: Stop, m: Palette) {
       );
     }
   } else if (circular) {
-    put(cylinder, m.signage, sign, 0, cap, faceZ, 2.41, 0.23, 2.41, Math.PI / 2);
+    put(
+      new T.CylinderGeometry(1, 1, 1, 96),
+      m.signage,
+      sign,
+      0,
+      cap,
+      faceZ,
+      2.41,
+      0.23,
+      2.41,
+      Math.PI / 2,
+    );
     ring(0, cap, faceZ + 0.125, 2.39);
     ring(0, cap, faceZ + 0.06, 2.47).material = metal;
     put(cylinder, metal, a, 0, cap, faceZ - 0.23, 2.44, 0.38, 2.44, Math.PI / 2);
@@ -765,7 +821,20 @@ export function buildWorld(stop: Stop, m: Palette) {
       : 4.12;
     const band = Math.min(signHeight, markWidth / ratio + 1.29);
     box(0, cap, faceZ - 0.4, surroundWidth + 0.08, band + 0.09, 0.77, a, metal);
-    box(0, cap, faceZ, surroundWidth, band, 0.2, sign, m.signage);
+    put(chamfer, m.signage, sign, 0, cap, faceZ, surroundWidth, band, 0.2);
+    for (const side of both)
+      for (const y of both)
+        put(
+          sphere,
+          metal,
+          a,
+          side * (surroundWidth / 2 - 0.176),
+          cap + y * (band / 2 - 0.179),
+          faceZ + 0.102,
+          0.044,
+          0.044,
+          0.03,
+        );
     for (const q of both) {
       gild(0, cap + q * (band / 2 - 0.02), faceZ + 0.12, surroundWidth, 0.036);
       box(q * (surroundWidth / 2 + 0.035), cap, faceZ - 0.3, 0.058, band + 0.13, 0.88, a, mirror);
@@ -774,23 +843,25 @@ export function buildWorld(stop: Stop, m: Palette) {
   for (const d of both) {
     const x = d * 4.93;
     disc(x, 0.44, 1.95, 0.54, 0.86, s, marble);
-    for (let j = 0; j < 19; j++)
-      put(
-        sphere,
-        m.plaster,
-        j % 2 ? 0x526620 : 0x78934e,
-        x + 0.32 * Math.cos(j),
-        0.99,
-        1.95 + 0.32 * Math.sin(j),
-        0.128,
-        0.26 + 0.25 * Math.cos(j * 2) ** 2,
-        0.084,
-        j,
-        0.2,
-        j * 0.69,
+    disc(x, 0.856, 1.95, 0.553, 0.056, a, metal);
+    disc(x, 0.893, 1.95, 0.48, 0.039, 0x3d281b, m.plaster);
+    for (let j = 0; j < 16; j++)
+      shrub(
+        x + 0.264 * Math.sin(j * 2.4),
+        1.95 + 0.264 * Math.cos(j * 2.4),
+        0.902,
+        0.33 + 0.32 * Math.sin(j * 14) ** 2,
+        j * 1.89,
       );
+    shrub(x, 1.95, 0.9, 1, 0);
   }
 
+  // Inset soffit and stepped drip edge. The shadow remains behind the open doorway.
+  for (const q of both) {
+    box(q * 3.55, 5.138, -0.697, 1.665, 0.204, 1.996, p, wood);
+    box(q * 3.55, 5.055, 0.36, 1.72, 0.038, 0.267, a, metal);
+    glow(q * 3.58, 4.977, 0.05, 1.59, 0.54);
+  }
   // Glazed corners and an illuminated ceiling recess above the threshold.
   for (const q of both) {
     for (const z of [-0.94, -2.62, -4.3, -5.98, -7.66, -9.34, -11.02]) {
@@ -852,7 +923,15 @@ export function buildWorld(stop: Stop, m: Palette) {
     }
   }
   const floorHeight =
-    style === "ribbon" ? 0.84 : style === "rotunda" ? 0.7 : style === "stage" ? 0.92 : 0.387;
+    style === "ribbon"
+      ? 0.84
+      : style === "rotunda"
+        ? 0.7
+        : style === "stage"
+          ? 0.92
+          : style === "twin"
+            ? 0.452
+            : 0.387;
   if (layout === "fan" || layout === "suite" || layout === "stage" || layout === "niche") {
     for (const q of both) {
       for (let j = 0; j < 7; j++) {
@@ -921,38 +1000,15 @@ export function buildWorld(stop: Stop, m: Palette) {
     box(side * 3.17, 0.393, -6.59, 0.022, 0.024, 11.7, 0xffffff, warm);
     // A hospitality desk and low seating visible through the doors.
     const x = side * 3.74;
+    shadow(x, -7.98, 4.05, 2.8, floorHeight + 0.023);
     box(x, 0.693, -7.98, 1.74, 0.64, 0.78, p, stucco);
     box(x, 1.03, -7.98, 1.78, 0.09, 0.81, s, marble);
     box(x, 0.437, -7.98, 1.78, 0.073, 0.8, a, metal);
   }
-  const logo = new T.Mesh(
-    new T.PlaneGeometry(),
-    new T.MeshBasicMaterial({
-      transparent: true,
-      fog: false,
-      toneMapped: false,
-      depthWrite: false,
-    }),
-  );
+  const signKit = nameplate(stop.entry, m, sign);
+  const { logo, mount: plaqueMount } = signKit;
   logo.position.set(0, cap, faceZ + 0.21);
-  logo.visible = false;
-  logo.renderOrder = 4;
-  group.add(logo);
-  const brand = logo.clone();
-  brand.position.set(0, 0, 0);
-  // A shallow suspended sign in front of the high beams keeps the
-  // original mark legible from the lower portrait camera.
-  const plaqueMount = new T.Group();
-  const plaque = new T.Mesh(
-    new T.BoxGeometry(2.1, 0.99, 0.1),
-    new T.MeshBasicMaterial({ color: sign, toneMapped: false }),
-  );
-  plaque.position.z = -0.067;
-  const inset = new T.Mesh(new T.BoxGeometry(2.1, 0.024, 0.038), warm);
-  inset.position.set(0, -0.5, -0.022);
-  plaqueMount.add(plaque, inset, brand);
-  plaqueMount.visible = false;
-  group.add(plaqueMount);
+  group.add(logo, plaqueMount);
   finish();
-  return { group, doors, logo, brand, plaqueMount, floorHeight, width: circular ? 3.76 : 5.56 };
+  return { group, doors, logo, plaqueMount, signKit, floorHeight, width: circular ? 3.76 : 5.56 };
 }

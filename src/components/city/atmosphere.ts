@@ -54,40 +54,12 @@ export function seafront(scene: T.Scene) {
       vec3 color=mix(day,dusk,night);
       color += (smoothstep(.48,.93,cloud)-.24)*mix(.082,.117,night);
       color += (hash(gl_FragCoord.xy)-.5)/255.;
-      gl_FragColor=vec4(color,1.);
+      gl_FragColor=vec4(sRGBTransferEOTF(vec4(color,1.)).rgb,1.);
+      #include <colorspace_fragment>
     }`,
   );
   sky.renderOrder = 10;
   sky.material.depthWrite = false;
-
-  const water = surface(
-    new T.PlaneGeometry(500, 380),
-    `
-    void main(){
-      vec3 d=normalize(world-cameraPosition);
-      vec2 p=world.xz;
-      float t=time*.46;
-      float q=noise(p*.19+vec2(.0,t*.21));
-      vec2 uv=p*vec2(.88,3.5)+q;
-      float wave=noise(uv+vec2(t,-t))*.53+noise(uv*2.4-vec2(.6*t,t))*.28+noise(uv*5.2+t)*.19;
-      float shallow=smoothstep(.01,.38,-d.y);
-      float caustic=smoothstep(.47,.9,q+wave*.45);
-      vec3 col=mix(vec3(.18,.46,.69),vec3(.01,.76,.78),shallow*caustic);
-      col=mix(col, mix(vec3(.022,.075,.23),vec3(.01,.46,.58),caustic*shallow),night);
-      col*=.5+wave;
-      vec3 haze=mix(vec3(.82,.92,1.),vec3(.23,.28,.62),night);
-      col=mix(col,haze, .48 * exp(-abs(d.y)*15.));
-      float glint=pow(max(0.,dot(d.xz,normalize(vec2(.6,-1.)))),20.);
-      float speck=smoothstep(.713,.866,wave+glint*.045);
-      col+=speck*(.33+glint*1.6)*vec3(.93,1.,1.);
-      float band=pow(max(0.,sin((d.x+wave*.038)*96.)),10.)*noise(uv+time*.12);
-      col+=vec3(1.,.64,.25)*band*exp(-abs(d.y)*5.)*(night*1.65+.14);
-      col+=vec3(.65,.86,1.)*pow(1.-min(1.,abs(d.x-.38+(.5-wave)*.15)),90.)*.72;
-      gl_FragColor=vec4(col,1.);
-    }`,
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(0, -0.7, -77);
 
   // Fountain mist follows an expanding ballistic plume and disperses toward the bay.
   const jet = new T.BufferGeometry();
@@ -106,11 +78,11 @@ export function seafront(scene: T.Scene) {
       void main(){
         float age=fract(position.y+time*.115);
         float y=age*(1.-age)*4.;
-        float radius=(.16+age*age*3.)*position.z;
-        vec3 p=vec3(55.+cos(position.x*6.28)*radius+1.1*y, y*(15.8+position.z*1.25)-.7,-109.+sin(position.x*6.28)*radius);
+        float radius=(.16+age*age*4.1)*position.z;
+        vec3 p=vec3(55.+cos(position.x*6.28)*radius+(.85+age*1.36)*y, y*(15.8+position.z*1.25)-.7,-109.+sin(position.x*6.28)*radius);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
         gl_PointSize=(1.45+position.x*4.2)*148./gl_Position.w;
-        fade=(1.-age*.87)*.53;
+        fade=(1.-age*.91)*.45;
       }`,
       fragmentShader: `varying float fade; void main(){
        gl_FragColor=vec4(.98,.99,1.,fade*(1.-smoothstep(.0,.5,length(gl_PointCoord-.5))));

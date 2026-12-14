@@ -22,7 +22,7 @@ import khalidBamaroufLogo from "@/assets/client-logos/khalid-bamarouf-logo-trans
 import noorBamaroufLogo from "@/assets/client-logos/noor-bamarouf-monogram.png";
 import sultanMaaroufLogo from "@/assets/city-marks/sultan-maarouf.webp";
 import bamaSmartSolutionLogo from "@/assets/city-marks/bama-smart-solution.webp";
-import mohammedBawazirTradingLogo from "@/assets/client-logos/mohammed-bawazir-trading-logo.svg";
+import mohammedBawazirTradingLogo from "@/assets/city-marks/mbt.png";
 
 type Design = {
   order: number;
@@ -261,7 +261,7 @@ const designs = {
   "mohammed-bawazir-trading": {
     order: 20,
     logo: mohammedBawazirTradingLogo,
-    crop: [0, 20, 64, 24],
+    crop: [0, 0, 550, 202],
     style: "exchange",
     layout: "stack",
     panel: "light",

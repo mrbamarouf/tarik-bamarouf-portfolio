@@ -14,7 +14,14 @@ const layouts = {
   niche: [0.24, -0.04, 0.83, 0.6],
   stack: [0.64, -0.08, 0.82, 0.38],
 } as const;
-export function exhibition(entry: Entry, host: T.Group, m: Palette) {
+export function exhibition(
+  entry: Entry,
+  host: T.Group,
+  m: Palette,
+  limit: number,
+  anisotropy: number,
+  refresh: () => void,
+) {
   const screens = imagesOf(entry.study),
     n = screens.length;
   const loader = new T.TextureLoader();
@@ -27,6 +34,12 @@ export function exhibition(entry: Entry, host: T.Group, m: Palette) {
       plane,
       new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false }),
     );
+    face.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        "diffuseColor *= texture2D(map,vMapUv,-.36);",
+      );
+    };
     const rail = new T.Mesh(slab, m.metal.clone());
     rail.material.color.setHex(entry.accent);
     const bevel = new T.Mesh(slab, m.warm);
@@ -40,23 +53,28 @@ export function exhibition(entry: Entry, host: T.Group, m: Palette) {
     group.visible = false;
     host.add(group);
     const md = getProjectImageMetadata(src);
-    const set = md?.srcSet?.split(", ").map((v) => v.split(" ")[0]);
-    const optimized = set?.[1] ?? set?.[0] ?? src;
+    const variants = md?.srcSet?.split(", ").map((v) => {
+      const [path, size] = v.split(" ");
+      return { path, width: parseInt(size, 10) };
+    });
     let disposed = false,
-      ratio = 0;
-    function request(path: string) {
+      ratio = 0,
+      wanted = 0,
+      generation = 0;
+    function request(path: string, budget: number) {
+      const token = ++generation;
       loader.load(
         path,
         (tex) => {
-          if (disposed) {
+          if (disposed || token !== generation) {
             tex.dispose();
             return;
           }
           tex.colorSpace = T.SRGBColorSpace;
-          tex.anisotropy = 4;
+          tex.anisotropy = anisotropy;
           const { width, height } = tex.image;
           ratio = width / height;
-          const factor = 2048 / Math.max(width, height);
+          const factor = budget / Math.max(width, height);
           if (factor < 1) {
             const small = document.createElement("canvas");
             small.width = Math.round(width * factor);
@@ -69,19 +87,28 @@ export function exhibition(entry: Entry, host: T.Group, m: Palette) {
               tex.needsUpdate = true;
             }
           }
+          face.material.map?.dispose();
           face.material.map = tex;
+          refresh();
           face.material.needsUpdate = true;
         },
         undefined,
         () => {
-          if (path !== src) request(src);
+          if (!disposed && token === generation && path !== src) request(src, budget);
         },
       );
     }
-    request(optimized);
+
     return {
       group,
-      layout(w: number, h: number) {
+      layout(w: number, h: number, pixels: number) {
+        // Download a small adjacent view. Upgrade only when it becomes the focus.
+        const budget = pixels <= 960 ? 960 : pixels <= 1600 ? 1600 : limit;
+        if (budget > wanted) {
+          wanted = budget;
+          const choice = variants?.find((v) => v.width >= Math.min(pixels, limit));
+          request(choice?.path ?? src, budget);
+        }
         group.visible = !!ratio;
         if (!ratio) return;
         const height = Math.min(h, w / ratio),
@@ -127,7 +154,15 @@ export function exhibition(entry: Entry, host: T.Group, m: Palette) {
   let current = -1;
   const [offset, yaw, span, tilt] = layouts[entry.layout];
   return {
-    update(index: number, aspect: number, fov: number, dt: number, reduced: boolean) {
+    update(
+      index: number,
+      aspect: number,
+      fov: number,
+      dt: number,
+      reduced: boolean,
+      pixels: number,
+      cssHeight: number,
+    ) {
       const age = current < 0 || reduced ? 1 : 1 - Math.exp(-13 * dt);
       const order = [index];
       if (n > 1) order.push((index + 1) % n);
@@ -149,8 +184,11 @@ export function exhibition(entry: Entry, host: T.Group, m: Palette) {
           (["fold", "court", "cliff", "prism", "library", "exchange"].includes(entry.style)
             ? 0.827
             : 0.866)
-        : Math.min(8.16, width * 0.718) * span;
-      const h = portrait ? 4.36 : Math.min(4.12, (width / aspect) * 0.538);
+        : Math.min(8.45, width * 0.79) * span;
+      const short = !portrait && cssHeight < 510;
+      const h = portrait
+        ? Math.min(4.36, (width / aspect) * 0.34)
+        : Math.min(4.12, (width / aspect) * (short ? 0.414 : 0.493));
       for (const [k, i] of order.entries()) {
         const frame = panels.get(i)!,
           side = k === 1 ? 1 : k === 2 ? -1 : 0;
@@ -158,18 +196,26 @@ export function exhibition(entry: Entry, host: T.Group, m: Palette) {
           aspect < 1.36 ? 0 : (sideDisplay ? offset : offset * 0.52) * Math.min(1, width / 12);
         const xx = k ? (w / 2 + 1.32) * side + x : x;
         const yy =
-          3.19 + (entry.layout === "stack" ? side * 0.65 : entry.layout === "float" ? 0.33 : 0);
+          (portrait ? 2.69 : short ? 2.91 : 2.92) + (entry.layout === "stack" ? side * 0.65 : 0);
         const show =
           !k ||
           (!portrait &&
             tilt > 0 &&
-            Math.abs(xx) + 1.04 < Math.min(5.43, width * 0.492) &&
+            Math.abs(xx) + 1.04 < Math.min(entry.style === "twin" ? 4.48 : 5.43, width * 0.492) &&
             sideDisplay);
         const obj = frame.group;
         const f = obj.visible && show ? age : 1;
         obj.position.lerp(new T.Vector3(xx, yy, k ? base - 0.26 : base), f);
-        obj.rotation.y = T.MathUtils.lerp(obj.rotation.y, k ? -side * tilt : portrait ? 0 : yaw, f);
-        frame.layout(k ? 2.04 : w, k ? 3.27 : h);
+        obj.rotation.y = T.MathUtils.lerp(
+          obj.rotation.y,
+          k ? -side * tilt : portrait ? 0 : yaw * 0.17,
+          f,
+        );
+        frame.layout(
+          k ? 2.04 : w,
+          k ? 3.27 : h,
+          k ? 720 : Math.ceil(((pixels * w) / width) * 1.25),
+        );
         if (!show) obj.visible = false;
       }
       return panels.get(index)?.group.visible;

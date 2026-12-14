@@ -35,7 +35,7 @@ export function Viewer({
     const maxY = Math.max(0, (scale * img.offsetHeight - box.clientHeight) / 2);
     return { scale, x: Math.max(-maxX, Math.min(x, maxX)), y: Math.max(-maxY, Math.min(y, maxY)) };
   }
-  function zoom(by: number, anchor?: Point) {
+  function zoom(by: number, anchor?: Point, shift?: Point) {
     set((v) => {
       const scale = Math.max(1, Math.min(8, v.scale * by));
       const rect = frame.current?.getBoundingClientRect();
@@ -43,8 +43,8 @@ export function Viewer({
       const y = anchor && rect ? anchor.y - rect.top - rect.height / 2 : 0;
       return limit({
         scale,
-        x: x + ((v.x - x) * scale) / v.scale,
-        y: y + ((v.y - y) * scale) / v.scale,
+        x: x + (shift?.x ?? 0) + ((v.x - x) * scale) / v.scale,
+        y: y + (shift?.y ?? 0) + ((v.y - y) * scale) / v.scale,
       });
     });
   }
@@ -77,10 +77,17 @@ export function Viewer({
     all.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (all.size === 2) {
       const pair = [...all.values()];
-      zoom(distance(pair) / Math.max(distance(before), 1), {
-        x: (pair[0].x + pair[1].x) / 2,
-        y: (pair[0].y + pair[1].y) / 2,
-      });
+      zoom(
+        distance(pair) / Math.max(distance(before), 1),
+        {
+          x: (before[0].x + before[1].x) / 2,
+          y: (before[0].y + before[1].y) / 2,
+        },
+        {
+          x: (e.clientX - old.x) / 2,
+          y: (e.clientY - old.y) / 2,
+        },
+      );
     } else if (all.size === 1 && view.scale > 1) {
       set((v) => limit({ ...v, x: v.x + e.clientX - old.x, y: v.y + e.clientY - old.y }));
     }

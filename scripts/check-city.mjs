@@ -105,3 +105,39 @@ test("each device path reaches the correct side of each door, crosses and return
     }
   }
 });
+
+test("the gallery mark fits its backing without distorting the source or sharing a second texture", async () => {
+  const { nameplate } = await server.ssrLoadModule("/src/components/city/signage.ts");
+  const { MeshStandardMaterial, Texture } = await import("three");
+  const palette = { signage: new MeshStandardMaterial(), metal: new MeshStandardMaterial() };
+  for (const entry of entrances) {
+    const kit = nameplate(entry, palette, 0x111921);
+    const [, , w, h] = entry.crop;
+    const ratio = (w / h) * (w <= 1 ? 1.96 : 1);
+    kit.fit(ratio, 5.56);
+    const map = new Texture();
+    kit.apply(map);
+    for (const mark of [kit.logo, kit.brand]) {
+      assert(Math.abs(mark.scale.x / mark.scale.y - ratio) < 0.00001, entry.slug);
+      assert.equal(mark.material.map, map);
+      assert.equal(mark.children[0].material.map, map);
+      assert(mark.children[0].position.z < 0);
+    }
+    assert(kit.brand.scale.x <= 3.88 && kit.brand.scale.y <= 1);
+    kit.apply(null);
+    assert.equal(kit.brand.visible, false);
+    assert.equal(kit.logo.material.map, null);
+    assert.equal(kit.brand.children[0].material.map, null);
+    map.dispose();
+  }
+  palette.signage.dispose();
+  palette.metal.dispose();
+});
+
+test("the MBT sign retains the original embedded image at native resolution", () => {
+  const svg = readFileSync("src/assets/client-logos/mohammed-bawazir-trading-logo.svg", "utf8");
+  const png = readFileSync("src/assets/city-marks/mbt.png");
+  assert(png.equals(Buffer.from(svg.match(/base64,([^"]+)/)[1], "base64")));
+  const mbt = entrances.find((e) => e.slug === "mohammed-bawazir-trading");
+  assert.deepEqual(mbt.crop, [0, 0, png.readUInt32BE(16), png.readUInt32BE(20)]);
+});

@@ -2,7 +2,9 @@ import * as T from "three";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { cityModel, palette } from "./architecture";
+import { bay } from "./waterfront";
 import { seafront } from "./atmosphere";
+import { prepareMark } from "./signage";
 import { buildWorld } from "./worlds";
 import { exhibition } from "./exhibition";
 import { stops, itinerary, look, through, type Pose } from "./route";
@@ -65,42 +67,34 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
   const colors = [0xffe7c6, 0x789bea, 0xe4f1ff, 0x758ccd, 0xdceafb, 0x1f3262].map(
     (v) => new T.Color(v),
   );
-  const water = new Reflector(new T.PlaneGeometry(180, 180), {
-    textureWidth: 512,
-    textureHeight: 256,
-    clipBias: 0.003,
-    multisample: 0,
-  });
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(51, -0.678, -61);
-  const foil = water.material as T.ShaderMaterial;
-  foil.transparent = true;
-  foil.depthWrite = false;
-  foil.uniforms.clock = env.time;
-  foil.fragmentShader =
-    "uniform float clock;\n" +
-    foil.fragmentShader
-      .replace(
-        "texture2DProj( tDiffuse, vUv )",
-        "texture2D(tDiffuse,vUv.xy/vUv.w + vec2(.002,.006)*sin(vec2(55.,130.)*vUv.y + clock*1.91 + 6.*sin(vUv.x*25.)))",
-      )
-      .replace("blendOverlay( base.rgb, color ), 1.0", "base.rgb, .28");
+  const compact = matchMedia("(pointer: coarse)").matches || innerWidth < 750;
+  const constrained =
+    renderer.capabilities.maxTextureSize <= 4096 || navigator.hardwareConcurrency <= 4;
+  const { water, field } = bay(compact || constrained, env);
   scene.add(water);
   // Reuse one planar capture for the polished floors. Only one reflector
   // can be visible at a time, and a stationary view reuses the last capture.
   const floor = new Reflector(new T.PlaneGeometry(11.4, 10), {
-    textureWidth: 512,
-    textureHeight: 320,
+    textureWidth: compact ? 384 : 640,
+    textureHeight: compact ? 448 : 384,
     multisample: 0,
     clipBias: 0.001,
   });
   const polish = floor.material as T.ShaderMaterial;
   polish.transparent = true;
   polish.depthWrite = false;
-  polish.fragmentShader = polish.fragmentShader.replace(
-    "blendOverlay( base.rgb, color ), 1.0",
-    "base.rgb, .36",
-  );
+  polish.fragmentShader = polish.fragmentShader
+    .replace(
+      "texture2DProj( tDiffuse, vUv )",
+      `
+    (texture2DProj(tDiffuse,vUv)*.32+
+    texture2D(tDiffuse,vUv.xy/vUv.w+vec2(.0017,.003))*.17+
+    texture2D(tDiffuse,vUv.xy/vUv.w+vec2(-.0017,.003))*.17+
+    texture2D(tDiffuse,vUv.xy/vUv.w+vec2(.0017,-.003))*.17+
+    texture2D(tDiffuse,vUv.xy/vUv.w-vec2(.0017,.003))*.17)
+  `,
+    )
+    .replace("blendOverlay( base.rgb, color ), 1.0", "base.rgb, .25");
   const capture = floor.onBeforeRender.bind(floor);
   let nextCapture = 0;
   floor.onBeforeRender = (...args) => {
@@ -122,46 +116,21 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
     scene.add(model.group);
     return { ...model, stop, pending: false };
   });
+  const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   function mark(block: (typeof blocks)[number]) {
-    if (block.pending) return;
+    if (block.pending || block.logo.visible) return;
     block.pending = true;
-    const { stop, logo, brand, width } = block;
+    const { stop, signKit, width } = block;
     loader.load(stop.entry.logo, (t) => {
-      if (dead) {
+      block.pending = false;
+      if (dead || !block.group.visible) {
         t.dispose();
         return;
       }
-      const { width: w, height: h } = t.image;
-      if (w > 2048 || h > 2048) {
-        const down = document.createElement("canvas");
-        const scale = 2048 / Math.max(w, h);
-        down.width = Math.round(w * scale);
-        down.height = Math.round(h * scale);
-        down.getContext("2d")?.drawImage(t.image, 0, 0, down.width, down.height);
-        (t as T.Texture).image = down;
-        t.needsUpdate = true;
-      }
-      if (stop.entry.logo.includes(".svg") || stop.entry.logo.startsWith("data:image/svg")) {
-        const enlarged = document.createElement("canvas");
-        enlarged.width = w * 10;
-        enlarged.height = h * 10;
-        enlarged.getContext("2d")?.drawImage(t.image, 0, 0, w * 10, h * 10);
-        (t as T.Texture).image = enlarged;
-        t.needsUpdate = true;
-      }
-      const [x, y, u, v] = stop.entry.crop;
-      const relative = u <= 1;
-      t.offset.set(relative ? x : x / w, 1 - (relative ? y + v : (y + v) / h));
-      t.repeat.set(relative ? u : u / w, relative ? v : v / h);
-      t.colorSpace = T.SRGBColorSpace;
-      const r = relative ? (u * w) / (v * h) : u / v;
-      const size = Math.min(width, r * 3.11);
-      logo.scale.set(size, size / r, 1);
-      brand.scale.copy(logo.scale).multiplyScalar(Math.min(1.84 / size, (0.87 * r) / size));
-      logo.material.map = t;
-      logo.material.needsUpdate = true;
-      logo.visible = true;
-      brand.visible = true;
+      const r = prepareMark(stop.entry, t, compact ? 1280 : 1792, anisotropy);
+      signKit.fit(r, width);
+      signKit.apply(t);
+      nextCapture = 2;
     });
   }
   let width = 0,
@@ -179,7 +148,13 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
     height = Math.max(canvas.clientHeight, 1);
     aspect = width / height;
     route = itinerary(aspect);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.85, Math.sqrt(2300000 / (width * height))));
+    renderer.setPixelRatio(
+      Math.min(
+        devicePixelRatio,
+        constrained ? 1.75 : compact ? 2.5 : 2,
+        Math.sqrt((constrained ? 1500000 : compact ? 2050000 : 3250000) / (width * height)),
+      ),
+    );
     renderer.setSize(width, height, false);
     camera.aspect = aspect;
     nextCapture = 2;
@@ -295,7 +270,16 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
         }
         b.group.add(floor);
         floor.position.set(0, b.floorHeight + 0.012, -8.07);
-        show = exhibition(b.stop.entry, b.group, m);
+        show = exhibition(
+          b.stop.entry,
+          b.group,
+          m,
+          compact || constrained ? 2048 : 3072,
+          anisotropy,
+          () => {
+            nextCapture = 2;
+          },
+        );
       }
     }
     if (active >= 0 && active === target) travel = reduced ? 1 : Math.min(1, travel + dt / 2.24);
@@ -320,19 +304,28 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
       const block = blocks[active];
       const { plaqueMount } = block;
       const portrait = aspect < 0.9;
-      plaqueMount.visible = portrait || (aspect >= 1.36 && block.stop.entry.layout === "suite");
-      if (portrait) {
-        plaqueMount.scale.setScalar(0.63);
-        plaqueMount.position.set(0, 4.94, -7.57);
-      } else {
-        plaqueMount.scale.setScalar(1);
-        plaqueMount.position.set(3.57, 4.94, -10.43);
-      }
+      // Size the suspended plate at the settled camera distance. It remains
+      // fixed in the room throughout the approach, doorway and reverse trip.
+      const slope = portrait
+        ? 1.24 / aspect
+        : 2 * Math.tan(T.MathUtils.degToRad(aspect < 1.35 ? 30 : 25));
+      const offset = portrait ? 0.235 : height < 510 ? 0.268 : 0.316;
+      const depth = Math.min(4.05, 2.12 / (offset * slope));
+      const span = depth * slope;
+      const brand = block.signKit.brand;
+      plaqueMount.visible = block.logo.visible;
+      plaqueMount.position.set(0, 3 + offset * span, -3.2 - depth);
+      plaqueMount.scale.setScalar(
+        Math.min(
+          ((portrait ? 0.72 : 0.36) * span * aspect) / (brand.scale.x + 0.42),
+          ((portrait ? 0.123 : height < 510 ? 0.094 : 0.118) * span) / (brand.scale.y + 0.24),
+        ),
+      );
     }
     floor.visible = travel > 0.52;
     if (floor.visible && (travel !== 1 || Math.abs(night - Number(state.night)) > 0.002))
       nextCapture = 2;
-    if (show && show.update(state.slide, aspect, pose.fov, dt, reduced)) {
+    if (show && show.update(state.slide, aspect, pose.fov, dt, reduced, canvas.width, height)) {
       if (root.dataset.frame !== String(state.slide)) nextCapture = 6;
       root.dataset.frame = String(state.slide);
     }
@@ -361,6 +354,10 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
             (progress > 4 && progress < 7 && i < 11);
       b.group.visible = inRange;
       if (inRange) mark(b);
+      else if (!travel && b.logo.visible && Math.abs(i - nearest) > neighborRadius + 2) {
+        b.logo.material.map?.dispose();
+        b.signKit.apply(null);
+      }
       b.doors.forEach((leaf, j) => {
         leaf.position.x =
           (j ? 1 : -1) * (1.33 + (active === i ? 2.58 * smoothstep(travel, 0.18, 0.54) : 0));
@@ -372,8 +369,9 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
     env.night.value = night;
     water.visible = progress < 6 && travel < 0.48;
     refresh =
-      now - refreshed > 165 ||
-      Math.abs(previousProgress - progress) > 0.015 ||
+      now - refreshed > (compact ? 230 : 150) ||
+      (travel > 0 && now - refreshed > (compact ? 44 : 22)) ||
+      (Math.abs(previousProgress - progress) > 0.006 && now - refreshed > (compact ? 42 : 21)) ||
       (lastNight !== night && Math.abs(lastNight - night) > 0.02);
     if (refresh) {
       refreshed = now;
@@ -384,26 +382,29 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
     if (shadowPos.distanceToSquared(pose.eye) > 7) {
       shadowPos.copy(pose.eye);
       sun.target.position.copy(look(pose));
-      sun.position.copy(sun.target.position).add(new T.Vector3(35, 24, 33));
+      sun.position.copy(sun.target.position).add(new T.Vector3(36, 32, 19));
       renderer.shadowMap.needsUpdate = true;
     }
-    sun.intensity = lerp(2.56, 0.34, night);
+    sun.intensity = lerp(2.78, 0.49, night);
     sun.color.copy(colors[0]).lerp(colors[1], night);
     ambient.color.copy(colors[2]).lerp(colors[3], night);
-    ambient.intensity = lerp(1.36, 0.46, night);
-    scene.environmentIntensity = lerp(0.78, 0.205, night);
+    ambient.intensity = lerp(1.16, 0.64, night);
+    scene.environmentIntensity = lerp(0.82, 0.26, night);
     fog.color.copy(colors[4]).lerp(colors[5], night);
     fog.density = 0.0073 * (1 - travel);
     m.lamp.color.setRGB(1, 0.7, 0.32).multiplyScalar(0.64 + night * 0.72);
     m.warm.color.setRGB(1, 0.73, 0.33).multiplyScalar(1 + night * 0.44);
-    m.glass.opacity = 0.15 + night * 0.046;
+    m.panes.color.setRGB(0.22 + 0.95 * night, 0.249 + 0.49 * night, 0.28 + 0.14 * night);
+    m.splash.opacity = 0.055 + night * 0.82;
+    m.aura.opacity = 0.52 + 0.35 * night;
+    m.glass.opacity = 0.215 + night * 0.051;
     hall.position.copy(b.local(-2, 5.21, -7.34));
     hall.color.setHex(b.entry.accent).lerp(colors[0], 0.54);
-    hall.intensity = 76 + night * 29;
+    hall.intensity = 65 + night * 22;
     rim.position.copy(b.local(3.95, 1.67, -9.52));
     rim.intensity = 6 + night * 3;
     sill.position.copy(b.local(1.6, 3.3, -0.91));
-    sill.intensity = 37 + night * 21;
+    sill.intensity = 24 + night * 18;
     buttons();
     renderer.render(scene, camera);
     if (!ready) {
@@ -417,6 +418,7 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
     cancelAnimationFrame(next);
     observer.disconnect();
     show?.dispose();
+    field.dispose();
     water.dispose();
     floor.dispose();
     sun.shadow.dispose();
