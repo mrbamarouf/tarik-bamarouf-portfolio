@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import aboutImg from "@/assets/about.webp";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -20,7 +19,7 @@ export const Route = createFileRoute("/about")({
       { property: "og:url", content: "https://tarikbamarouf.com/about" },
       {
         property: "og:image",
-        content: new URL(aboutImg, "https://tarikbamarouf.com").href,
+        content: "https://tarik-bamarouf-portfolio-2027.vercel.app/district/p1.webp",
       },
       { name: "twitter:card", content: "summary_large_image" },
     ],

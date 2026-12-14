@@ -1,3 +1,4 @@
+import { Identity } from "@/components/city/Identity";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -11,8 +12,6 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import introVideo from "../assets/intro/final-intro.mp4";
-import mobileIntroVideo from "../assets/intro/mobile-intro-9x16.mp4";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { City } from "@/components/city/City";
 import { entrances } from "@/components/city/collection";
@@ -20,12 +19,6 @@ import { BidiText, LanguageProvider, siteCopy, useLanguage } from "@/lib/languag
 
 declare const __APP_BUILD_VERSION__: string;
 
-const MOBILE_INTRO_MEDIA_QUERY = "(max-width: 767px)";
-const DESKTOP_INTRO_MEDIA_QUERY = "(min-width: 768px)";
-const MOBILE_INTRO_CACHE_VERSION = "intro-mobile-v4";
-const DESKTOP_INTRO_CACHE_VERSION = "intro-desktop-v3";
-const mobileIntroVideoSrc = `${mobileIntroVideo}?v=${MOBILE_INTRO_CACHE_VERSION}`;
-const desktopIntroVideoSrc = `${introVideo}?v=${DESKTOP_INTRO_CACHE_VERSION}`;
 const GOOGLE_ANALYTICS_MEASUREMENT_ID = "G-Q94YGB4E3G";
 const GOOGLE_ANALYTICS_SCRIPT_SRC = `https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ANALYTICS_MEASUREMENT_ID}`;
 const googleAnalyticsInitScript = `window.dataLayer = window.dataLayer || [];
@@ -47,10 +40,6 @@ const structuredData = JSON.stringify({
   },
   areaServed: "Worldwide",
 });
-const INTRO_FALLBACK_MS = 12_500;
-const INTRO_STALL_FALLBACK_MS = 2_800;
-const INTRO_INTERNAL_NAVIGATION_KEY = "tarik-bamarouf-intro-internal-navigation";
-const INTRO_INTERNAL_NAVIGATION_SKIP_TTL_MS = 10_000;
 const APP_BUILD_VERSION =
   typeof __APP_BUILD_VERSION__ === "string" && __APP_BUILD_VERSION__
     ? __APP_BUILD_VERSION__
@@ -58,120 +47,11 @@ const APP_BUILD_VERSION =
 const APP_BUILD_VERSION_ENDPOINT = "/build-version.json";
 const APP_SHELL_REFRESH_KEY = "tarik-bamarouf-shell-refresh-version";
 const SITE_OWNED_CACHE_PATTERNS = [/tarik/i, /bamarouf/i, /portfolio/i, /tanstack-start/i];
-let introHasPlayedThisPageLoad = false;
-let pendingInternalIntroSkipHref: string | null = null;
-
 declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
   }
-}
-
-const MOBILE_SCROLL_LOCK_INLINE_STYLES = [
-  "overflow",
-  "overflow-x",
-  "overflow-y",
-  "position",
-  "top",
-  "right",
-  "bottom",
-  "left",
-  "height",
-  "width",
-  "touch-action",
-  "overscroll-behavior",
-] as const;
-
-function isMobileIntroViewport() {
-  return window.matchMedia(MOBILE_INTRO_MEDIA_QUERY).matches;
-}
-
-function clearMobileIntroScrollStyles() {
-  MOBILE_SCROLL_LOCK_INLINE_STYLES.forEach((property) => {
-    document.documentElement.style.removeProperty(property);
-    document.body.style.removeProperty(property);
-  });
-}
-
-function unlockIntroScroll() {
-  document.documentElement.classList.remove("intro-scroll-lock");
-  document.body.classList.remove("intro-scroll-lock");
-
-  if (typeof window === "undefined" || !isMobileIntroViewport()) return;
-
-  clearMobileIntroScrollStyles();
-  window.requestAnimationFrame(clearMobileIntroScrollStyles);
-  window.setTimeout(clearMobileIntroScrollStyles, 80);
-}
-
-function logMobileIntroTopElements() {
-  if (typeof window === "undefined" || !import.meta.env.DEV || !isMobileIntroViewport()) return;
-
-  window.setTimeout(() => {
-    window.requestAnimationFrame(() => {
-      const elements = document
-        .elementsFromPoint(window.innerWidth / 2, window.innerHeight / 2)
-        .slice(0, 8)
-        .map((element) => ({
-          tag: element.tagName.toLowerCase(),
-          id: element.id,
-          className: element.getAttribute("class") ?? "",
-        }));
-
-      console.debug("[intro-cleanup] elementsFromPoint(center)", elements);
-    });
-  }, 0);
-}
-
-function consumeInternalNavigationIntroSkip() {
-  if (typeof window === "undefined") return false;
-
-  try {
-    const storedSkip = window.sessionStorage.getItem(INTRO_INTERNAL_NAVIGATION_KEY);
-    window.sessionStorage.removeItem(INTRO_INTERNAL_NAVIGATION_KEY);
-
-    if (!storedSkip) return false;
-
-    const skip = JSON.parse(storedSkip) as { href?: string; storedAt?: number };
-    if (skip.href !== window.location.href || typeof skip.storedAt !== "number") {
-      return false;
-    }
-
-    return Date.now() - skip.storedAt < INTRO_INTERNAL_NAVIGATION_SKIP_TTL_MS;
-  } catch {
-    return false;
-  }
-}
-
-function storeInternalNavigationIntroSkip(href: string) {
-  try {
-    window.sessionStorage.setItem(
-      INTRO_INTERNAL_NAVIGATION_KEY,
-      JSON.stringify({ href, storedAt: Date.now() }),
-    );
-  } catch {
-    // If storage is unavailable, the intro still falls back to normal page-load behavior.
-  }
-}
-
-function isReloadNavigation() {
-  const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
-  return navigation?.type === "reload";
-}
-
-function getInitialIntroState(): "visible" | "fading" | "hidden" {
-  if (typeof window === "undefined") return "visible";
-
-  if (isReloadNavigation()) {
-    consumeInternalNavigationIntroSkip();
-  } else if (introHasPlayedThisPageLoad || consumeInternalNavigationIntroSkip()) {
-    introHasPlayedThisPageLoad = true;
-    return "hidden";
-  }
-
-  introHasPlayedThisPageLoad = true;
-  return "visible";
 }
 
 function NotFoundComponent() {
@@ -287,10 +167,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
-  const internalNavigationIntroCleanup = `try{var n=performance.getEntriesByType("navigation")[0];var r=n&&n.type==="reload";var k=${JSON.stringify(
-    INTRO_INTERNAL_NAVIGATION_KEY,
-  )};var ttl=${INTRO_INTERNAL_NAVIGATION_SKIP_TTL_MS};var c=function(){var p=["overflow","overflow-x","overflow-y","position","top","right","bottom","left","height","width","touch-action","overscroll-behavior"];document.documentElement.classList.remove("intro-scroll-lock");document.body.classList.remove("intro-scroll-lock");p.forEach(function(s){document.documentElement.style.removeProperty(s);document.body.style.removeProperty(s);});};if(r){window.sessionStorage.removeItem(k)}else{var raw=window.sessionStorage.getItem(k);if(raw){var skip=JSON.parse(raw);var ok=skip&&skip.href===window.location.href&&typeof skip.storedAt==="number"&&Date.now()-skip.storedAt<ttl;window.sessionStorage.removeItem(k);if(ok){document.querySelector(".intro-overlay")?.remove();c();}}}}catch{}`;
-
   return (
     <html lang="en" dir="ltr" suppressHydrationWarning>
       <head>
@@ -308,7 +184,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         <LanguageProvider>{children}</LanguageProvider>
-        <script dangerouslySetInnerHTML={{ __html: internalNavigationIntroCleanup }} />
+
         <Scripts />
       </body>
     </html>
@@ -317,26 +193,50 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const [opening, setOpening] = useState(true);
+  const { isArabic } = useLanguage();
+  useEffect(() => {
+    if (!opening) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setOpening(false);
+      return;
+    }
+    const id = window.setTimeout(() => setOpening(false), 4650);
+    return () => clearTimeout(id);
+  }, [opening]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <ProductionReliabilityGuards />
       <GoogleAnalyticsPageViews />
-      <IntroOverlay />
-      <PortfolioExperience />
+      {opening && (
+        <div
+          className="overture"
+          onAnimationEnd={(e) => {
+            if (e.target === e.currentTarget) setOpening(false);
+          }}
+        >
+          <div className="foyer" />
+          <div className="inscription">
+            <Identity />
+          </div>
+          <button onClick={() => setOpening(false)}>{isArabic ? "تخطي" : "Skip"}</button>
+        </div>
+      )}
+      <PortfolioExperience opening={opening} />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
     </QueryClientProvider>
   );
 }
 
-function PortfolioExperience() {
+function PortfolioExperience({ opening }: { opening: boolean }) {
   const path = useLocation({ select: (location) => location.pathname });
   const current = path.replace(/\/$/, "");
   return ["", "/about", "/contact", "/work"].includes(current) ||
     entrances.some((e) => current === "/work/" + e.slug) ? (
-    <main className="site-main">
-      <City />
+    <main className="site-main" inert={opening}>
+      <City revealed={!opening} />
     </main>
   ) : null;
 }
@@ -373,7 +273,7 @@ function ProductionReliabilityGuards() {
   }, []);
 
   useEffect(() => {
-    if (!APP_BUILD_VERSION || APP_BUILD_VERSION === "dev") return undefined;
+    if (import.meta.env.DEV || !APP_BUILD_VERSION || APP_BUILD_VERSION === "dev") return undefined;
 
     const controller = new AbortController();
     let cancelled = false;
@@ -441,219 +341,4 @@ function GoogleAnalyticsPageViews() {
   }, [location.href, location.pathname, location.searchStr]);
 
   return null;
-}
-
-function IntroOverlay() {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const removeTimerRef = useRef<number | null>(null);
-  const fallbackTimerRef = useRef<number | null>(null);
-  const stallTimerRef = useRef<number | null>(null);
-  const dismissedRef = useRef(false);
-  const { language } = useLanguage();
-  const [state, setState] = useState<"visible" | "fading" | "hidden">(getInitialIntroState);
-
-  useEffect(() => {
-    const markInternalNavigation = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return;
-      }
-
-      const target = event.target instanceof Element ? event.target : null;
-      const link = target?.closest<HTMLAnchorElement>("a[href]");
-
-      if (!link || link.target || link.hasAttribute("download")) return;
-
-      const url = new URL(link.href, window.location.href);
-      if (url.origin !== window.location.origin) return;
-
-      pendingInternalIntroSkipHref = url.href;
-      window.setTimeout(() => {
-        if (pendingInternalIntroSkipHref === url.href) {
-          pendingInternalIntroSkipHref = null;
-        }
-      }, 1500);
-    };
-
-    const persistInternalNavigation = () => {
-      if (pendingInternalIntroSkipHref && window.location.href !== pendingInternalIntroSkipHref) {
-        storeInternalNavigationIntroSkip(pendingInternalIntroSkipHref);
-      }
-    };
-
-    document.addEventListener("click", markInternalNavigation, { capture: true });
-    window.addEventListener("pagehide", persistInternalNavigation);
-
-    return () => {
-      document.removeEventListener("click", markInternalNavigation, { capture: true });
-      window.removeEventListener("pagehide", persistInternalNavigation);
-    };
-  }, []);
-
-  const clearIntroTimers = () => {
-    if (fallbackTimerRef.current !== null) {
-      window.clearTimeout(fallbackTimerRef.current);
-      fallbackTimerRef.current = null;
-    }
-
-    if (stallTimerRef.current !== null) {
-      window.clearTimeout(stallTimerRef.current);
-      stallTimerRef.current = null;
-    }
-
-    if (removeTimerRef.current !== null) {
-      window.clearTimeout(removeTimerRef.current);
-      removeTimerRef.current = null;
-    }
-  };
-
-  const dismiss = () => {
-    if (dismissedRef.current) return;
-
-    dismissedRef.current = true;
-    clearIntroTimers();
-    unlockIntroScroll();
-
-    if (isMobileIntroViewport()) {
-      setState("hidden");
-      logMobileIntroTopElements();
-      return;
-    }
-
-    setState((current) => {
-      if (current !== "visible") return current;
-
-      removeTimerRef.current = window.setTimeout(() => {
-        setState("hidden");
-        logMobileIntroTopElements();
-      }, 760);
-
-      return "fading";
-    });
-  };
-
-  useEffect(() => {
-    if (state !== "visible") {
-      unlockIntroScroll();
-      return undefined;
-    }
-
-    window.scrollTo(0, 0);
-    document.documentElement.classList.add("intro-scroll-lock");
-    document.body.classList.add("intro-scroll-lock");
-
-    return () => {
-      unlockIntroScroll();
-    };
-  }, [state]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return undefined;
-
-    const isMobileIntro = isMobileIntroViewport();
-    const introSrc = isMobileIntro ? mobileIntroVideoSrc : desktopIntroVideoSrc;
-
-    if (isMobileIntro) {
-      video.muted = true;
-      video.defaultMuted = true;
-      video.playsInline = true;
-      video.setAttribute("muted", "");
-      video.setAttribute("playsinline", "");
-      video.setAttribute("webkit-playsinline", "");
-    }
-
-    const setIntroStartTime = () => {
-      try {
-        video.currentTime = 1;
-      } catch {
-        // Some mobile browsers allow seeking only after metadata is ready.
-      }
-    };
-
-    const failIntro = () => {
-      dismiss();
-    };
-
-    const clearStallFallback = () => {
-      if (stallTimerRef.current === null) return;
-      window.clearTimeout(stallTimerRef.current);
-      stallTimerRef.current = null;
-    };
-
-    const scheduleStallFallback = () => {
-      if (dismissedRef.current || stallTimerRef.current !== null) return;
-
-      stallTimerRef.current = window.setTimeout(() => {
-        dismiss();
-      }, INTRO_STALL_FALLBACK_MS);
-    };
-
-    const failureEvents = ["abort", "error"] as const;
-    const stallEvents = ["stalled", "waiting"] as const;
-    const recoveryEvents = [
-      "canplay",
-      "canplaythrough",
-      "loadeddata",
-      "playing",
-      "timeupdate",
-    ] as const;
-
-    failureEvents.forEach((eventName) => video.addEventListener(eventName, failIntro));
-    stallEvents.forEach((eventName) => video.addEventListener(eventName, scheduleStallFallback));
-    recoveryEvents.forEach((eventName) => video.addEventListener(eventName, clearStallFallback));
-
-    video.src = introSrc;
-    video.dataset.introMode = isMobileIntro ? "mobile" : "desktop";
-
-    video.load();
-    setIntroStartTime();
-    video.addEventListener("loadedmetadata", setIntroStartTime, { once: true });
-
-    fallbackTimerRef.current = window.setTimeout(dismiss, INTRO_FALLBACK_MS);
-
-    const playPromise = video.play();
-    playPromise?.catch(() => {
-      dismiss();
-    });
-
-    return () => {
-      clearIntroTimers();
-      video.removeEventListener("loadedmetadata", setIntroStartTime);
-      failureEvents.forEach((eventName) => video.removeEventListener(eventName, failIntro));
-      stallEvents.forEach((eventName) =>
-        video.removeEventListener(eventName, scheduleStallFallback),
-      );
-      recoveryEvents.forEach((eventName) =>
-        video.removeEventListener(eventName, clearStallFallback),
-      );
-    };
-  }, []);
-
-  if (state === "hidden") return null;
-
-  return (
-    <div className={`intro-overlay ${state === "fading" ? "intro-overlay--fading" : ""}`}>
-      <video
-        ref={videoRef}
-        className="intro-overlay__video"
-        autoPlay
-        muted
-        playsInline
-        preload="metadata"
-        onEnded={dismiss}
-        onError={dismiss}
-        aria-hidden="true"
-      />
-      <button type="button" className="intro-overlay__skip" onClick={dismiss}>
-        {language === "ar" ? "تخطي المقدمة" : "Skip Intro"}
-      </button>
-    </div>
-  );
 }

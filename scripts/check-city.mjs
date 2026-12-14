@@ -141,3 +141,20 @@ test("the MBT sign retains the original embedded image at native resolution", ()
   const mbt = entrances.find((e) => e.slug === "mohammed-bawazir-trading");
   assert.deepEqual(mbt.crop, [0, 0, png.readUInt32BE(16), png.readUInt32BE(20)]);
 });
+
+test("every district view, room, editorial scene and light exposure has its own WebP", () => {
+  const names = ["sea-day", "sea-night", "coast-day", "coast-night"];
+  for (const [i, entry] of entrances.entries()) {
+    assert.equal(entry.order, i);
+    names.push("e" + i + "-day", "e" + i + "-night", "i" + i, "i" + i + "-night");
+  }
+  for (let i = 0; i < 12; i++) names.push("p" + i);
+  const hashes = new Set();
+  for (const name of names) {
+    const bytes = readFileSync(resolve("public/district", name + ".webp"));
+    assert.equal(bytes.toString("ascii", 8, 12), "WEBP", name);
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    assert(!hashes.has(digest), name + " repeats a scene");
+    hashes.add(digest);
+  }
+});

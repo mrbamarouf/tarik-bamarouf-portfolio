@@ -14,10 +14,11 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import signature from "@/assets/signature.webp";
+import { Identity } from "./Identity";
+import { District } from "./District";
 
 import { siteCopy, useLanguage } from "@/lib/language";
-import { entrances, neighborRadius, imagesOf, localized, type SceneState } from "./collection";
+import { entrances, imagesOf, localized } from "./collection";
 import { StudioPanel } from "./StudioPanel";
 import { isNight, type LightMode } from "./sun";
 import { Viewer } from "./Viewer";
@@ -35,38 +36,21 @@ const clamp = (x: number) => Math.max(0, Math.min(x, entrances.length));
 const find = (slug: string) => entrances.findIndex((e) => e.slug === slug);
 const station = (hash: string) => (hash.startsWith("door-") ? find(hash.slice(5)) + 1 : 0);
 
-export function City() {
+export function City({ revealed }: { revealed: boolean }) {
   const { language, isArabic: ar, setLanguage } = useLanguage();
   const { history } = useRouter();
   const location = useLocation();
   // URL fragments do not reach the SSR server.
   const [mounted, setMounted] = useState(false);
-  const [revealed, setRevealed] = useState(false);
-  useEffect(() => {
-    const intro = document.querySelector(".intro-overlay");
-    if (!intro?.parentNode) {
-      setRevealed(true);
-      return;
-    }
-    // Native dialogs sit in the browser's top layer, even above the intro's skip button.
-    const observer = new MutationObserver(() => {
-      if (!intro.isConnected) {
-        observer.disconnect();
-        setRevealed(true);
-      }
-    });
-    observer.observe(intro.parentNode, { childList: true });
-    return () => observer.disconnect();
-  }, []);
   useEffect(() => setMounted(true), []);
   const pathname = location.pathname.replace(/\/$/, "") || "/";
   const hash = mounted ? location.hash : "";
   const slug = pathname.split("/")[2] ?? "";
   const door = find(slug);
   const entry = entrances[door];
-  // Request the opening signs in the HTML, before the renderer and its material maps.
-  for (const stop of entry ? [entry] : entrances.slice(0, neighborRadius + 1)) {
-    preload(stop.logo, { as: "image", crossOrigin: "anonymous", fetchPriority: "high" });
+  // Request the opening signs in the HTML, alongside the opening shot.
+  for (const stop of entry ? [entry] : entrances.slice(0, 3)) {
+    preload(stop.logo, { as: "image", fetchPriority: "high" });
   }
   const inside = !!entry,
     view = inside && hash === "view";
@@ -90,16 +74,10 @@ export function City() {
   const [mode, setMode] = useState<LightMode>(savedMode);
   const [night, setNight] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [status, setStatus] = useState<"loading" | "live" | "fallback">("loading");
-
-  const canvas = useRef<HTMLCanvasElement>(null);
-
-  const state = useRef<SceneState>({
+  const state = useRef({
     progress,
     target: entry?.slug ?? null,
     slide: 0,
-    night: false,
-    paused: false,
   });
   const moved = useRef(false);
   const drag = useRef<{ x: number; y: number; at: number } | null>(null);
@@ -151,7 +129,7 @@ export function City() {
   }
   function dismiss() {
     if (inside) close();
-    else history.replace("/");
+    else history.replace(at ? "/#door-" + entrances[at - 1].slug : "/");
   }
   function section(name: string) {
     setMenu(false);
@@ -160,7 +138,7 @@ export function City() {
       : "/" + name;
     if (panel) history.replace(url);
     else {
-      if (station(hash) && station(hash) !== at) {
+      if (station(hash) !== at) {
         history.replace(at ? "/#door-" + entrances[at - 1].slug : "/");
         history.flush();
       }
@@ -191,12 +169,11 @@ export function City() {
     s.target = entry?.slug ?? null;
     if (inside) pan(door + 1);
     else if (station(hash)) pan(station(hash));
-    s.paused = !!(view || panel);
   }, [hash, pathname, door, entry, inside, view, panel]);
   useEffect(() => {
     const refresh = () => {
       const dark = mode === "auto" ? isNight(new Date()) : mode === "night";
-      state.current.night = dark;
+
       setNight(dark);
     };
     savedMode = mode;
@@ -209,35 +186,8 @@ export function City() {
     };
   }, [mode]);
   useEffect(() => {
-    let live = true;
-    let dispose: (() => void) | undefined;
-    const el = canvas.current!;
-    const fallback = () => {
-      if (live) setStatus("fallback");
-    };
-    el.addEventListener("webglcontextlost", fallback);
-
-    import("./scene")
-      .then(({ startScene }) => {
-        if (live)
-          dispose = startScene(el, state.current, () => {
-            if (live) setStatus("live");
-          });
-      })
-      .catch((error) => {
-        console.error(error);
-        fallback();
-      });
-    return () => {
-      live = false;
-      dispose?.();
-      el.removeEventListener("webglcontextlost", fallback);
-    };
-  }, []);
-
-  useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (view || e.defaultPrevented) return;
+      if (!revealed || view || e.defaultPrevented) return;
       if (e.key === "Escape") {
         if (menu) setMenu(false);
         else if (panel) {
@@ -245,7 +195,7 @@ export function City() {
           dismiss();
         } else if (inside) leave();
       }
-      if (panel || menu) return;
+      if (panel || menu || e.metaKey || e.altKey || e.ctrlKey) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
         const delta = e.key === "ArrowRight" ? 1 : -1;
@@ -257,7 +207,7 @@ export function City() {
     return () => window.removeEventListener("keydown", key);
   });
   function down(e: PointerEvent<HTMLDivElement>) {
-    if (!e.isPrimary || e.button !== 0 || (status === "fallback" && !inside)) return;
+    if (!e.isPrimary || e.button !== 0) return;
     drag.current = { x: e.clientX, y: e.clientY, at: state.current.progress };
     moved.current = false;
   }
@@ -270,7 +220,7 @@ export function City() {
     if (Math.abs(d) < 9 && !moved.current) return;
     moved.current = true;
     e.currentTarget.setPointerCapture(e.pointerId);
-    if (!inside) pan(start.at + d / Math.min(540, innerWidth * 0.61));
+    if (!inside) pan(start.at + Math.max(-1, Math.min(1, d / Math.min(540, innerWidth * 0.61))));
   }
   function finish(e: PointerEvent<HTMLDivElement>) {
     const start = drag.current;
@@ -293,7 +243,12 @@ export function City() {
   }
   const nav = (["work", "about", "services", "process", "credentials", "contact"] as const).map(
     (k) => (
-      <button key={k} data-section={k} onClick={() => section(k)}>
+      <button
+        key={k}
+        data-section={k}
+        aria-current={k === panel ? "page" : undefined}
+        onClick={() => section(k)}
+      >
         {copy.nav[k]}
       </button>
     ),
@@ -301,15 +256,17 @@ export function City() {
   return (
     <section
       className="jc"
+      lang={language}
       dir="ltr"
-      data-status={status}
+      data-position={at}
       data-night={night}
       data-inside={inside}
-      data-exploring={progress > 0.12}
+      data-exploring={at > 0}
       data-slug={slug}
       aria-label={ar ? "مدينة المشاريع" : "Project city"}
     >
       <div
+        inert={menu}
         className="jc-stage"
         onPointerDown={down}
         onPointerMove={travel}
@@ -317,9 +274,9 @@ export function City() {
         onPointerCancel={() => {
           drag.current = null;
           moved.current = false;
+          pan(at);
         }}
         onWheel={(e) => {
-          if (status === "fallback" && !inside) return;
           const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
           if (Math.abs(d) < 3 || performance.now() - wheel.current < 380 || e.ctrlKey) return;
           wheel.current = performance.now();
@@ -334,41 +291,34 @@ export function City() {
           }
         }}
       >
-        <canvas ref={canvas} aria-hidden="true" />
-        {entrances.map((e) => (
-          <button
-            key={e.slug}
-            data-sign={e.slug}
-            data-panel={e.panel}
-            aria-label={e.name}
-            disabled={inside}
-            onClick={() => enter(e.slug)}
-          >
-            {status === "fallback" && <img alt="" src={e.logo} />}
-          </button>
-        ))}
-        {inside && (
-          <button
-            className="jc-picture"
-            aria-label={ar ? "فتح الصورة" : "Open image"}
-            onClick={() => layer("view")}
-          >
-            {status === "fallback" && <img alt={screens[i]?.title} src={screens[i]?.image} />}
-          </button>
-        )}
+        <District
+          at={at}
+          entry={entry}
+          night={night}
+          enter={enter}
+          screen={screens[i]}
+          open={() => layer("view")}
+        />
       </div>
       <header className="jc-header">
         <button
-          className="jc-signature"
-          onClick={() => (inside ? leave() : pan(0))}
+          className="jc-home"
+          onClick={() => {
+            setMenu(false);
+            if (inside) leave();
+            else {
+              pan(0);
+              history.replace("/");
+            }
+          }}
           aria-label={ar ? "البداية" : "Home"}
         >
-          <img src={signature} alt="Tarik Bamarouf" />
+          <Identity />
         </button>
         {inside ? (
-          <button className="jc-back" onClick={leave}>
+          <button className="jc-back" aria-label={back} onClick={leave}>
             <ArrowLeft />
-            {back}
+            <span>{back}</span>
           </button>
         ) : (
           <>
@@ -418,7 +368,7 @@ export function City() {
       )}
       {!inside ? (
         <>
-          <div className="jc-title" dir={direction}>
+          <div hidden={at > 0} className="jc-title" dir={direction}>
             <p>
               {ar
                 ? "طارق بامعروف — استوديو رقمي مستقل"
@@ -446,7 +396,7 @@ export function City() {
             </div>
           </div>
 
-          <div className="jc-shore">
+          <div className="jc-shore" inert={menu}>
             <div className="jc-drag">
               <button
                 onClick={() => shift(-1)}
@@ -455,7 +405,7 @@ export function City() {
               >
                 <ArrowLeft />
               </button>
-              <button onClick={() => shift(at === entrances.length ? -1 : 1)}>
+              <button dir={direction} onClick={() => shift(at === entrances.length ? -1 : 1)}>
                 <Hand />
                 {ar ? "اسحب لاستكشاف المدينة" : "Drag to explore the city"}
               </button>
@@ -467,7 +417,7 @@ export function City() {
                 <ArrowRight />
               </button>
             </div>
-            <div className="jc-progress">
+            <div className="jc-progress" aria-live="polite">
               {at > 0 ? (
                 <button dir="auto" onClick={() => enter(entrances[at - 1].slug)}>
                   {localized(entrances[at - 1], language).name}
@@ -524,11 +474,11 @@ export function City() {
               {ar ? "اسحب لاستعراض صور المشروع" : "Drag to browse the project"}
             </small>
           </div>
-          <button className="jc-zoom" onClick={() => layer("view")}>
+          <button className="jc-zoom" dir={direction} onClick={() => layer("view")}>
             <Search />
             {ar ? "تكبير الصورة" : "Full view"}
           </button>
-          <button className="jc-info" onClick={() => layer("info")}>
+          <button className="jc-info" dir={direction} onClick={() => layer("info")}>
             {ar ? "عن المشروع" : "About the project"}
             <ArrowUpRight />
           </button>

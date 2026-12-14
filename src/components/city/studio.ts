@@ -1,15 +1,3 @@
-import serviceBrandWebsites from "@/assets/services/brand-websites.webp";
-import serviceBusinessWebsites from "@/assets/services/business-websites.webp";
-import serviceDesignDevelopment from "@/assets/services/design-development.webp";
-import serviceEcommerceStores from "@/assets/services/ecommerce-stores.webp";
-
-export const serviceVisuals = [
-  { image: serviceBrandWebsites, position: "52% 44%" },
-  { image: serviceBusinessWebsites, position: "50% 48%" },
-  { image: serviceEcommerceStores, position: "50% 44%" },
-  { image: serviceDesignDevelopment, position: "center" },
-] as const;
-
 const credentialDocuments = {
   freelancingCertificate: "/documents/freelancing-practitioner-certificate-public.pdf",
   freelanceIdCard: "/documents/freelance-id-card-public.pdf",
@@ -90,8 +78,8 @@ export const professionalCredentialsCopy = {
         numberLabel: "الرقم",
         number: "FL-257468096",
         activity: "مصمم المواقع الإلكترونية وخدمات الاستضافة",
-        issue: "24 July 2026",
-        expiry: "24 July 2027",
+        issue: "24 يوليو 2026",
+        expiry: "24 يوليو 2027",
         actions: [
           {
             label: "عرض الوثيقة",
@@ -107,7 +95,7 @@ export const professionalCredentialsCopy = {
         number: "FL-257468096",
         activity: "مصمم المواقع الإلكترونية وخدمات الاستضافة",
         issue: "",
-        expiry: "24 July 2027",
+        expiry: "24 يوليو 2027",
         actions: [
           {
             label: "عرض البطاقة",
@@ -122,8 +110,8 @@ export const professionalCredentialsCopy = {
         numberLabel: "رقم الوثيقة",
         number: "2670408",
         activity: "تصميم المواقع الإلكترونية وخدمات الاستضافة",
-        issue: "24 July 2026",
-        expiry: "24 July 2029",
+        issue: "24 يوليو 2026",
+        expiry: "24 يوليو 2029",
         actions: [
           {
             label: "عرض الوثيقة",

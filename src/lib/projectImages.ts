@@ -353,46 +353,57 @@ const projectImageMetadataByPath: Record<string, ProjectImageMetadata> = {
   "../assets/projects/sultan-maarouf-law-office/01-homepage-hero.png": {
     width: 5116,
     height: 2438,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/sultan-maarouf-law-office/02-about-page.png": {
     width: 5106,
     height: 2448,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/sultan-maarouf-law-office/03-legal-services.png": {
     width: 5106,
     height: 2436,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/sultan-maarouf-law-office/04-service-detail.png": {
     width: 5098,
     height: 2436,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/sultan-maarouf-law-office/05-written-testimony-article.png": {
     width: 5106,
     height: 2446,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/sultan-maarouf-law-office/06-contact-page.png": {
     width: 5114,
     height: 2454,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/bama-smart-solution/01-homepage-hero.png": {
     width: 5106,
     height: 2422,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/bama-smart-solution/02-solutions-networks.png": {
     width: 5088,
     height: 2122,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/bama-smart-solution/03-smart-home.png": {
     width: 5104,
     height: 2450,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/bama-smart-solution/04-connected-devices.png": {
     width: 5098,
     height: 2450,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/bama-smart-solution/05-integrated-ecosystem.png": {
     width: 5104,
     height: 2434,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/jorof/01-hero.webp": {
     width: 3840,
@@ -875,26 +886,32 @@ const projectImageMetadataByPath: Record<string, ProjectImageMetadata> = {
   "../assets/projects/mohammed-bawazir-trading/01-homepage-hero.png": {
     width: 5116,
     height: 2458,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/mohammed-bawazir-trading/02-infrastructure-and-sectors.png": {
     width: 5116,
     height: 2446,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/mohammed-bawazir-trading/03-brand-portfolio.png": {
     width: 5082,
     height: 2054,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/mohammed-bawazir-trading/04-saudi-distribution-network.png": {
     width: 5112,
     height: 2452,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/mohammed-bawazir-trading/05-products-and-company-history.png": {
     width: 5110,
     height: 2476,
+    variants: [960, 1600, 2400],
   },
   "../assets/projects/mohammed-bawazir-trading/06-news-and-events.png": {
     width: 5100,
     height: 2416,
+    variants: [960, 1600, 2400],
   },
 };
 

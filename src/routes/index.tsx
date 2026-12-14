@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import cinematicHero from "@/assets/cinematic-hero.webp";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,7 +22,7 @@ export const Route = createFileRoute("/")({
       { property: "og:url", content: "https://tarikbamarouf.com/" },
       {
         property: "og:image",
-        content: new URL(cinematicHero, "https://tarikbamarouf.com").href,
+        content: "https://tarik-bamarouf-portfolio-2027.vercel.app/district/sea-day.webp",
       },
       { name: "twitter:card", content: "summary_large_image" },
     ],

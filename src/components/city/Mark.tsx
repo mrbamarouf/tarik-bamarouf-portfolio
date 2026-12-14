@@ -1,0 +1,54 @@
+import { useEffect, useRef } from "react";
+import type { Entry } from "./collection";
+
+// The crop rectangles belong to the approved originals in collection.ts.
+// Draw once, retaining color and transparency even on very wide fascias.
+export function Mark({ entry }: { entry: Entry }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current!;
+    const image = new Image();
+    image.onload = () => {
+      const [x, y, w, h] = entry.crop;
+      const dx = w <= 1 ? image.naturalWidth : 1,
+        dy = h <= 1 ? image.naturalHeight : 1;
+      const scale = Math.min(1, 640 / Math.max(w * dx, h * dy));
+      canvas.width = Math.round(w * dx * scale);
+      canvas.height = Math.round(h * dy * scale);
+      const ctx = canvas.getContext("2d")!;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(image, x * dx, y * dy, w * dx, h * dy, 0, 0, canvas.width, canvas.height);
+      if (entry.slug === "couture-experience") {
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const rgba = pixels.data;
+        for (let i = 0; i < rgba.length; i += 4) {
+          const t = Math.max(0, Math.min(1, (rgba[i] - 28) / 104));
+          const a = t * t * (3 - 2 * t);
+          rgba[i + 3] = 255 * a;
+          if (a > 0 && a < 1) for (let j = 0; j < 3; j++) rgba[i + j] /= Math.max(0.58, a);
+        }
+        ctx.putImageData(pixels, 0, 0);
+      }
+    };
+    const load = () => {
+      image.src = entry.logo;
+    };
+    let observer: IntersectionObserver | undefined;
+    if (canvas.closest(".city-list") && "IntersectionObserver" in window) {
+      observer = new IntersectionObserver(
+        ([record]) => {
+          if (!record.isIntersecting) return;
+          observer?.disconnect();
+          load();
+        },
+        { rootMargin: "260px" },
+      );
+      observer.observe(canvas);
+    } else load();
+    return () => {
+      observer?.disconnect();
+      image.onload = null;
+    };
+  }, [entry]);
+  return <canvas className="brand-art" ref={ref} aria-hidden="true" />;
+}
