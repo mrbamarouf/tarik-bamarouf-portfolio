@@ -11,7 +11,7 @@ Keep deployment on the separate Vercel project `tarik-bamarouf-portfolio-2027` u
 ## What to review
 
 - The homepage is a full-screen WebGL journey. Drag, scroll, use the arrow keys or open the work index. Five seafront buildings lead around the bend to a covered street with alternating entrances, then a circular plaza.
-- The city and every existing project URL share one scene. Each door opens into a built interior, with its own architectural details, materials and exhibition layout. Back reverses the crossing to the exact exterior camera pose. The viewer and project information have separate history entries.
+- The city and every existing project URL share one scene. The street includes recessed colonnades and the plaza keeps street furniture clear of the entrances. Each door opens into a built interior, with its own architectural details, materials and exhibition layout. Back reverses the crossing to the exact exterior camera pose. The viewer and project information have separate history entries.
 - The top navigation and mobile menu give access to Work, About, Services, Process, Credentials and Contact. Project information includes captions, direct sharing by link, live URLs where available and navigation to another project.
 - Auto uses the calendar date in Asia/Riyadh and calculated daily sunrise and sunset in Jeddah. Day and Night are manual overrides. Color-managed, unlit display textures and original full-view images keep the work independent of scene lighting.
 - Add new work to `portfolio-projects.ts`, `case-studies.ts`, its Arabic localization and the matching `designs` entry in `collection.ts`. Supply a mark, visible bounds, order, material colors, architecture and display layout. The index, count, route and placement follow the collection. The camera path automatically makes room in the plaza.
@@ -58,7 +58,7 @@ The source contains two pairs of byte-identical files, already present on main. 
 
 ## Assets and remaining limitations
 
-- 21 standalone client marks. Couture Experience uses its existing wordmark sampled from the approved hero for signage. The full original stays intact in the exhibition.
+- 21 standalone client marks. The city preloads the opening marks. For 17 of the original PNG files, lossless WebP copies reduce the total from 22,989,912 to 3,809,416 bytes. Checked dimensions, alpha and RGB values for every visible pixel against the original files. Couture Experience uses its existing wordmark sampled from the approved hero for signage. The full original stays intact in the exhibition.
 - Geometry is built in real time using Three.js. The seven art-direction images are visual references. Matching the photographic detailing of the buildings, foliage, distant architecture and interiors still requires bespoke high-detail models and baked lighting. Current geometry and reflections are approximations.
 - Physical iPhone, iPad and Android hardware, Safari touch behavior, sustained GPU performance and thermal load remain unverified. Browser emulation is not a hardware benchmark.
 - Local PBR maps and HDR environment are from Poly Haven under [CC0](https://polyhaven.com/license). Sources include [Stone Wall 03](https://polyhaven.com/a/stone_wall_03), [Pavement 02](https://polyhaven.com/a/pavement_02), [Wood Table 001](https://polyhaven.com/a/wood_table_001), [Marble 01](https://polyhaven.com/a/marble_01), [Plastered Wall 02](https://polyhaven.com/a/plastered_wall_02) and [Venice Sunset](https://polyhaven.com/a/venice_sunset).

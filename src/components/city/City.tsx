@@ -1,3 +1,4 @@
+import { preload } from "react-dom";
 import { useRouter, useLocation } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import {
@@ -16,7 +17,7 @@ import {
 import signature from "@/assets/signature.webp";
 
 import { siteCopy, useLanguage } from "@/lib/language";
-import { entrances, imagesOf, localized, type SceneState } from "./collection";
+import { entrances, neighborRadius, imagesOf, localized, type SceneState } from "./collection";
 import { StudioPanel } from "./StudioPanel";
 import { isNight, type LightMode } from "./sun";
 import { Viewer } from "./Viewer";
@@ -63,6 +64,10 @@ export function City() {
   const slug = pathname.split("/")[2] ?? "";
   const door = find(slug);
   const entry = entrances[door];
+  // Request the opening signs in the HTML, before the renderer and its material maps.
+  for (const stop of entry ? [entry] : entrances.slice(0, neighborRadius + 1)) {
+    preload(stop.logo, { as: "image", crossOrigin: "anonymous", fetchPriority: "high" });
+  }
   const inside = !!entry,
     view = inside && hash === "view";
   const panel = inside

@@ -3,25 +3,25 @@ import { BY_SLUG, type ProjectData } from "@/lib/case-studies";
 import { localizeProject, type Language } from "@/lib/language";
 import coutureHero from "@/assets/projects/couture-experience/01-hero-couture-experience.webp";
 import circleSectionLogo from "@/assets/client-logos/circle-section-logo-transparent copy.png";
-import doubleActLogo from "@/assets/client-logos/double-act-official-logo.png";
-import exEventsLogo from "@/assets/client-logos/B4435926-8D00-4AA0-87A3-9EE7263C33CF copy.png";
-import firstAdvanceLogo from "@/assets/client-logos/70A09C39-DF9C-43EE-B0E1-5426C8B52AC7 copy.png";
-import giraffeTravelLogo from "@/assets/client-logos/giraffe-travel-tourism-official-logo.png";
-import jorofLogo from "@/assets/client-logos/logo copy.png";
-import lillyBreezeLogo from "@/assets/client-logos/4F5B7AB8-6366-4DAD-9FE5-B4AB29E405C0 copy.png";
-import mihnLogo from "@/assets/client-logos/38A4BC37-CF88-4D06-A9A9-CB2882387C49 copy.png";
-import noorixLogo from "@/assets/client-logos/8503A391-7945-402D-B2C6-5F952B189A7C.png";
-import opalLogo from "@/assets/client-logos/opal-logo copy.png";
-import pakmanLogo from "@/assets/client-logos/C27D1490-ADF3-4AF8-A3EA-0D03A378808C copy.png";
-import pokemonLogo from "@/assets/client-logos/pokemon-01 copy.png";
-import sipLogo from "@/assets/client-logos/B444EC1F-6E4F-4031-B544-C04EC67FC987.png";
-import tartaDeAmorLogo from "@/assets/client-logos/F4D76849-676F-4DA7-9BF7-EED8E3F0B3A4 copy.png";
-import osamaLawLogo from "@/assets/projects/osama-bin-mahfouz-law-firm/osama-logo-official.png";
-import bamaroufStudioLogo from "@/assets/projects/bamarouf-studio/bamarouf-studio-logo.png";
+import doubleActLogo from "@/assets/city-marks/double-act.webp";
+import exEventsLogo from "@/assets/city-marks/ex-events.webp";
+import firstAdvanceLogo from "@/assets/city-marks/first-advance.webp";
+import giraffeTravelLogo from "@/assets/city-marks/giraffe-travel.webp";
+import jorofLogo from "@/assets/city-marks/jorof.webp";
+import lillyBreezeLogo from "@/assets/city-marks/lilly-breeze.webp";
+import mihnLogo from "@/assets/city-marks/mihn.webp";
+import noorixLogo from "@/assets/city-marks/noorix.webp";
+import opalLogo from "@/assets/city-marks/opal.webp";
+import pakmanLogo from "@/assets/city-marks/pakman.webp";
+import pokemonLogo from "@/assets/city-marks/pokemon.webp";
+import sipLogo from "@/assets/city-marks/sip.webp";
+import tartaDeAmorLogo from "@/assets/city-marks/tarta-de-amor.webp";
+import osamaLawLogo from "@/assets/city-marks/osama-law.webp";
+import bamaroufStudioLogo from "@/assets/city-marks/bamarouf-studio.webp";
 import khalidBamaroufLogo from "@/assets/client-logos/khalid-bamarouf-logo-transparent.png";
 import noorBamaroufLogo from "@/assets/client-logos/noor-bamarouf-monogram.png";
-import sultanMaaroufLogo from "@/assets/client-logos/sultan-maarouf-law-office-logo.png";
-import bamaSmartSolutionLogo from "@/assets/client-logos/bama-smart-solution-logo.png";
+import sultanMaaroufLogo from "@/assets/city-marks/sultan-maarouf.webp";
+import bamaSmartSolutionLogo from "@/assets/city-marks/bama-smart-solution.webp";
 import mohammedBawazirTradingLogo from "@/assets/client-logos/mohammed-bawazir-trading-logo.svg";
 
 type Design = {
@@ -337,6 +337,8 @@ export const entrances = buildCollection(
 );
 export const localized = (entry: Entry, language: Language) =>
   localizeProject<ProjectData>(entry.study, language);
+// Load four neighbors in each direction along the path.
+export const neighborRadius = 4;
 export type SceneState = {
   progress: number;
   target: string | null;

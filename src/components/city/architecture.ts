@@ -432,10 +432,13 @@ export function cityModel(scene: T.Group, m: Palette) {
       }
     }
   }
+  // Keep every path from the camera to a threshold clear, even as the plaza grows.
   for (let i = 0; i < 13; i++) {
     const x = square.x + Math.sin(i * 0.48) * (radius - 4);
     const z = square.z + Math.cos(i * 0.48) * (radius - 4);
     if (i >= 2 && i <= 4) continue;
+    if (stops.some((stop) => stop.segment === "court" && Math.hypot(x - stop.x, z - stop.z) < 9.2))
+      continue;
     bench(x, z);
     box(x + 2, 2.3, z, 0.1, 4.6, 0.1, steel, metal);
     put(sphere, lamp, 0xfffffa, x + 2, 4.54, z, 0.21, 0.39, 0.21);
@@ -445,6 +448,8 @@ export function cityModel(scene: T.Group, m: Palette) {
     const angle = 2.28 + i * 0.48;
     const x = square.x + Math.sin(angle) * (radius - 1),
       z = square.z + Math.cos(angle) * (radius - 1);
+    if (stops.some((stop) => stop.segment === "court" && Math.hypot(x - stop.x, z - stop.z) < 5.2))
+      continue;
     palm(x, z, 5.36 + rand() * 1.8);
   }
 
@@ -559,6 +564,22 @@ export function cityModel(scene: T.Group, m: Palette) {
       }
       palm(x + 6, z, 4.85);
       bench(x - 4, z);
+      // Fill the gaps between staggered buildings with set-back colonnades.
+      if ((j % 2 === 0) === s > 0) {
+        const rear = square.z + s * 18;
+        box(x, 3.74, rear, 18.85, 7.52, 1.44, 0xe3c8a6, m.limestone);
+        box(x, 7.61, rear - s * 1.35, 19.05, 0.48, 4.42, stone, marble);
+        box(x, 7.38, rear - s * 3.56, 19, 0.064, 0.12, 0xffffff, warm);
+        for (let c = -3; c <= 3; c++) {
+          const u = x + c * 2.59;
+          box(u, 3.42, rear - s * 0.78, 2.31, 5.81, 0.16, 0x354554, mirror);
+          box(u, 5.66, rear - s * 0.905, 2.18, 1.04, 0.12, 0xfcbc78, lamp);
+          for (let l = -4; l <= 4; l++)
+            box(u + 0.251 * l, 5.66, rear - s * 1.01, 0.073, 1.29, 0.19, 0x71492b, wood);
+          box(u - 1.28, 3.68, rear - s * 3, 0.39, 7.41, 0.47, stone, marble);
+          box(u - 1.28, 7.13, rear - s * 3, 0.61, 0.28, 0.66, 0xab703e, metal);
+        }
+      }
       box(x + 6, 5, z, 0.33, 10, 0.33, steel, metal);
       box(x + 6, 9, z, 1.26, 0.13, 1.26, 0xffffff, lamp);
     }

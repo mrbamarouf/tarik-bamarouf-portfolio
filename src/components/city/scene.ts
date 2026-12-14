@@ -6,7 +6,7 @@ import { seafront } from "./atmosphere";
 import { buildWorld } from "./worlds";
 import { exhibition } from "./exhibition";
 import { stops, itinerary, look, through, type Pose } from "./route";
-import type { SceneState } from "./collection";
+import { neighborRadius, type SceneState } from "./collection";
 
 const { lerp, clamp, smoothstep } = T.MathUtils;
 export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady: () => void) {
@@ -356,7 +356,7 @@ export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady
       const inRange =
         travel > 0.71
           ? i === active
-          : Math.abs(i - nearest) <= 4 ||
+          : Math.abs(i - nearest) <= neighborRadius ||
             (progress > 10 && i >= 11) ||
             (progress > 4 && progress < 7 && i < 11);
       b.group.visible = inRange;

@@ -200,6 +200,23 @@ export function buildWorld(stop: Stop, m: Palette) {
       break;
     }
     case "rotunda":
+      for (let j = -23; j <= 23; j++) {
+        const t = j * 0.053;
+        for (const y of [5.46, 10.31]) {
+          box(6.32 * Math.sin(t), y, 6.32 * Math.cos(t) - 4.64, 0.37, 0.136, 0.57, a, metal, t);
+          box(
+            6.58 * Math.sin(t),
+            y + 0.054,
+            6.58 * Math.cos(t) - 4.64,
+            0.37,
+            0.04,
+            0.11,
+            0xffffff,
+            warm,
+            t,
+          );
+        }
+      }
       for (let j = 0; j < 7; j++) {
         const x = -4.95 + j * 1.65;
         ring(x, 3.56, -12.65, 1.64).material = metal;
@@ -321,6 +338,27 @@ export function buildWorld(stop: Stop, m: Palette) {
       break;
     }
     case "stage":
+      // An arched glass clerestory, projecting soffit and radial rafters.
+      for (let j = -23; j <= 23; j++) {
+        const x = j * 0.265,
+          y = 13.04 - 0.0605 * x * x - x * 0.022;
+        box(
+          x,
+          (y + 5.53) / 2,
+          0.44,
+          0.269,
+          y - 5.53,
+          0.21,
+          j % 4 ? 0x434b60 : a,
+          j % 4 ? mirror : metal,
+        );
+        box(x, y - 0.21, -0.95, 0.29, 0.38, 4.62, s, metal, 0, -0.12 * x);
+        if (j % 4 === 0) box(x, y - 0.429, -0.95, 0.049, 0.047, 4.63, 0xffffff, warm);
+      }
+      for (const q of both) {
+        disc(q * 5.63, 5.44, 0.91, 0.18, 10.89, s, mirror);
+        gild(q * 5.43, 5.44, 1.05, 0.048, 10.88);
+      }
       for (let j = 0; j < 7; j++) {
         const z = 0.84 - j * 2,
           y = j ? 6.35 : 11.5;
@@ -671,9 +709,48 @@ export function buildWorld(stop: Stop, m: Palette) {
       glow(x, 3.8, 1.04, 1.28, 3.18);
     }
   }
-  const circular = ["rotunda", "fins", "prism", "orbit", "garden", "bottle"].includes(style);
+  const circular = ["fins", "prism", "orbit", "garden", "bottle"].includes(style);
+  const ratio = stop.entry.crop[2] / stop.entry.crop[3];
+  const markWidth = circular ? 3.76 : Math.min(5.56, ratio * 3.11);
+  const surroundWidth = Math.max(3.24, markWidth + 1.19);
   const faceZ = style === "rotunda" ? 2.1 : style === "prism" ? 1.73 : 1.24;
-  if (circular) {
+  if (style === "rotunda" || style === "ribbon") {
+    // Raised, curved porcelain lettering bed, following the sweep of the facade.
+    const width = surroundWidth + 0.21,
+      h = style === "rotunda" ? 3.06 : 3.92;
+    const rect = new T.Shape(),
+      r = style === "rotunda" ? 1.51 : 0.45,
+      u = width / 2,
+      v = h / 2;
+    rect.moveTo(-u + r, -v);
+    rect.lineTo(u - r, -v);
+    rect.quadraticCurveTo(u, -v, u, -v + r);
+    rect.lineTo(u, v - r);
+    rect.quadraticCurveTo(u, v, u - r, v);
+    rect.lineTo(-u + r, v);
+    rect.quadraticCurveTo(-u, v, -u, v - r);
+    rect.lineTo(-u, -v + r);
+    rect.quadraticCurveTo(-u, -v, -u + r, -v);
+    for (const edge of [true, false]) {
+      const geom = new T.ExtrudeGeometry(rect, {
+        depth: 0.15,
+        bevelSize: 0.04,
+        bevelThickness: 0.025,
+        bevelSegments: 2,
+      });
+      put(
+        geom,
+        edge ? metal : m.signage,
+        edge ? a : sign,
+        0,
+        cap,
+        faceZ - (edge ? 0.29 : 0.053),
+        edge ? 1.04 : 1,
+        edge ? 1.07 : 1,
+        1,
+      );
+    }
+  } else if (circular) {
     put(cylinder, m.signage, sign, 0, cap, faceZ, 2.41, 0.23, 2.41, Math.PI / 2);
     ring(0, cap, faceZ + 0.125, 2.39);
     ring(0, cap, faceZ + 0.06, 2.47).material = metal;
@@ -686,9 +763,13 @@ export function buildWorld(stop: Stop, m: Palette) {
     const signHeight = ["bridge", "twin", "exchange", "terminal", "fold", "canopy"].includes(style)
       ? 3.66
       : 4.12;
-    box(0, cap, faceZ - 0.4, 6.89, signHeight + 0.09, 0.77, a, metal);
-    box(0, cap, faceZ, 6.81, signHeight, 0.2, sign, m.signage);
-    for (const q of both) gild(0, cap + q * (signHeight / 2 - 0.02), faceZ + 0.12, 6.82, 0.036);
+    const band = Math.min(signHeight, markWidth / ratio + 1.29);
+    box(0, cap, faceZ - 0.4, surroundWidth + 0.08, band + 0.09, 0.77, a, metal);
+    box(0, cap, faceZ, surroundWidth, band, 0.2, sign, m.signage);
+    for (const q of both) {
+      gild(0, cap + q * (band / 2 - 0.02), faceZ + 0.12, surroundWidth, 0.036);
+      box(q * (surroundWidth / 2 + 0.035), cap, faceZ - 0.3, 0.058, band + 0.13, 0.88, a, mirror);
+    }
   }
   for (const d of both) {
     const x = d * 4.93;
@@ -710,6 +791,38 @@ export function buildWorld(stop: Stop, m: Palette) {
       );
   }
 
+  // Glazed corners and an illuminated ceiling recess above the threshold.
+  for (const q of both) {
+    for (const z of [-0.94, -2.62, -4.3, -5.98, -7.66, -9.34, -11.02]) {
+      box(q * 5.455, 3.2, z, 0.135, 5.34, 1.42, 0x473626, mirror);
+      box(q * 5.37, 3.26, z, 0.062, 5.18, 0.055, 0xffffff, lamp);
+    }
+    for (let j = 0; j < 6; j++) {
+      const x = q * (0.59 + j * 0.76);
+      box(x, 5.04, -1.18, 0.061, 0.09, 2.71, 0xffffff, warm);
+      glow(x, 4.95, -0.04, 0.34, 0.45);
+    }
+    // Warm brass accents inset along the exposed opening.
+    box(q * 2.82, 2.79, 0.384, 0.093, 5.52, 0.21, a, metal);
+    gild(q * 2.82, 2.79, 0.499, 0.021, 5.51);
+    for (const y of [1.57, 3.23, 4.95]) {
+      box(q * 3.47, y, 0.21, 1.31, 0.048, 0.095, a, metal);
+    }
+  }
+  if (style === "fins") {
+    // A sloped green stone canopy, brass reveals and full-depth fins.
+    for (let n = -18; n <= 18; n++) {
+      const x = n * 0.22;
+      const base = Math.max(5.53, 5.5 + x * 0.338);
+      const top = 12.38 + x * 0.338;
+      box(x, (base + top) / 2, 0.86, 0.226, top - base, 0.25, p, marble);
+    }
+    beam([-4.04, 11.01, 1.025], [4.04, 13.75, 1.025], 0.068, 0xffffff, warm);
+    beam([0, 5.53, 1.025], [4.04, 6.87, 1.025], 0.068, 0xffffff, warm);
+    gild(-2.02, 5.53, 1.025, 4.04, 0.052);
+    gild(4.04, 10.31, 1.025, 0.047, 6.88);
+    gild(-4.04, 8.27, 1.025, 0.047, 5.48);
+  }
   // Bronze light wells and inlaid steps lead to each exhibition.
   // Light pools at the threshold and the rear wall anchor the displays.
   for (const q of both) {
