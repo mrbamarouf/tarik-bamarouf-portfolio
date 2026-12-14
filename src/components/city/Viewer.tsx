@@ -1,29 +1,30 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowLeft, ArrowRight, Maximize2, Minus, Plus, X } from "lucide-react";
-import { useLanguage, projectDisplay } from "@/lib/language";
-import { screens } from "./collection";
+import { useLanguage } from "@/lib/language";
+import type { Screen } from "./collection";
 
 type Point = { x: number; y: number };
 const distance = ([a, b]: Point[]) => Math.hypot(a.x - b.x, a.y - b.y);
 const initial = { x: 0, y: 0, scale: 1 };
 export function Viewer({
+  screens,
   index,
   step,
   close,
 }: {
+  screens: Screen[];
   index: number;
   step: (n: number) => void;
   close: () => void;
 }) {
-  const { language, isArabic: ar } = useLanguage();
+  const { isArabic: ar } = useLanguage();
   const modal = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const image = useRef<HTMLImageElement>(null);
   const [view, set] = useState(initial);
   const fingers = useRef(new Map<number, Point>());
   const origin = useRef<Point | null>(null);
-  const title =
-    projectDisplay("first-advance", language).gallery?.[index]?.title ?? "First Advance";
+  const title = screens[index].title;
 
   function limit(value: typeof view) {
     const { scale, x, y } = value,
@@ -143,7 +144,7 @@ export function Viewer({
           ref={image}
           key={index}
           draggable={false}
-          src={screens[index]}
+          src={screens[index].image}
           alt={title}
           style={{
             transform: "translate(" + view.x + "px," + view.y + "px) scale(" + view.scale + ")",

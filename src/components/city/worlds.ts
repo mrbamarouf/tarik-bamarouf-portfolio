@@ -1,0 +1,762 @@
+import * as T from "three";
+import { kit, type Palette } from "./architecture";
+import type { Stop } from "./route";
+
+const both = [-1, 1];
+export function buildWorld(stop: Stop, m: Palette) {
+  const group = new T.Group();
+  group.position.set(stop.x, 0, stop.z);
+  group.rotation.y = stop.yaw;
+  const { box, beam, put, ring, glow, palm, finish, shadow, cylinder, sphere } = kit(group, m);
+  const { accent: a, stone: s, primary: p, style, layout, panel } = stop.entry;
+  const { metal, mirror, warm, marble, glass, wood, stucco, limestone, lamp } = m;
+  const gild = (x: number, y: number, z: number, w: number, h: number) =>
+    box(x, y, z, w, h, 0.046, 0xffffff, warm);
+  const wall =
+    style === "cliff" || style === "court"
+      ? limestone
+      : style === "library" || style === "atelier"
+        ? wood
+        : stucco;
+  const dark = ["stage", "circuit", "orbit", "twin", "shutter", "studio"].includes(style);
+  const height =
+    style === "fins"
+      ? 15.2
+      : style === "prism"
+        ? 16.4
+        : style === "rotunda"
+          ? 10.4
+          : 10.8 + (stop.entry.order % 4) * 0.7;
+  const cap = style === "prism" || style === "fins" ? 8.52 : 7.87;
+  const sign = panel === "light" ? 0xf2e5ca : 0x111921;
+  const end = -13;
+  const screenWall = dark ? p : s;
+  const curve = (points: number[][], radius: number, color: number, material: T.Material) => {
+    const spline = new T.CatmullRomCurve3(points.map((x) => new T.Vector3().fromArray(x)));
+    put(new T.TubeGeometry(spline, 56, radius, 8, false), material, color, 0, 0, 0, 1, 1, 1);
+  };
+  const disc = (
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    h: number,
+    c: number,
+    material: T.Material,
+  ) => put(cylinder, material, c, x, y, z, r, h, r);
+  // Recessed foyer, returns, lintel, sliding glazing and continuous threshold.
+  for (const side of both) {
+    box(
+      5.95 * side,
+      (style === "fins" || style === "prism" ? height * 0.75 : height) / 2,
+      -6.74,
+      0.36,
+      style === "fins" || style === "prism" ? height * 0.75 : height,
+      13.55,
+      p,
+      wall,
+    );
+    box(5.69 * side, 4.44, -6.75, 0.14, 8.65, 13, screenWall, wall);
+    box(side * 5.05, 2.8, 0.04, 1.65, 5.52, 0.96, p, wall);
+    box(side * 3.52, 2.7, -0.18, 1.53, 4.98, 0.08, 0xf2e4d2, glass);
+    for (const u of [2.67, 4.34, 4.95, 5.66]) {
+      box(side * u, 2.79, 0.23, 0.106, 5.58, 0.29, a, metal);
+      if (u === 2.67) gild(side * u, 2.8, 0.39, 0.031, 5.55);
+    }
+    glow(side * 2.7, 2.69, 0.44, 0.65, 6);
+    shadow(side * 4.8, 0.34, 4.2, 2.5);
+    for (let k = 0; k < 5; k++) {
+      box(side * 5.48, 3.95, -1.8 - k * 2.34, 0.22, 7.5, 0.16, a, metal);
+      box(side * 5.37, 3.89, -1.8 - k * 2.34, 0.024, 7.48, 0.042, 0xffffff, warm);
+    }
+  }
+  for (let j = 0; j < 4; j++) {
+    box(0, 0.061 + j * 0.091, 1.38 - j * 0.46, 8.98 - j * 0.14, 0.12, 1.02, s, marble);
+    gild(0, 0.075 + j * 0.091, 1.91 - j * 0.46, 8.68 - j * 0.14, 0.022);
+  }
+  box(0, 0.16, -6.76, 11.88, 0.42, 13.56, screenWall, marble);
+  box(0, 4.21, end - 0.25, 12.2, 8.59, 0.5, screenWall, wall);
+  box(0, 8.38, -6.8, 12, 0.44, 13.33, p, wall);
+  const lintel = style === "prism" ? 11 : style === "fins" ? 12 : height;
+  box(0, (lintel + 5.4) / 2, -1.16, 11.8, lintel - 5.4, 2, p, wall);
+  if (style !== "fins" && style !== "prism") box(0, height - 0.22, -7, 12, 0.44, 12, p, metal);
+  for (const side of both) {
+    // Deep window bays with bronze mullions around the sides of the storefront.
+    for (let k = 0; k < 5; k++) {
+      const z = -1.59 - k * 2.38;
+      const x = side * 6.18;
+      box(x, 3.27, z, 0.11, 4.54, 1.98, 0x344553, mirror);
+      box(x + 0.063 * side, 3.22, z, 0.036, 4.26, 1.7, 0x754723, lamp);
+      for (let l = -3; l <= 3; l++)
+        box(x + 0.08 * side, 3.28, z + l * 0.256, 0.13, 4.48, 0.067, a, wood);
+      for (let l = 0; l < 3; l++)
+        box(x + 0.12 * side, 1.06 + l * 2.19, z, 0.2, 0.104, 2.18, a, metal);
+      box(x, 7.65, z, 0.19, 3.14, 1.98, p, mirror);
+    }
+    for (let j = 0; j < 6; j++)
+      box(side * (4.42 + j * 0.276), 2.87, 0.63, 0.133, 5.35, 0.16, a, metal);
+  }
+  box(0, 5.43, 0.06, 8.83, 0.33, 0.48, a, metal);
+  gild(0, 5.28, 0.34, 8.74, 0.041);
+  glow(0, 5.36, 0.41, 11, 0.86);
+  for (let j = 0; j < 8; j++)
+    box(0, 5.17, -0.15 - j * 0.34, 9, 0.12, 0.17, j % 3 ? 0xa1653e : 0xffffff, j % 3 ? wood : warm);
+  const doors = both.map((side) => {
+    const leaf = new T.Group();
+    const frame = (x: number, y: number, w: number, h: number, mat: T.Material, depth = 0.074) => {
+      const part = new T.Mesh(new T.BoxGeometry(w, h, depth), mat);
+      part.position.set(x, y, 0);
+      leaf.add(part);
+    };
+    frame(0, 2.79, 2.61, 4.84, glass);
+    for (const q of both) {
+      frame(1.29 * q, 2.79, 0.07, 4.92, mirror);
+      frame(0, 2.79 + 2.4 * q, 2.6, 0.075, metal);
+    }
+    frame(-1.1 * side, 2.42, 0.08, 1.3, metal, 0.185);
+    leaf.position.set(1.33 * side, 0, 0.036);
+    group.add(leaf);
+    return leaf;
+  });
+  // The silhouette, ceiling structure and exhibits belong to the same architectural motif.
+  switch (style) {
+    case "prism": {
+      const gem = new T.OctahedronGeometry(1);
+      for (const q of both) {
+        beam([5.94 * q, 0, 0.76], [5.94 * q, 11, 0.76], 0.062);
+        beam([4.34 * q, 0.42, 0.78], [4.34 * q, 5.5, 0.78], 0.056);
+        box(5.14 * q, 2.86, 0.69, 1.41, 5.27, 0.12, 0x495667, mirror);
+      }
+      const points = [
+        [-5.8, 5.53, 0.68],
+        [-5.8, 11, 1.24],
+        [-0.6, 17.7, 0.15],
+        [5.7, 14, 0.63],
+        [5.84, 5.44, 0.77],
+        [0.6, 6, 1.26],
+      ];
+      const center = [0.65, 11.54, 1.56];
+      for (let j = 0; j < points.length; j++) {
+        const u = points[j],
+          v = points[(j + 1) % points.length];
+        const tri = new T.BufferGeometry();
+        tri.setAttribute("position", new T.Float32BufferAttribute([...v, ...u, ...center], 3));
+        tri.computeVertexNormals();
+        put(
+          tri,
+          mirror,
+          [0x8597af, 0x566679, 0x364362, 0x64574a, 0x273948, 0x917e65][j],
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+        );
+        beam(u, v, 0.065, a, metal);
+        beam(u, center, 0.026);
+      }
+      for (const side of both)
+        for (let j = 0; j < 9; j++) {
+          put(
+            gem,
+            mirror,
+            j % 2 ? a : 0x74889d,
+            side * (5.24 + 0.09 * Math.sin(j)),
+            2.5 + (j % 4),
+            -3.9 - j,
+            0.64,
+            1.41,
+            0.66,
+            0.21,
+            j,
+            j * 0.21,
+          );
+          beam([side * 5.41, 6, -5 - j], [side * 2.6, 8, -3 - j], 0.042);
+        }
+      for (let j = 0; j < 6; j++)
+        put(
+          gem,
+          mirror,
+          a,
+          Math.cos(j) * 3,
+          7.25 + 0.3 * Math.sin(j),
+          -8 + Math.sin(j) * 2,
+          0.46,
+          0.62,
+          0.62,
+          0.34,
+          j,
+        );
+      break;
+    }
+    case "rotunda":
+      for (let j = -23; j <= 23; j++) {
+        const t = j * 0.053,
+          x = 6.32 * Math.sin(t),
+          z = 6.32 * Math.cos(t) - 4.64;
+        box(x, 7.88, z, 0.37, 4.93, 0.39, p, metal, t);
+        for (let k = 0; k < 5; k++)
+          put(
+            sphere,
+            k % 2 ? lamp : mirror,
+            a,
+            x + Math.sin(t) * 0.24,
+            5.96 + k * 0.94,
+            z + Math.cos(t) * 0.24,
+            0.034,
+            0.034,
+            0.034,
+          );
+      }
+      for (let j = 0; j < 6; j++) {
+        ring(0, 6.18 + j * 0.34, -8, 3.99 - j * 0.54, true);
+        disc(0, 0.39 + j * 0.045, -9, 5.65 - j * 0.29, 0.057, j % 2 ? p : a, metal);
+      }
+      for (const q of both) disc(q * 4.6, 2.32, -12.04, 0.88, 4.21, p, stucco);
+      break;
+    case "fins":
+      for (let j = -19; j <= 19; j++) {
+        const x = j * 0.31,
+          h = 15.82 - Math.abs(x + 1.6) * 0.49;
+        box(x, (h + 5.46) / 2, 0.37, 0.132, h - 5.46, 0.66, j % 3 ? p : 0x18745a, mirror);
+        if (Math.abs(x) > 4.38) box(x, 2.79, 0.52, 0.12, 5.52, 0.72, p, mirror);
+      }
+      for (let j = -6; j <= 6; j++) {
+        const h = 6.68 + j * 0.21,
+          z = -11.89 - j * 0.12;
+        box(j * 0.92, h / 2, z, 0.9, h, 0.21, p, mirror, -0.22);
+        beam([j * 0.92 - 0.46, h - 0.11, z + 0.05], [j * 0.92 + 0.46, h + 0.11, z + 0.25], 0.051);
+        gild(j * 0.92 + 0.41, h / 2, z + 0.25, 0.027, h);
+      }
+      for (let j = 0; j < 4; j++) box(-4.12 + j * 2.63, 7.44, -7, 0.16, 1.27, 11.2, a, metal);
+      ring(0, 0.405, -8, 5.04, true);
+      break;
+    case "ribbon":
+      for (let j = 0; j < 17; j++) {
+        const pts = Array.from({ length: 10 }, (_, k) => [
+          k * 1.29 - 5.8,
+          6.45 + 0.77 * Math.sin(k * 0.88 + j * 0.26) + j * 0.066,
+          -4 - j * 0.46 + 0.5 * Math.sin(k),
+        ]);
+        curve(pts, j % 4 ? 0.23 : 0.058, j % 4 ? s : 0xffffff, j % 4 ? marble : warm);
+      }
+      for (let j = 0; j < 3; j++)
+        disc(
+          0,
+          0.48 + j * 0.135,
+          -9,
+          4.45 - j * 0.18,
+          0.157,
+          j === 1 ? a : s,
+          j === 1 ? metal : marble,
+        );
+      for (let j = 0; j < 12; j++)
+        ring(-5.5 + j, 10.31 + 0.29 * Math.cos(j), 0.43, 0.79).material = m.metal;
+      for (const side of both) disc(side * 4.98, 2.71, 0.25, 0.94, 5.37, s, marble);
+      break;
+    case "stage":
+      for (let j = 0; j < 7; j++) {
+        const z = 0.84 - j * 2,
+          y = j ? 6.35 : 11.5;
+        curve(
+          [
+            [-6, y - 0.4, z],
+            [-2, y + 1.53, z],
+            [2, y + 1.34, z],
+            [6, y - 0.66, z],
+          ],
+          0.36,
+          s,
+          metal,
+        );
+        for (let k = 0; k < 8; k++)
+          beam([-5.6 + k * 1.4, y, z], [-4.2 + k * 1.4, y + 0.83, z], 0.073, a, metal);
+        for (const d of both) {
+          glow(d * 3.61, y - 0.2, z, 1.32, 1.32);
+          disc(d * 3.61, y, z, 0.28, 0.73, a, mirror);
+        }
+      }
+      for (let i = 0; i < 4; i++)
+        box(0, 0.46 + i * 0.11, -10, 10 - i * 0.4, 0.115, 7 - i * 0.48, s, metal);
+      break;
+    case "bottle":
+      for (const q of both)
+        for (let j = 0; j < 6; j++) {
+          const z = 0.25 - j * 2.11,
+            h = 3.86 + 1.06 * Math.sin(j),
+            x = q * 4.89;
+          disc(x, h / 2, z, 0.81, h, j % 2 ? s : p, metal);
+          disc(x, h, z, 0.83, 0.1, a, mirror);
+          disc(x, h + 0.37, z, 0.51, 0.67, s, mirror);
+          ring(x, h - 0.21, z, 0.82, true);
+        }
+      for (let j = 0; j < 21; j++)
+        put(
+          sphere,
+          mirror,
+          j % 2 ? s : a,
+          Math.sin(j * 4.1) * 4.42,
+          6.49 + Math.sin(j) * 0.92,
+          -5 - j * 0.31,
+          0.13 + j * 0.012,
+          0.13 + j * 0.012,
+          0.13 + j * 0.012,
+        );
+      break;
+    case "spectrum":
+      for (let j = -15; j <= 15; j++) {
+        const tint = new T.Color().setHSL((j + 16) / 32, 0.55, 0.49).getHex();
+        box(j * 0.38, 10.32 + 0.64 * Math.sin(j * 0.33), 0.46, 0.33, 2.7, 0.44, tint, metal, 0.39);
+        box(
+          j * 0.364,
+          7.38 - Math.cos(j * 0.32) * 0.45,
+          -7.6,
+          0.336,
+          1,
+          10,
+          tint,
+          stucco,
+          0,
+          j * 0.022,
+        );
+        gild(j * 0.364, 6.91 - Math.cos(j * 0.32) * 0.45, -2.55, 0.23, 0.03);
+      }
+      break;
+    case "garden":
+      for (const q of both)
+        for (let j = 0; j < 4; j++)
+          palm(q * (4.82 - 0.32 * Math.sin(j)), 1.35 - j * 4.31, 3.46 + 0.91 * Math.cos(j));
+      for (let j = 0; j < 12; j++)
+        curve(
+          [
+            [-5.5, 0.44, -j],
+            [-5, 5, -j],
+            [0, 8, -j],
+            [5, 5, -j],
+            [5.5, 0.44, -j],
+          ],
+          0.104,
+          a,
+          wood,
+        );
+      disc(0, 0.4, -9, 4.55, 0.06, 0x5f9f9e, mirror);
+      break;
+    case "cliff":
+      for (const q of both)
+        for (let j = 0; j < 16; j++) {
+          box(
+            q * 5.62,
+            j * 0.46 + 0.42,
+            -5,
+            1.68 + 0.52 * Math.sin(j),
+            0.425,
+            12 + Math.cos(j) * 1.44,
+            j % 3 ? s : 0x8b9899,
+            limestone,
+            0.037 * Math.sin(j),
+          );
+        }
+      for (let j = -11; j <= 11; j++)
+        box(j * 0.44, 4.08, -12, 0.29, 7.41, 0.16, j % 2 ? 0x82cddd : p, mirror, 0.27);
+      ring(0, 0.48, -8, 3.62, true);
+      break;
+    case "fold":
+      for (let k = 0; k < 9; k++) {
+        const z = 0.96 - k * 1.63;
+        for (const side of both)
+          box(
+            side * 2.74,
+            k ? (k >= 6 ? 7.86 : 7.18) : 11.18,
+            z,
+            5.95,
+            0.24,
+            1.92,
+            k % 2 ? s : a,
+            wood,
+            0,
+            0.34 * side * (k % 2 ? 1 : -1),
+          );
+      }
+      for (let j = 0; j < 12; j++)
+        box(
+          (j % 2 ? 1 : -1) * 5.04,
+          0.94 + Math.floor(j / 2) * 0.82,
+          -10.72,
+          1.31,
+          0.79,
+          1.32,
+          j % 3 ? s : a,
+          wood,
+          j * 0.81,
+        );
+      break;
+    case "orbit":
+      for (let j = 0; j < 5; j++) {
+        const hoop = ring(0, 6.4, -8, 2 + j * 0.78, true);
+        hoop.rotation.y = j * 0.11;
+        for (const q of both)
+          put(
+            sphere,
+            mirror,
+            [p, a, s][j % 3],
+            q * (4.84 + 0.22 * Math.cos(j)),
+            1.36 + j * 1.11,
+            -5.8 - j * 0.85,
+            0.51,
+            0.51,
+            0.51,
+          );
+      }
+      for (const q of both) ring(q * 4.74, 9.75, 0.74, 1.19);
+      break;
+
+    case "bridge":
+      for (const q of both) {
+        curve(
+          [
+            [q * 4.4, 11, 0.4],
+            [q * 5, 6, -4],
+            [q * 4, 6, -11],
+            [q * 4, 8, -13],
+          ],
+          0.075,
+          a,
+          metal,
+        );
+        for (let j = 0; j < 14; j++) {
+          beam([q * 5, 0.36, -j], [q * 4, 7.55, -j], 0.04);
+          box(q * 4.55, 0.53 + j * 0.26, -j, 1.94, 0.19, 1.08, j % 2 ? p : a, wood);
+        }
+      }
+      break;
+    case "court":
+      for (const q of both)
+        for (let j = 0; j < 5; j++) {
+          const x = q * (j ? 4.96 : 4.24),
+            z = j ? 1 - j * 3 : 1.05;
+          disc(x, 3.16, z, 0.58, 6.17, s, marble);
+          for (const h of [0.34, 0.64, 5.52, 5.76]) disc(x, h, z, 0.83, 0.16, a, metal);
+        }
+      for (let j = 0; j < 3; j++)
+        for (const q of both)
+          beam([q * 6, 10 + j * 0.26, 0.82], [0, 12.51 + j * 0.26, 0.82], 0.23, s, marble);
+      for (let j = 0; j < 6; j++) box(0, 7.6, -2 - j * 1.88, 11.2, 0.83, 0.32, a, wood);
+      break;
+    case "studio":
+      for (let j = 0; j < 7; j++) {
+        const z = 1 - j * 2.2,
+          y = j ? 6.82 : 10.57,
+          w = 5.45 - j * 0.14;
+        for (const q of both) box(w * q, y * 0.5, z, 0.21, y, 0.32, a, metal);
+        box(0, y, z, 2 * w, 0.21, 0.34, p, wood);
+        gild(0, y - 0.12, z + 0.11, w * 2, 0.062);
+      }
+      break;
+    case "shutter":
+      for (let j = 0; j < 27; j++) {
+        const x = -5.46 + j * 0.42;
+        box(x, 8.57, 0.44, 0.55, 6.26, 0.21, j % 3 ? p : s, mirror, 0.95);
+        box(x, 7.36, -7, 0.32, 1.26, 11, j % 2 ? p : s, metal, 0, j * 0.093);
+      }
+      for (let j = 0; j < 9; j++) box(0, 1 + j * 0.79, -12.41, 11, 0.58, 0.72, s, mirror, 0.06 * j);
+      break;
+    case "canopy":
+      for (let j = 0; j < 10; j++) {
+        curve(
+          [
+            [-5.7, 7.67, -2 - j],
+            [-2, 6.41, -2 - j],
+            [2, 7.8, -2 - j],
+            [5.7, 6.6, -2 - j],
+          ],
+          0.61,
+          j % 2 ? a : s,
+          stucco,
+        );
+      }
+      for (const q of both)
+        for (let k = 0; k < 7; k++)
+          disc(q * (3.89 + k * 0.31), 3.31, 0.5 + Math.cos(k) * 0.22, 0.23, 6.16, s, marble);
+      disc(0, 0.53, -8, 4.51, 0.31, s, marble);
+      break;
+    case "twin":
+      for (const q of both) {
+        for (let j = 0; j < 4; j++) {
+          ring(q * (j ? 2.61 : 3.46), j ? 4.06 : 8.12, j ? -11.51 - j * 0.36 : 1, j ? 3.11 : 2.16);
+          disc(q * 4.92, 2.42, -2 - j * 2.91, 0.29, 4.66, a, metal);
+        }
+        box(q * 2.83, 0.41, -8, 5.59, 0.054, 9, q < 0 ? p : a, mirror);
+      }
+      break;
+    case "terminal":
+      for (let j = 0; j < 9; j++) {
+        const z = 0.69 - j * 1.46;
+        for (const q of both) {
+          beam([q * 5.34, 0.4, z], [q * 4.88, 6.92, z - 1.44], 0.19, s, metal);
+          beam([q * 5.34, 6.96, z], [0, 7.81, z - 1.44], 0.085);
+          box(q * 2.74, j ? 7.24 : 11.64, z, 5.74, 0.21, 1.58, a, mirror, 0, q * 0.19);
+        }
+      }
+      break;
+    case "library":
+      for (const q of both)
+        for (let k = 0; k < 8; k++) {
+          const x = q * 4.99,
+            y = 0.77 + k * 0.69;
+          box(x, y, -6, 1.48, 0.13, 13, a, wood);
+          for (let j = 0; j < 47; j++) {
+            box(
+              x,
+              y + 0.32,
+              -12 + j * 0.27,
+              1.22,
+              0.38 + 0.182 * Math.cos(j * 4 + k) ** 2,
+              0.245,
+              [p, 0x88402e, a, 0x38271e][(j + 3 * k) % 4],
+              wood,
+            );
+          }
+        }
+      for (let j = 0; j < 10; j++) box(0, 7.11, -j * 1.41, 11, 0.64, 0.43, a, wood);
+      break;
+    case "circuit":
+      for (const q of both)
+        for (let j = 0; j < 10; j++) {
+          const x = q * (4.62 + 0.66 * Math.sin(j)),
+            z = 1 - j * 1.41,
+            y = 2.4 + 2 * Math.cos(j);
+          put(sphere, metal, a, x, y, z, 0.23, 0.23, 0.23);
+          beam([x, y, z], [x, 6.73, z], 0.044, 0x4ebaff, m.enamel);
+          beam([x, 6.73, z], [0, 7.64, z], 0.044, 0x4ebaff, m.enamel);
+          glow(x, y, z + 0.23, 1.4, 1.4);
+        }
+      for (let j = 0; j < 3; j++) ring(0, 0.44, -8, 3.34 + j * 0.26, true).material = m.enamel;
+      break;
+    case "exchange":
+      for (const q of both)
+        for (let k = 0; k < 4; k++) {
+          box(q * 5, 0.45 + k * 1.57, -6, 1.6, 0.15, 13, a, metal);
+          for (let j = 0; j < 8; j++) {
+            const z = -11.6 + j * 1.64;
+            box(q * 5, 1.2 + k * 1.57, z, 1.3, 1.28, 1.55, s, wood);
+            box(q * 5, 1.2 + k * 1.57, z, 1.36, 1.31, 0.15, p, metal);
+          }
+        }
+      for (let j = 0; j < 9; j++)
+        for (const q of both) beam([0, 8, -1.5 * j], [q * 5.84, 6, -1.5 * j], 0.17, p, metal);
+      break;
+    case "atelier":
+      for (let j = 0; j < 60; j++)
+        disc(
+          -5.64 + j * 0.19,
+          4.05,
+          -12.21 + 0.31 * Math.sin(j * 0.6),
+          0.163,
+          7.81,
+          j % 2 ? s : a,
+          stucco,
+        );
+      for (const q of both) {
+        for (let j = 0; j < 8; j++)
+          box(q * 4.83, 4, -1 - j * 1.5, 0.09, 7.31, 1.44, p, mirror, 0.29 * q);
+        box(q * 2.11, 0.49, -7, 0.06, 0.045, 12, 0xffffff, warm);
+      }
+      box(0, 0.44, -7, 4.13, 0.11, 12, s, marble);
+      break;
+    default: {
+      const missing: never = style;
+      throw Error(missing);
+    }
+  }
+  // Deep cornices, shopfront reveals and lit clerestories above the arcade.
+  if (stop.segment !== "sea") {
+    const eaves = height - 0.13;
+    const classic = ["court", "library", "atelier", "garden"].includes(style);
+    const louvres = ["circuit", "exchange", "twin", "bridge", "terminal"].includes(style);
+    if (classic) {
+      for (let i = 0; i < 3; i++) {
+        box(0, eaves + i * 0.135, 0.18, 12.27 + i * 0.24, 0.14, 0.68 + i * 0.23, s, marble);
+        for (const q of both)
+          box(q * 6.01, eaves + i * 0.135, -6.43, 0.4 + i * 0.2, 0.14, 13.5, s, marble);
+      }
+    }
+    if (louvres) {
+      for (let j = -14; j <= 14; j++) {
+        const x = j * 0.405,
+          h = eaves - 5.46;
+        box(x, 5.46 + h / 2, 0.32, 0.096, h, 0.81, j % 3 ? p : a, mirror, 0.26);
+        if (j % 3 === 0) gild(x, 5.46 + h / 2, 0.742, 0.016, h);
+      }
+    } else if (!["spectrum", "shutter", "fold"].includes(style)) {
+      for (const q of both) {
+        for (let j = 0; j < 3; j++) {
+          const x = q * (3.9 + 0.79 * j);
+          box(x, 7.92, 0.092, 0.71, 4.41, 0.19, 0x443428, mirror);
+          box(x, 7.92, 0.201, 0.58, 4.21, 0.048, 0xa36c40, lamp);
+          for (let k = -2; k <= 2; k++) box(x + k * 0.128, 7.92, 0.28, 0.056, 4.27, 0.11, p, wood);
+          for (let k = -2; k <= 2; k++) box(x, 7.92 + k * 0.8, 0.28, 0.63, 0.06, 0.14, a, metal);
+        }
+      }
+    }
+    for (const q of both) {
+      const x = q * 5.66;
+      box(x, 3.82, 0.83, 0.264, 1.34, 0.27, 0xffffff, lamp);
+      for (const k of [-1, 1]) box(x, 3.82 + k * 0.68, 0.83, 0.41, 0.17, 0.4, a, metal);
+      glow(x, 3.8, 1.04, 1.28, 3.18);
+    }
+  }
+  const circular = ["rotunda", "fins", "prism", "orbit", "garden", "bottle"].includes(style);
+  const faceZ = style === "rotunda" ? 2.1 : style === "prism" ? 1.73 : 1.24;
+  if (circular) {
+    put(cylinder, m.signage, sign, 0, cap, faceZ, 2.41, 0.23, 2.41, Math.PI / 2);
+    ring(0, cap, faceZ + 0.125, 2.39);
+    ring(0, cap, faceZ + 0.06, 2.47).material = metal;
+    put(cylinder, metal, a, 0, cap, faceZ - 0.23, 2.44, 0.38, 2.44, Math.PI / 2);
+    for (let i = 0; i < 36; i++) {
+      const theta = (Math.PI * i) / 18;
+      glow(Math.cos(theta) * 2.15, cap + Math.sin(theta) * 2.15, faceZ + 0.055, 1.04, 1.04);
+    }
+  } else {
+    const signHeight = ["bridge", "twin", "exchange", "terminal", "fold", "canopy"].includes(style)
+      ? 3.66
+      : 4.12;
+    box(0, cap, faceZ - 0.4, 6.89, signHeight + 0.09, 0.77, a, metal);
+    box(0, cap, faceZ, 6.81, signHeight, 0.2, sign, m.signage);
+    for (const q of both) gild(0, cap + q * (signHeight / 2 - 0.02), faceZ + 0.12, 6.82, 0.036);
+  }
+  for (const d of both) {
+    const x = d * 4.93;
+    disc(x, 0.44, 1.95, 0.54, 0.86, s, marble);
+    for (let j = 0; j < 19; j++)
+      put(
+        sphere,
+        m.plaster,
+        j % 2 ? 0x526620 : 0x78934e,
+        x + 0.32 * Math.cos(j),
+        0.99,
+        1.95 + 0.32 * Math.sin(j),
+        0.128,
+        0.26 + 0.25 * Math.cos(j * 2) ** 2,
+        0.084,
+        j,
+        0.2,
+        j * 0.69,
+      );
+  }
+
+  // Bronze light wells and inlaid steps lead to each exhibition.
+  // Light pools at the threshold and the rear wall anchor the displays.
+  for (const q of both) {
+    box(q * 4.11, 1.22, -3.21, 1.24, 1.7, 0.71, s, marble);
+    box(q * 4.11, 2.09, -3.21, 1.28, 0.045, 0.78, a, metal);
+    box(q * 4.11, 2.16, -3.21, 1.2, 0.042, 0.69, 0xffffff, lamp);
+    glow(q * 4.11, 2.24, -3.17, 2.44, 1.22);
+    for (let k = 0; k < 3; k++) {
+      const x = q * (4.07 + k * 0.27);
+      box(x, 2.51 + k * 0.16, -3.21, 0.21, 0.68 + k * 0.33, 0.25, p, mirror, Math.PI / 4);
+    }
+  }
+  if (style === "fins") {
+    for (let j = -19; j <= 19; j++) {
+      const x = j * 0.31,
+        h = 15.82 - Math.abs(x + 1.6) * 0.49;
+      box(x, h - 0.078, 0.73, 0.314, 0.068, 0.15, 0xffffff, warm);
+      if (Math.abs(j) === 19) gild(x, (h + 5.46) / 2, 0.76, 0.039, h - 5.46);
+    }
+    for (let j = 0; j < 3; j++) {
+      const line = Array.from({ length: 9 }, (_, k) => [
+        -5.45 + k * 1.36,
+        5.93 + 0.42 * Math.sin(k * 0.78 + j * 0.48),
+        -6.15 + j * 0.35,
+      ]);
+      curve(line, 0.029, 0xffffff, warm);
+    }
+  }
+  const floorHeight =
+    style === "ribbon" ? 0.84 : style === "rotunda" ? 0.7 : style === "stage" ? 0.92 : 0.387;
+  if (layout === "fan" || layout === "suite" || layout === "stage" || layout === "niche") {
+    for (const q of both) {
+      for (let j = 0; j < 7; j++) {
+        const z = -5 - j;
+        box(q * 4.89, 6.39, z, 0.54, 0.1, 0.5, a, metal);
+        box(q * 4.89, 6.33, z, 0.37, 0.028, 0.37, 0xffffff, lamp);
+        glow(q * 4.89, 6.25, z, 1.53, 1.53);
+      }
+      beam(
+        [q * 1.9, floorHeight + 0.016, -3],
+        [q * 3.9, floorHeight + 0.016, -10],
+        0.028,
+        0xffffff,
+        warm,
+      );
+    }
+  }
+  if (style === "ribbon" || style === "canopy" || style === "atelier") {
+    for (const q of both) {
+      disc(q * 3.4, 0.76, -7.1, 0.83, 1.04, s, marble);
+      disc(q * 3.4, 1.29, -7.1, 0.85, 0.046, a, metal);
+      for (let k = 0; k < 3; k++) {
+        const x = q * (3.4 + k * 0.08),
+          z = -7.1 - 0.09 * k;
+        box(
+          x,
+          1.5 + k * 0.33,
+          z,
+          0.79 - k * 0.16,
+          0.32,
+          0.71 - k * 0.17,
+          k === 1 ? p : s,
+          stucco,
+          0.35 * k,
+        );
+        box(x, 1.5 + k * 0.33, z, 0.072, 0.335, 0.74 - k * 0.17, a, mirror, 0.35 * k);
+      }
+    }
+  }
+  if (style === "fins" || style === "prism" || style === "rotunda") {
+    for (const q of both) {
+      box(q * 3.45, 0.62, -5.03, 1.79, 0.46, 0.79, p, wood);
+      box(q * 3.45, 0.88, -5.03, 1.81, 0.13, 0.84, s, stucco);
+      box(q * 3.45, 0.55, -5.03, 1.82, 0.038, 0.85, a, metal);
+    }
+  }
+  const logo = new T.Mesh(
+    new T.PlaneGeometry(),
+    new T.MeshBasicMaterial({
+      transparent: true,
+      fog: false,
+      toneMapped: false,
+      depthWrite: false,
+    }),
+  );
+  logo.position.set(0, cap, faceZ + 0.21);
+  logo.visible = false;
+  logo.renderOrder = 4;
+  group.add(logo);
+  const brand = logo.clone();
+  let plaqueMount: T.Group | undefined;
+  brand.position.set(layout === "suite" ? 3.57 : 0, layout === "suite" ? 4.94 : 6.12, -10.43);
+  if (
+    layout === "suite" ||
+    ["prism", "cliff", "fold", "orbit", "rotunda", "court", "bridge", "exchange"].includes(style)
+  ) {
+    const plaque = new T.Mesh(
+      new T.BoxGeometry(2.1, 0.99, 0.24),
+      new T.MeshBasicMaterial({ color: sign, toneMapped: false }),
+    );
+    plaque.position.z = -0.21;
+    const inset = new T.Mesh(new T.BoxGeometry(2.12, 0.033, 0.04), warm);
+    inset.position.set(0, -0.5, -0.06);
+    const mount = new T.Group();
+    mount.add(plaque, inset);
+    group.add(mount);
+    // The mark and panel share a center even after a change of orientation.
+    mount.position.copy(brand.position);
+    plaqueMount = mount;
+  }
+  brand.visible = false;
+  group.add(brand);
+  finish();
+  return { group, doors, logo, brand, plaqueMount, floorHeight, width: circular ? 3.76 : 5.56 };
+}

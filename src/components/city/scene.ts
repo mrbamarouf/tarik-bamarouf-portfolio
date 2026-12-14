@@ -1,359 +1,431 @@
 import * as T from "three";
-import { cityModel } from "./architecture";
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
+import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import { cityModel, palette } from "./architecture";
 import { seafront } from "./atmosphere";
-import { entrances, first, screens, type SceneState } from "./collection";
+import { buildWorld } from "./worlds";
+import { exhibition } from "./exhibition";
+import { stops, itinerary, look, through, type Pose } from "./route";
+import type { SceneState } from "./collection";
 
-const clamp = T.MathUtils.clamp;
-const mix = T.MathUtils.lerp;
-const smooth = (v: number) => T.MathUtils.smoothstep(v, 0, 1);
-const v3 = (...p: [number, number, number]) => new T.Vector3(...p);
-
+const { lerp, clamp, smoothstep } = T.MathUtils;
 export function startScene(canvas: HTMLCanvasElement, state: SceneState, onReady: () => void) {
   const root = canvas.closest<HTMLElement>(".jc")!;
-  const links = Array.from(root.querySelectorAll<HTMLElement>("[data-sign]"));
+  const links = [...root.querySelectorAll<HTMLElement>("[data-sign]")];
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
     alpha: false,
     powerPreference: "high-performance",
   });
-  const scene = new T.Scene();
-  const camera = new T.PerspectiveCamera(48, 1, 0.06, 490);
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(49, 1, 0.065, 650);
   const env = seafront(scene);
-  const { doors, warm, lamp, glass } = cityModel(scene);
-  // Soft pools of light inside the shop windows stay on through twilight.
-  for (const [i, power] of [
-    [0, 43],
-    [1, 54],
-    [3, 35],
-  ]) {
-    const { x, z } = entrances[i];
-    const light = new T.PointLight(0xffa351, power, 7);
-    light.position.set(x, 3.3, z - 1.38);
-    scene.add(light);
-  }
-  const sun = new T.DirectionalLight(0xffe1ba, 2);
-  sun.position.set(38, 41, 16);
-  const ambient = new T.HemisphereLight(0xe0efff, 0xecc6a4, 1.6);
-  const hall = new T.PointLight(0xffdfab, 78, 21, 1.7);
-  hall.position.set(first.x + 2, 6.8, -57.8);
-  const sill = new T.PointLight(0xffb362, 15, 9);
-  sill.position.set(first.x, 2.4, -51.9);
-  const fog = new T.FogExp2(0xe0efff, 0.005);
-  scene.fog = fog;
-  scene.add(sun, ambient, hall, sill);
-  const loader = new T.TextureLoader();
-  const textures = new Set<T.Texture>();
+  const m = palette(),
+    exterior = new T.Group();
+  scene.add(exterior);
+  cityModel(exterior, m);
   let dead = false;
-  function load(src: string, ready: (img: HTMLImageElement) => void) {
-    const tex = loader.load(src, (t) => {
-      if (!dead) ready(t.image as HTMLImageElement);
-    });
-    tex.colorSpace = T.SRGBColorSpace;
-    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    textures.add(tex);
-    return tex;
-  }
-  // Keep the pixels of each logo intact. Only transparent padding falls outside the decal.
-  function logo(index: number, x: number, y: number, z: number, width: number) {
-    const mesh = new T.Mesh(
-      new T.PlaneGeometry(),
-      new T.MeshBasicMaterial({
-        transparent: true,
-        depthWrite: false,
-        toneMapped: false,
-        fog: false,
-      }),
-    );
-    mesh.position.set(x, y, z);
-    mesh.visible = false;
-    const bounds = [
-      [389, 309, 795, 310],
-      [36, 36, 1382, 526],
-      [299, 154, 909, 557],
-      [336, 149, 991, 642],
-      [90, 127, 888, 737],
-    ][index];
-    mesh.material.map = load(entrances[index].src, (img) => {
-      const [left, top, w, h] = bounds;
-      const tex = mesh.material.map!;
-      tex.repeat.set(w / img.width, h / img.height);
-      tex.offset.set(left / img.width, 1 - (top + h) / img.height);
-      mesh.scale.set(width, (width * h) / w, 1);
-      mesh.visible = true;
-    });
-    scene.add(mesh);
-    return mesh;
-  }
-  entrances.forEach(({ x, y, z, w }, i) => logo(i, x, y, z, w));
-  const brand = logo(2, first.x + 4.95, 5.72, -64.6, 3.1);
-
-  const gallery = new T.Group();
-  scene.add(gallery);
-  const frame = new T.BoxGeometry(1, 1, 1);
-  const brass = new T.MeshStandardMaterial({ color: 0xe2a24f, metalness: 0.44, roughness: 0.33 });
-  const reflection = new T.MeshBasicMaterial({
-    transparent: true,
-    opacity: 0.13,
-    depthWrite: false,
-    side: T.DoubleSide,
-  });
-  const panels = screens.map((src) => {
-    const node = new T.Group();
-    const face = new T.Mesh(
-      new T.PlaneGeometry(),
-      new T.MeshBasicMaterial({ toneMapped: false, fog: false }),
-    );
-    const reflected = new T.Mesh(face.geometry, reflection.clone());
-    const casing = new T.Mesh(frame, brass);
-    const edge = new T.Mesh(frame, warm);
-    const foot = new T.Mesh(frame, warm);
-    face.position.z = 0.092;
-    edge.position.z = 0.052;
-    foot.position.y = -0.13;
-    reflected.rotation.x = Math.PI;
-    node.add(casing, edge, face, foot, reflected);
-    gallery.add(node);
-    return { node, face, reflected, casing, edge, foot, src, ratio: 2, ready: false };
-  });
-  function prepare(i: number) {
-    const p = panels[i];
-    if (p.face.material.map) return;
-    const tex = load(p.src, (img) => {
-      p.ratio = img.width / img.height;
-      p.ready = true;
-      p.face.material.needsUpdate = true;
-      p.reflected.material.needsUpdate = true;
-    });
-    p.face.material.map = tex;
-    p.reflected.material.map = tex;
-  }
-  let w = 0,
-    h = 0,
-    aspect = 1,
-    pan = state.pan,
-    slide = state.slide,
-    travel = 0,
-    night = +state.night,
-    prev = 0,
-    elapsed = 0;
-  let stillFrames = 0;
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const resize = () => {
-    stillFrames = 0;
-    w = canvas.clientWidth;
-    h = canvas.clientHeight;
-    if (!w || !h) return;
-    aspect = w / h;
-    renderer.setPixelRatio(
-      Math.min(devicePixelRatio, Math.sqrt(2400000 / w / h), aspect < 1 ? 1.65 : 1.45),
-    );
-    renderer.setSize(w, h, false);
-  };
-  const resizeObserver = new ResizeObserver(resize);
-  resizeObserver.observe(canvas);
-  resize();
-  const dayFog = new T.Color(0xd0e7fc),
-    nightFog = new T.Color(0x192c64);
-  const diffuse = new T.Color(0xffefcd),
-    moonlight = new T.Color(0x7896ff);
-  const skyLight = new T.Color(0xe0efff),
-    skyNight = new T.Color(0x627dd0);
-  const point = new T.Vector3();
-  function controls() {
-    const near = travel > 0.01 || state.inside;
-    links.forEach((button, i) => {
-      const { x, y, z, w: width } = entrances[i];
-      point.set(x, y, z).project(camera);
-      const dx = ((point.x + 1) * w) / 2,
-        dy = ((1 - point.y) * h) / 2;
-      const size = Math.max(
-        46,
-        Math.abs(((point.set(x + width * 0.55, y, z).project(camera).x + 1) * w) / 2 - dx) * 2,
-      );
-      const show = !near && point.z < 1 && dx > 0 && dx < w && dy > 0 && dy < h;
-      // Adjacent sign targets must not overlap on compact screens.
-      button.style.zIndex = i === 2 ? "1" : "";
-      button.style.visibility = show ? "visible" : "hidden";
-      if (!show) return;
-      button.style.width = size + "px";
-      button.style.height = Math.max(46, size * (i === 0 || i === 2 ? 0.97 : 0.62)) + "px";
-      button.style.transform =
-        "translate3d(" + (dx - size / 2) + "px," + dy + "px,0) translateY(-50%)";
-    });
-  }
-  // Four physical waypoints keep the lens on the centreline until it is inside.
-  function view() {
-    const mobile = aspect < 0.8,
-      tablet = aspect < 1.44;
-    const p = smooth(pan),
-      x = first.x;
-    const fovScale = clamp(aspect, 0.4, 2.25);
-    const baseHalfWidth = mobile ? 0.51 : tablet ? 0.685 : 0.8;
-    const endHalfWidth = mobile ? 0.54 : tablet ? 0.63 : 0.76;
-    const x0 = mobile ? -5.84 : tablet ? -2.15 : 0;
-    const z0 = mobile ? -3.2 : 0;
-    const from = v3(
-      mix(x0, mobile ? 7.35 : 10.18, p),
-      mix(mobile ? 6.35 : 6.7, 4.05, p),
-      mix(z0, mobile ? -35.5 : -29, p),
-    );
-    const destination = v3(x, 3.03, -55.5);
-    const dist = smooth(travel);
-    // Keep the approach to the right of the curved orange storefront.
-    const path = new T.CatmullRomCurve3(
-      [
-        from,
-        v3(Math.max(x, mix(from.x, x, 0.84)), mix(from.y, 2.81, 0.88), -43.3),
-        v3(x, 2.57, -51.9),
-        destination,
-      ],
-      false,
-      "catmullrom",
-      0.25,
-    );
-    camera.position.copy(path.getPoint(dist));
-    const wide = mix(baseHalfWidth, endHalfWidth, p);
-    const towardDoor = smooth(dist * 2.95);
-    const inside = smooth((dist - 0.69) / 0.31);
-    const half = mix(
-      mix(wide, clamp(aspect * 0.49, 0.55, 0.85), towardDoor),
-      clamp(aspect * 0.46, 0.6, 1.02),
-      inside,
-    );
-    camera.aspect = aspect;
-    camera.fov = (2 * Math.atan(half / fovScale) * 180) / Math.PI;
-    camera.rotation.order = "YXZ";
-    camera.rotation.y = mix(
-      mix(0, mobile ? -0.056 : -0.034, p),
-      Math.atan2(camera.position.x - x, Math.max(2, camera.position.z + 52)),
-      towardDoor * (1 - smooth((dist - 0.36) * 3.4)),
-    );
-    camera.rotation.x = 0;
-    const horizon = mix(mix(mobile ? 0.594 : 0.584, mobile ? 0.634 : 0.646, p), 0.512, towardDoor);
-    const vOffset = mix(horizon, mobile ? 0.446 : 0.484, inside);
-    camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[9] = 2 * vOffset - 1;
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    camera.updateMatrixWorld();
-    doors.forEach(
-      (d, i) => (d.position.x = x + (i ? 1 : -1) * (1.59 + 3.09 * smooth((travel - 0.17) / 0.37))),
-    );
-    gallery.visible = travel > 0.07;
-    if (gallery.visible) {
-      const width = mobile ? 7.12 : Math.min(7.18, 14 * half * 0.54);
-      const brandWidth = mobile ? 2.42 : half * 2.67;
-      brand.position.set(x + (mobile ? 1.82 : half * 4.32), mobile ? 6.1 : 4.55, -62.18);
-      brand.scale.set(brandWidth, (brandWidth * 557) / 909, 1);
-      const center = mobile ? 0 : -half * 2.03;
-      const vertical = half / fovScale;
-      panels.forEach((panel, i) => {
-        const offset = T.MathUtils.euclideanModulo(i - slide + 4.5, 9) - 4.5;
-        const d = Math.abs(offset);
-        if (d < 2.6) prepare(i);
-        panel.node.visible = d < 2.48 && offset > -1 && panel.ready;
-        if (!panel.node.visible) return;
-        const s = (1 - 0.53 * smooth(d) - 0.2 * smooth(d - 1)) * (offset < 0 ? 1 - smooth(d) : 1);
-        const dw = width * s,
-          dh = dw / panel.ratio;
-        panel.node.position.set(
-          x +
-            center +
-            Math.sign(offset) * width * (0.82 * Math.min(1, d) + 0.445 * Math.max(0, d - 1)),
-          mobile ? 3.12 : 3.05,
-          -62.45 - 0.83 * Math.min(2, d),
-        );
-        panel.node.rotation.y = mobile ? -0.034 : -0.155 + 0.065 * offset;
-        panel.face.scale.set(dw, dh, 1);
-        panel.reflected.scale.set(dw, dh, 1);
-        panel.reflected.position.set(0, -2 * (panel.node.position.y - 0.55), 0.08);
-        panel.casing.scale.set(dw + 0.1, dh + 0.12, 0.115);
-        panel.edge.scale.set(dw + 0.044, dh + 0.05, 0.049);
-        panel.foot.scale.set(dw, 0.055, 0.16);
-        panel.foot.position.y = -dh / 2 - 0.12;
-        if (!mobile && vertical < 0.42) panel.node.scale.setScalar(0.86);
-        else panel.node.scale.setScalar(1);
-      });
-    }
-    controls();
-    root.dataset.travel = travel === 1 ? "inside" : travel === 0 ? "city" : "moving";
-    root.style.setProperty("--intro-alpha", String((1 - smooth(pan * 2.7)) * (1 - towardDoor)));
-  }
-  let active = true,
-    raf = 0,
-    firstFrame = true;
-  function draw(now: number) {
-    if (dead) return;
-    raf = requestAnimationFrame(draw);
-    if (!active || document.hidden || state.paused || !w || !h) {
-      prev = 0;
+  new HDRLoader().load("/materials/venice_sunset-hdri.hdr", (hdr) => {
+    if (dead) {
+      hdr.dispose();
       return;
     }
-    // Static gallery and reduced-motion scenes do not need a permanent GPU loop.
-    const idle =
-      (travel === 1 || motion.matches) &&
-      travel === +state.inside &&
-      slide === state.slide &&
-      pan === state.pan &&
-      Math.abs(night - +state.night) < 0.001 &&
-      panels.every((p) => !p.face.material.map || p.ready);
-    if (idle && ++stillFrames > 8 && now - prev < 400) return;
-    if (!idle) stillFrames = 0;
-    const dt = prev ? Math.min(0.18, (now - prev) / 1000) : 1 / 60;
-    if (prev && dt < 1 / 65) return;
-    prev = now;
-    const ease = motion.matches ? 1 : 1 - Math.exp(-dt * 10);
-    pan = mix(pan, state.pan, ease);
-    if (Math.abs(pan - state.pan) < 0.0002) pan = state.pan;
-    const delta = T.MathUtils.euclideanModulo(state.slide - slide + 4.5, 9) - 4.5;
-    slide += delta * ease;
-    if (Math.abs(delta) < 0.0007) slide = state.slide;
-    if (state.inside) prepare(state.slide);
-    travel = motion.matches
-      ? +state.inside
-      : clamp(travel + ((state.inside ? 1 : -1) * dt) / 2.4, 0, 1);
-    if (!motion.matches) elapsed += dt;
-    night = mix(night, +state.night, motion.matches ? 1 : 1 - Math.exp(-dt * 3));
-    env.time.value = elapsed;
+    hdr.mapping = T.EquirectangularReflectionMapping;
+    scene.environment = hdr;
+  });
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  const sun = new T.DirectionalLight(0xffe6c8, 2);
+  sun.castShadow = true;
+  sun.shadow.mapSize.setScalar(innerWidth < 750 ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, {
+    left: -27,
+    right: 27,
+    top: 27,
+    bottom: -27,
+    near: 0.5,
+    far: 112,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.038;
+  sun.shadow.bias = -0.00023;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  const ambient = new T.HemisphereLight(0xe0efff, 0xcea985, 1.2);
+  const hall = new T.PointLight(0xffdc98, 86, 15);
+  const sill = new T.PointLight(0xffbe68, 36, 11);
+  scene.add(hall, sill, ambient, sun, sun.target);
+  const fog = new T.FogExp2(0xe0efff, 0.006);
+  scene.fog = fog;
+  const colors = [0xffe7c6, 0x789bea, 0xe4f1ff, 0x758ccd, 0xdceafb, 0x1f3262].map(
+    (v) => new T.Color(v),
+  );
+  const water = new Reflector(new T.PlaneGeometry(180, 180), {
+    textureWidth: 512,
+    textureHeight: 256,
+    clipBias: 0.003,
+    multisample: 0,
+  });
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(51, -0.678, -61);
+  const foil = water.material as T.ShaderMaterial;
+  foil.transparent = true;
+  foil.depthWrite = false;
+  foil.uniforms.clock = env.time;
+  foil.fragmentShader =
+    "uniform float clock;\n" +
+    foil.fragmentShader
+      .replace(
+        "texture2DProj( tDiffuse, vUv )",
+        "texture2D(tDiffuse,vUv.xy/vUv.w + vec2(.002,.006)*sin(vec2(55.,130.)*vUv.y + clock*1.91 + 6.*sin(vUv.x*25.)))",
+      )
+      .replace("blendOverlay( base.rgb, color ), 1.0", "base.rgb, .28");
+  scene.add(water);
+  // Reuse one planar capture for the polished floors. Only one reflector
+  // can be visible at a time, and a stationary view reuses the last capture.
+  const floor = new Reflector(new T.PlaneGeometry(11.4, 10), {
+    textureWidth: 512,
+    textureHeight: 320,
+    multisample: 0,
+    clipBias: 0.001,
+  });
+  const polish = floor.material as T.ShaderMaterial;
+  polish.transparent = true;
+  polish.depthWrite = false;
+  polish.fragmentShader = polish.fragmentShader.replace(
+    "blendOverlay( base.rgb, color ), 1.0",
+    "base.rgb, .24 * smoothstep(.0, .48, vUv.y/vUv.w)",
+  );
+  const capture = floor.onBeforeRender.bind(floor);
+  let nextCapture = 0;
+  floor.onBeforeRender = (...args) => {
+    if (nextCapture > 0) {
+      nextCapture--;
+      capture(...args);
+    }
+  };
+  floor.visible = false;
+  floor.rotation.x = -Math.PI / 2;
+  const renderReflection = water.onBeforeRender.bind(water);
+  let refresh = false;
+  water.onBeforeRender = (...args) => {
+    if (refresh) renderReflection(...args);
+  };
+  const loader = new T.TextureLoader();
+  const blocks = stops.map((stop) => {
+    const model = buildWorld(stop, m);
+    scene.add(model.group);
+    return { ...model, stop, pending: false };
+  });
+  function mark(block: (typeof blocks)[number]) {
+    if (block.pending) return;
+    block.pending = true;
+    const { stop, logo, brand, width } = block;
+    loader.load(stop.entry.logo, (t) => {
+      if (dead) {
+        t.dispose();
+        return;
+      }
+      const { width: w, height: h } = t.image;
+      if (w > 2048 || h > 2048) {
+        const down = document.createElement("canvas");
+        const scale = 2048 / Math.max(w, h);
+        down.width = Math.round(w * scale);
+        down.height = Math.round(h * scale);
+        down.getContext("2d")?.drawImage(t.image, 0, 0, down.width, down.height);
+        (t as T.Texture).image = down;
+        t.needsUpdate = true;
+      }
+      if (stop.entry.logo.includes(".svg") || stop.entry.logo.startsWith("data:image/svg")) {
+        const enlarged = document.createElement("canvas");
+        enlarged.width = w * 10;
+        enlarged.height = h * 10;
+        enlarged.getContext("2d")?.drawImage(t.image, 0, 0, w * 10, h * 10);
+        (t as T.Texture).image = enlarged;
+        t.needsUpdate = true;
+      }
+      const [x, y, u, v] = stop.entry.crop;
+      const relative = u <= 1;
+      t.offset.set(relative ? x : x / w, 1 - (relative ? y + v : (y + v) / h));
+      t.repeat.set(relative ? u : u / w, relative ? v : v / h);
+      t.colorSpace = T.SRGBColorSpace;
+      const r = relative ? (u * w) / (v * h) : u / v;
+      const size = Math.min(width, r * 3.11);
+      logo.scale.set(size, size / r, 1);
+      brand.scale
+        .copy(logo.scale)
+        .multiplyScalar(block.plaqueMount ? Math.min(1.84 / size, (0.87 * r) / size) : 0.36);
+      logo.material.map = t;
+      if (block.plaqueMount) block.plaqueMount.position.copy(brand.position);
+      logo.material.needsUpdate = true;
+      logo.visible = true;
+      brand.visible = true;
+    });
+  }
+  let width = 0,
+    height = 0,
+    aspect = 1,
+    route = itinerary(1),
+    progress = state.progress,
+    travel = 0,
+    night = +state.night;
+  let saved: Pose | undefined,
+    active = -1,
+    show: ReturnType<typeof exhibition> | undefined;
+  function resize() {
+    width = Math.max(canvas.clientWidth, 1);
+    height = Math.max(canvas.clientHeight, 1);
+    aspect = width / height;
+    route = itinerary(aspect);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.85, Math.sqrt(2300000 / (width * height))));
+    renderer.setSize(width, height, false);
+    camera.aspect = aspect;
+    nextCapture = 2;
+    if (saved) saved = route(Number(root.dataset.savedAt));
+  }
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  resize();
+  const vector = new T.Vector3(),
+    corner = new T.Vector3();
+  function buttons() {
+    blocks.forEach(({ stop, group, logo }, i) => {
+      const el = links[i];
+      if (!el) return;
+      let visible = group.visible && logo.visible && !state.target && !travel;
+      if (visible) {
+        logo.getWorldPosition(vector);
+        const length = camera.position.distanceTo(vector);
+        const front =
+          (camera.position.x - stop.x) * Math.sin(stop.yaw) +
+          (camera.position.z - stop.z) * Math.cos(stop.yaw);
+        corner.copy(vector);
+        corner.y += 1;
+        corner.project(camera);
+        vector.project(camera);
+        visible =
+          front > length * 0.25 &&
+          length < 88 &&
+          vector.z < 1 &&
+          vector.z > 0 &&
+          Math.abs(vector.x) < 0.966 &&
+          Math.abs(vector.y) < 0.84;
+        if (visible) {
+          const px = ((corner.y - vector.y) * height) / 2;
+          const w = Math.max(44, px * (logo.scale.x + 0.86)),
+            h = Math.max(44, px * (logo.scale.y + 1.12));
+          el.style.width = w + "px";
+          el.style.height = h + "px";
+          el.style.transform =
+            "translate3d(" +
+            (((1 + vector.x) * width) / 2 - w / 2) +
+            "px," +
+            (((1 - vector.y) * height) / 2 - h / 2) +
+            "px,0)";
+          el.style.zIndex = String(Math.round(80 - length));
+        }
+      }
+      el.style.visibility = visible ? "visible" : "hidden";
+    });
+  }
+  let then = 0,
+    tick = 0,
+    next = 0,
+    ready = false,
+    previousProgress = -1,
+    lastNight = -1,
+    refreshed = 0;
+  const shadowPos = new T.Vector3(99, 0, 99);
+  function draw(now: number) {
+    if (dead) return;
+    next = requestAnimationFrame(draw);
+    if (document.hidden || (ready && state.paused)) return;
+    const dt = Math.min(0.11, (now - then) / 1000);
+    const reduced = motion.matches;
+    const target = stops.findIndex((b) => b.entry.slug === state.target);
+    const still =
+      progress === state.progress &&
+      Math.abs(night - Number(state.night)) < 0.002 &&
+      ((active === target && travel === 1 && root.dataset.frame === String(state.slide)) ||
+        (target < 0 && !travel));
+    if (still && now - then < (travel || reduced ? 100 : 33)) return;
+    then = now;
+    if (!reduced) tick += dt;
+    if (active >= 0 && target !== active) {
+      travel = reduced ? 0 : Math.max(0, travel - dt / 1.54);
+      if (!travel) {
+        show?.dispose();
+        show = undefined;
+        active = -1;
+        delete root.dataset.frame;
+      }
+    }
+    if (active < 0) {
+      const to = target >= 0 ? target + 1 : state.progress;
+      const delta = to - progress;
+      const bend = progress >= 5 && progress <= 6 && Math.abs(delta) < 1.3;
+      const speed = bend ? 3.4 : Math.abs(delta) > 1.2 ? 1.9 : 5.45;
+      const distance = delta * (1 - Math.exp(-dt * speed));
+      progress += reduced ? delta : clamp(distance, -dt * 5.6, dt * 5.6);
+      if (Math.abs(to - progress) < 0.006) progress = to;
+      if (target >= 0 && progress === to) {
+        active = target;
+        saved = route(progress);
+        const b = blocks[active];
+        const snapshot = {
+          slug: b.stop.entry.slug,
+          segment: b.stop.segment,
+          progress,
+          position: saved.eye.toArray(),
+          look: look(saved).toArray(),
+          yaw: saved.yaw,
+          zoom: saved.zoom,
+          fov: saved.fov,
+          horizon: saved.horizon,
+        };
+        root.dataset.door = JSON.stringify(snapshot);
+        root.dataset.savedAt = String(progress);
+        try {
+          sessionStorage.setItem("jeddah-door", root.dataset.door);
+        } catch {
+          /* The in-memory pose survives storage restrictions. */
+        }
+        b.group.add(floor);
+        floor.position.set(0, b.floorHeight + 0.002, -8.07);
+        show = exhibition(b.stop.entry, b.group, m);
+      }
+    }
+    if (active >= 0 && active === target) travel = reduced ? 1 : Math.min(1, travel + dt / 2.24);
+    const pose =
+      active >= 0 && saved
+        ? through(stops[active], saved, travel, aspect)
+        : saved &&
+            !travel &&
+            progress === state.progress &&
+            progress === Number(root.dataset.savedAt)
+          ? saved
+          : route(progress);
+    camera.position.copy(pose.eye);
+    camera.rotation.y = pose.yaw;
+    camera.fov = pose.fov;
+    camera.zoom = pose.zoom;
+    camera.updateProjectionMatrix();
+    camera.projectionMatrix.elements[9] = pose.horizon * 2 - 1;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld();
+    if (active >= 0) {
+      const { plaqueMount, brand } = blocks[active];
+      const showBrand = aspect < 1.36 || blocks[active].stop.entry.layout === "suite";
+      brand.visible = showBrand && blocks[active].logo.visible;
+      if (plaqueMount) plaqueMount.visible = showBrand;
+      if (plaqueMount && blocks[active].stop.entry.layout === "suite") {
+        brand.position.set(aspect >= 1.36 ? 3.57 : 0, aspect >= 1.36 ? 4.94 : 5.98, -10.43);
+        plaqueMount.position.copy(brand.position);
+      }
+    }
+    floor.visible = travel > 0.52;
+    if (floor.visible && (travel !== 1 || Math.abs(night - Number(state.night)) > 0.002))
+      nextCapture = 2;
+    if (show && show.update(state.slide, aspect, pose.fov, dt, reduced)) {
+      if (root.dataset.frame !== String(state.slide)) nextCapture = 6;
+      root.dataset.frame = String(state.slide);
+    }
+    root.dataset.travel =
+      travel === 1
+        ? "inside"
+        : travel || target >= 0 || progress !== state.progress
+          ? "moving"
+          : "city";
+    root.dataset.position = progress.toFixed(3);
+    if (!travel && progress === state.progress)
+      root.dataset.pose = JSON.stringify({
+        position: pose.eye.toArray(),
+        yaw: pose.yaw,
+        horizon: pose.horizon,
+        fov: pose.fov,
+        zoom: pose.zoom,
+      });
+    const nearest = active >= 0 ? active : clamp(Math.round(progress) - 1, 0, blocks.length - 1);
+    blocks.forEach((b, i) => {
+      const inRange =
+        travel > 0.71
+          ? i === active
+          : Math.abs(i - nearest) <= 4 ||
+            (progress > 10 && i >= 11) ||
+            (progress > 4 && progress < 7 && i < 11);
+      b.group.visible = inRange;
+      if (inRange) mark(b);
+      b.doors.forEach((leaf, j) => {
+        leaf.position.x =
+          (j ? 1 : -1) * (1.33 + (active === i ? 2.58 * smoothstep(travel, 0.18, 0.54) : 0));
+      });
+    });
+    exterior.visible = travel < 0.71;
+    night = lerp(night, +state.night, reduced ? 1 : 1 - Math.exp(-dt * 3));
+    env.time.value = tick;
     env.night.value = night;
-    sun.intensity = mix(2.28, 0.47, night);
-    sun.color.copy(diffuse).lerp(moonlight, night);
-    ambient.color.copy(skyLight).lerp(skyNight, night);
-    ambient.intensity = mix(1.68, 0.85, night);
-    fog.color.copy(dayFog).lerp(nightFog, night);
-    lamp.color.setRGB(1, 0.74, 0.36).multiplyScalar(0.61 + night * 0.73);
-    warm.color.setRGB(1, 0.75, 0.4).multiplyScalar(1 + night * 0.34);
-    glass.opacity = 0.23 + night * 0.13;
-    view();
+    water.visible = progress < 6 && travel < 0.48;
+    refresh =
+      now - refreshed > 165 ||
+      Math.abs(previousProgress - progress) > 0.015 ||
+      (lastNight !== night && Math.abs(lastNight - night) > 0.02);
+    if (refresh) {
+      refreshed = now;
+      lastNight = night;
+      previousProgress = progress;
+    }
+    const b = blocks[nearest].stop;
+    if (shadowPos.distanceToSquared(pose.eye) > 7) {
+      shadowPos.copy(pose.eye);
+      sun.target.position.copy(look(pose));
+      sun.position.copy(sun.target.position).add(new T.Vector3(38, 34, 24));
+      renderer.shadowMap.needsUpdate = true;
+    }
+    sun.intensity = lerp(2.56, 0.34, night);
+    sun.color.copy(colors[0]).lerp(colors[1], night);
+    ambient.color.copy(colors[2]).lerp(colors[3], night);
+    ambient.intensity = lerp(1.36, 0.46, night);
+    scene.environmentIntensity = lerp(0.78, 0.205, night);
+    fog.color.copy(colors[4]).lerp(colors[5], night);
+    fog.density = 0.0073 * (1 - travel);
+    m.lamp.color.setRGB(1, 0.7, 0.32).multiplyScalar(0.64 + night * 0.72);
+    m.warm.color.setRGB(1, 0.73, 0.33).multiplyScalar(1 + night * 0.44);
+    m.glass.opacity = 0.215 + night * 0.05;
+    hall.position.copy(b.local(-2, 5.21, -7.34));
+    hall.color.setHex(b.entry.accent).lerp(colors[0], 0.54);
+    hall.intensity = 98 + night * 34;
+    sill.position.copy(b.local(1.6, 3.3, -0.91));
+    sill.intensity = 37 + night * 21;
+    buttons();
     renderer.render(scene, camera);
-    if (firstFrame) {
-      firstFrame = false;
+    if (!ready) {
+      ready = true;
       onReady();
     }
   }
-  const visibility = new IntersectionObserver(([entry]) => {
-    active = entry.isIntersecting;
-  });
-  visibility.observe(canvas);
-  raf = requestAnimationFrame(draw);
+  next = requestAnimationFrame(draw);
   return () => {
     dead = true;
-    cancelAnimationFrame(raf);
-    visibility.disconnect();
-    resizeObserver.disconnect();
-    const materials = new Set<T.Material>([reflection]);
-    scene.traverse((obj) => {
-      if (obj instanceof T.Mesh || obj instanceof T.Points) {
-        obj.geometry.dispose();
-        materials.add(obj.material);
-        if (obj instanceof T.InstancedMesh) obj.dispose();
+    cancelAnimationFrame(next);
+    observer.disconnect();
+    show?.dispose();
+    water.dispose();
+    floor.dispose();
+    sun.shadow.dispose();
+    scene.environment?.dispose();
+    scene.traverse((o) => {
+      if (o instanceof T.InstancedMesh) o.dispose();
+      if (o instanceof T.Mesh || o instanceof T.Points) {
+        o.geometry.dispose();
+        const mat = o.material;
+        for (const item of Object.values(mat)) if (item instanceof T.Texture) item.dispose();
+        mat.dispose();
       }
     });
-    materials.forEach((m) => {
-      if ("map" in m && m.map instanceof T.Texture) textures.add(m.map);
-      m.dispose();
-    });
-    textures.forEach((t) => t.dispose());
     renderer.dispose();
   };
 }

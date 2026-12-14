@@ -107,7 +107,7 @@ export function seafront(scene: T.Scene) {
         float age=fract(position.y+time*.115);
         float y=age*(1.-age)*4.;
         float radius=(.16+age*age*3.)*position.z;
-        vec3 p=vec3(48.+cos(position.x*6.28)*radius+1.1*y, y*(20.+position.z*2.4)-.7,-116.+sin(position.x*6.28)*radius);
+        vec3 p=vec3(43.+cos(position.x*6.28)*radius+1.1*y, y*(10.8+position.z*1.4)-.7,-55.+sin(position.x*6.28)*radius);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
         gl_PointSize=(1.5+position.x*5.)*110./gl_Position.w;
         fade=(1.-age*.87)*.53;

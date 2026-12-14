@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useRouter, useLocation } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,9 +14,10 @@ import {
   X,
 } from "lucide-react";
 import signature from "@/assets/signature.webp";
-import { useLanguage, projectDisplay } from "@/lib/language";
-import { portfolioProjects } from "@/lib/portfolio-projects";
-import { entrances, first, screens, type SceneState } from "./collection";
+
+import { siteCopy, useLanguage } from "@/lib/language";
+import { entrances, imagesOf, localized, type SceneState } from "./collection";
+import { StudioPanel } from "./StudioPanel";
 import { isNight, type LightMode } from "./sun";
 import { Viewer } from "./Viewer";
 import "./city.css";
@@ -27,34 +28,166 @@ const modes = [
   ["night", Moon, "ليل", "Night"],
 ] as const;
 const digits = (n: number) => String(n).padStart(2, "0");
-let savedPan = 0;
+
 let savedMode: LightMode = "auto";
+const clamp = (x: number) => Math.max(0, Math.min(x, entrances.length));
+const find = (slug: string) => entrances.findIndex((e) => e.slug === slug);
+const station = (hash: string) => (hash.startsWith("door-") ? find(hash.slice(5)) + 1 : 0);
 
 export function City() {
   const { language, isArabic: ar, setLanguage } = useLanguage();
+  const { history } = useRouter();
+  const location = useLocation();
+  // URL fragments do not reach the SSR server.
+  const [mounted, setMounted] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    const intro = document.querySelector(".intro-overlay");
+    if (!intro?.parentNode) {
+      setRevealed(true);
+      return;
+    }
+    // Native dialogs sit in the browser's top layer, even above the intro's skip button.
+    const observer = new MutationObserver(() => {
+      if (!intro.isConnected) {
+        observer.disconnect();
+        setRevealed(true);
+      }
+    });
+    observer.observe(intro.parentNode, { childList: true });
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => setMounted(true), []);
+  const pathname = location.pathname.replace(/\/$/, "") || "/";
+  const hash = mounted ? location.hash : "";
+  const slug = pathname.split("/")[2] ?? "";
+  const door = find(slug);
+  const entry = entrances[door];
+  const inside = !!entry,
+    view = inside && hash === "view";
+  const panel = inside
+    ? hash === "info"
+      ? "info"
+      : ""
+    : pathname === "/work"
+      ? "work"
+      : pathname === "/contact"
+        ? "contact"
+        : pathname === "/about"
+          ? hash || "about"
+          : ["services", "process", "credentials", "about", "contact", "work"].includes(hash)
+            ? hash
+            : "";
+  const study = entry && localized(entry, language);
+  const screens = study ? imagesOf(study) : [];
+  const [index, setIndex] = useState(0);
+  const [progress, setProgress] = useState(inside ? door + 1 : station(hash));
   const [mode, setMode] = useState<LightMode>(savedMode);
   const [night, setNight] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [view, setView] = useState(false);
-  const [inside, setInside] = useState(false);
-  const [index, setIndex] = useState(0);
-  const [exploring, setExploring] = useState(false);
   const [status, setStatus] = useState<"loading" | "live" | "fallback">("loading");
 
   const canvas = useRef<HTMLCanvasElement>(null);
+
   const state = useRef<SceneState>({
-    pan: savedPan,
+    progress,
+    target: entry?.slug ?? null,
     slide: 0,
     night: false,
-    inside: false,
     paused: false,
   });
-  const drag = useRef<{ x: number; y: number; pan: number } | null>(null);
   const moved = useRef(false);
-  const back = useRef<HTMLButtonElement>(null);
-
+  const drag = useRef<{ x: number; y: number; at: number } | null>(null);
+  const wheel = useRef(0);
   const direction = ar ? "rtl" : "ltr";
-
+  const copy = siteCopy[language];
+  const back = ar ? "العودة إلى المدينة" : "Back to city";
+  const i = Math.min(index, Math.max(screens.length - 1, 0));
+  function pan(value: number) {
+    const p = clamp(value);
+    state.current.progress = p;
+    setProgress(p);
+  }
+  const at = Math.round(progress);
+  function shift(delta: number) {
+    pan(Math.round(state.current.progress) + delta);
+  }
+  function step(delta: number) {
+    if (!screens.length) return;
+    const pos = (state.current.slide + delta + screens.length) % screens.length;
+    state.current.slide = pos;
+    setIndex(pos);
+  }
+  // A deep link gets the same back stack as a visit through its entrance.
+  const enter = useCallback(
+    (id: string) => {
+      const base = "/work/" + id;
+      history.replace("/#door-" + id);
+      history.flush();
+      history.push(base, { worldDoor: id });
+      history.flush();
+    },
+    [history],
+  );
+  const layer = useCallback(
+    (kind: string) => {
+      history.push(pathname + "#" + kind, { worldDoor: slug, worldLayer: kind });
+      history.flush();
+    },
+    [history, pathname, slug],
+  );
+  function close() {
+    if ((history.location.state as { worldLayer?: string }).worldLayer) history.back();
+    else history.replace(pathname, { ...history.location.state, worldLayer: undefined });
+  }
+  function leave() {
+    if ((history.location.state as { worldDoor?: string }).worldDoor === slug) history.back();
+    else history.replace("/#door-" + slug);
+  }
+  function dismiss() {
+    if (inside) close();
+    else history.replace("/");
+  }
+  function section(name: string) {
+    setMenu(false);
+    const url = ["process", "services", "credentials"].includes(name)
+      ? "/about#" + name
+      : "/" + name;
+    if (panel) history.replace(url);
+    else {
+      if (station(hash) && station(hash) !== at) {
+        history.replace(at ? "/#door-" + entrances[at - 1].slug : "/");
+        history.flush();
+      }
+      history.push(url);
+    }
+  }
+  useEffect(() => {
+    if (
+      !mounted ||
+      !entry ||
+      history.location.pathname.replace(/\/$/, "") !== pathname ||
+      (history.location.state as { worldDoor?: string }).worldDoor === slug
+    )
+      return;
+    const overlay = hash === "info" || hash === "view" ? hash : "";
+    enter(slug);
+    if (overlay) layer(overlay);
+  }, [mounted, slug, enter, layer, hash, entry, history, pathname]);
+  useEffect(() => {
+    setMenu(false);
+    drag.current = null;
+    moved.current = false;
+    const s = state.current;
+    if (s.target !== (entry?.slug ?? null)) {
+      s.slide = 0;
+      setIndex(0);
+    }
+    s.target = entry?.slug ?? null;
+    if (inside) pan(door + 1);
+    else if (station(hash)) pan(station(hash));
+    s.paused = !!(view || panel);
+  }, [hash, pathname, door, entry, inside, view, panel]);
   useEffect(() => {
     const refresh = () => {
       const dark = mode === "auto" ? isNight(new Date()) : mode === "night";
@@ -78,7 +211,7 @@ export function City() {
       if (live) setStatus("fallback");
     };
     el.addEventListener("webglcontextlost", fallback);
-    setExploring(state.current.pan > 0.33);
+
     import("./scene")
       .then(({ startScene }) => {
         if (live)
@@ -86,7 +219,10 @@ export function City() {
             if (live) setStatus("live");
           });
       })
-      .catch(fallback);
+      .catch((error) => {
+        console.error(error);
+        fallback();
+      });
     return () => {
       live = false;
       dispose?.();
@@ -94,93 +230,96 @@ export function City() {
     };
   }, []);
 
-  function pan(value: number) {
-    savedPan = state.current.pan = Math.max(0, Math.min(value, 1));
-    setExploring(savedPan > 0.33);
-  }
-  function step(delta: number) {
-    state.current.slide = (state.current.slide + delta + screens.length) % screens.length;
-    setIndex(state.current.slide);
-  }
-  function walk(open: boolean) {
-    setMenu(false);
-    state.current.inside = open;
-    setInside(open);
-    if (open) {
-      state.current.slide = 0;
-      setIndex(0);
-    }
-    requestAnimationFrame(() => {
-      if (open) back.current?.focus({ preventScroll: true });
-    });
-  }
-  function viewer(open: boolean) {
-    state.current.paused = open;
-    setView(open);
-  }
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (view || e.defaultPrevented) return;
+      if (e.key === "Escape") {
+        if (menu) setMenu(false);
+        else if (panel) {
+          e.preventDefault();
+          dismiss();
+        } else if (inside) leave();
+      }
+      if (panel || menu) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const delta = e.key === "ArrowRight" ? 1 : -1;
+        if (inside) step(delta);
+        else shift(delta);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
   function down(e: PointerEvent<HTMLDivElement>) {
-    if (!e.isPrimary || e.button !== 0) return;
+    if (!e.isPrimary || e.button !== 0 || (status === "fallback" && !inside)) return;
+    drag.current = { x: e.clientX, y: e.clientY, at: state.current.progress };
     moved.current = false;
-    drag.current = { x: e.clientX, y: e.clientY, pan: state.current.pan };
   }
-  function move(e: PointerEvent<HTMLDivElement>) {
-    const a = drag.current;
-    if (!a || !e.isPrimary) return;
-    const dx = a.x - e.clientX;
-    if (!moved.current && (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(a.y - e.clientY))) return;
+  function travel(e: PointerEvent<HTMLDivElement>) {
+    const start = drag.current;
+    if (!start || !e.isPrimary) return;
+    const dx = start.x - e.clientX,
+      dy = start.y - e.clientY;
+    const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+    if (Math.abs(d) < 9 && !moved.current) return;
     moved.current = true;
-    if (!e.currentTarget.hasPointerCapture(e.pointerId))
-      e.currentTarget.setPointerCapture(e.pointerId);
-    if (!inside) pan(a.pan + dx / (e.currentTarget.clientWidth * 0.5));
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (!inside) pan(start.at + d / Math.min(540, innerWidth * 0.61));
   }
-  function end(e: PointerEvent<HTMLDivElement>) {
-    if (!e.isPrimary) return;
-    const a = drag.current;
+  function finish(e: PointerEvent<HTMLDivElement>) {
+    const start = drag.current;
+    if (!start || !e.isPrimary) return;
     drag.current = null;
-    if (a && inside && moved.current && Math.abs(a.x - e.clientX) > 28)
-      step(a.x > e.clientX ? 1 : -1);
+    if (!moved.current) return;
+    const dx = start.x - e.clientX,
+      dy = start.y - e.clientY;
+    const d = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+    if (inside) {
+      if (Math.abs(dx) > 27) step(Math.sign(dx));
+    } else
+      pan(
+        Math.round(
+          start.at +
+            Math.sign(d) *
+              Math.max(Math.abs(d) > 35 ? 0.58 : 0, Math.abs(state.current.progress - start.at)),
+        ),
+      );
   }
-  const nav = (
-    <>
-      <Link to="/work">{ar ? "الأعمال" : "Work"}</Link>
-      <Link to="/about">{ar ? "عني" : "About"}</Link>
-      <a href="#services" className="jc-services" onClick={() => setMenu(false)}>
-        {ar ? "خدماتي" : "Services"}
-      </a>
-      <Link to="/contact">{ar ? "تواصل" : "Contact"}</Link>
-    </>
+  const nav = (["work", "about", "services", "process", "credentials", "contact"] as const).map(
+    (k) => (
+      <button key={k} data-section={k} onClick={() => section(k)}>
+        {copy.nav[k]}
+      </button>
+    ),
   );
-  const details = projectDisplay(first.slug, language);
   return (
     <section
       className="jc"
+      dir="ltr"
       data-status={status}
       data-night={night}
       data-inside={inside}
-      dir="ltr"
+      data-exploring={progress > 0.12}
+      data-slug={slug}
       aria-label={ar ? "مدينة المشاريع" : "Project city"}
-      onKeyDown={(e) => {
-        if (view) return;
-        if (e.key === "Escape") {
-          if (menu) setMenu(false);
-          else if (inside) walk(false);
-        }
-        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-          const next = e.key === "ArrowRight";
-          if (inside) step(next ? 1 : -1);
-          else pan(next ? 1 : 0);
-          e.preventDefault();
-        }
-      }}
     >
       <div
         className="jc-stage"
         onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={end}
+        onPointerMove={travel}
+        onPointerUp={finish}
         onPointerCancel={() => {
           drag.current = null;
           moved.current = false;
+        }}
+        onWheel={(e) => {
+          if (status === "fallback" && !inside) return;
+          const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+          if (Math.abs(d) < 3 || performance.now() - wheel.current < 380 || e.ctrlKey) return;
+          wheel.current = performance.now();
+          if (inside) step(Math.sign(d));
+          else shift(Math.sign(d));
         }}
         onClickCapture={(e) => {
           if (moved.current && e.detail) {
@@ -191,63 +330,48 @@ export function City() {
         }}
       >
         <canvas ref={canvas} aria-hidden="true" />
-        {entrances.map((e) =>
-          e.slug === first.slug ? (
-            <button
-              key={e.slug}
-              data-sign={e.slug}
-              aria-label={e.name}
-              disabled={inside}
-              onClick={() => walk(true)}
-            >
-              <img alt="" src={e.src} draggable={false} />
-            </button>
-          ) : (
-            <Link
-              key={e.slug}
-              data-sign={e.slug}
-              aria-label={e.name}
-              to="/work/$slug"
-              params={{ slug: e.slug }}
-              tabIndex={inside ? -1 : 0}
-            >
-              <img alt="" src={e.src} draggable={false} />
-            </Link>
-          ),
-        )}
+        {entrances.map((e) => (
+          <button
+            key={e.slug}
+            data-sign={e.slug}
+            data-panel={e.panel}
+            aria-label={e.name}
+            disabled={inside}
+            onClick={() => enter(e.slug)}
+          >
+            {status === "fallback" && <img alt="" src={e.logo} />}
+          </button>
+        ))}
         {inside && (
           <button
             className="jc-picture"
             aria-label={ar ? "فتح الصورة" : "Open image"}
-            onClick={() => viewer(true)}
+            onClick={() => layer("view")}
           >
-            {status === "fallback" && (
-              <img alt={first.name} src={screens[index]} draggable={false} />
-            )}
+            {status === "fallback" && <img alt={screens[i]?.title} src={screens[i]?.image} />}
           </button>
         )}
       </div>
       <header className="jc-header">
         <button
           className="jc-signature"
-          onClick={() => (inside ? walk(false) : pan(0))}
+          onClick={() => (inside ? leave() : pan(0))}
           aria-label={ar ? "البداية" : "Home"}
         >
           <img src={signature} alt="Tarik Bamarouf" />
         </button>
-        {!inside && (
+        {inside ? (
+          <button className="jc-back" onClick={leave}>
+            <ArrowLeft />
+            {back}
+          </button>
+        ) : (
           <>
-            <nav dir="rtl" className="jc-nav">
+            <nav className="jc-nav" dir={direction}>
               {nav}
             </nav>
             <span className="jc-edition">PORTFOLIO 2027</span>
           </>
-        )}
-        {inside && (
-          <button className="jc-back" onClick={() => walk(false)} ref={back}>
-            <ArrowLeft />
-            {ar ? "المدينة" : "City"}
-          </button>
         )}
         <div className="jc-lang">
           <button aria-pressed={ar} onClick={() => setLanguage("ar")} lang="ar">
@@ -316,37 +440,57 @@ export function City() {
               {ar ? "اختر شعارًا، وادخل عالمه." : "Choose a logo to explore its world."}
             </div>
           </div>
+
           <div className="jc-shore">
             <div className="jc-drag">
-              <button onClick={() => pan(0)} aria-label={ar ? "المشهد الأول" : "First view"}>
+              <button
+                onClick={() => shift(-1)}
+                disabled={!at}
+                aria-label={ar ? "المدخل السابق" : "Previous entrance"}
+              >
                 <ArrowLeft />
               </button>
-              <button onClick={() => pan(exploring ? 0 : 1)}>
+              <button onClick={() => shift(at === entrances.length ? -1 : 1)}>
                 <Hand />
                 {ar ? "اسحب لاستكشاف المدينة" : "Drag to explore the city"}
               </button>
-              <button onClick={() => pan(1)} aria-label={ar ? "اقترب من المباني" : "Closer view"}>
+              <button
+                onClick={() => shift(1)}
+                disabled={at === entrances.length}
+                aria-label={ar ? "المدخل التالي" : "Next entrance"}
+              >
                 <ArrowRight />
               </button>
             </div>
-            <div className="jc-progress" aria-hidden="true">
-              <span data-active={!exploring} />
-              <i />
-              <span data-active={exploring} />
+            <div className="jc-progress">
+              {at > 0 ? (
+                <button dir="auto" onClick={() => enter(entrances[at - 1].slug)}>
+                  {localized(entrances[at - 1], language).name}
+                  <ArrowUpRight size={17} />
+                </button>
+              ) : (
+                <i />
+              )}
             </div>
-            <Link className="jc-count" to="/work">
+            <button
+              className="jc-count"
+              onClick={() => section("work")}
+              aria-label={ar ? "فهرس المشاريع" : "Project index"}
+            >
               <Compass />
-              <span dir={direction}>
-                {portfolioProjects.length} {ar ? "مشروعًا" : "projects"}
+              <span dir={at ? "ltr" : direction}>
+                {at
+                  ? digits(at) + " / " + digits(entrances.length)
+                  : entrances.length + (ar ? " مشروعًا" : " projects")}
               </span>
-            </Link>
+            </button>
           </div>
         </>
       ) : (
         <div className="jc-gallery">
           <div className="jc-name">
-            <h1>First Advance</h1>
-            <p dir={direction}>{details.disciplines}</p>
+            <h1 dir="auto">{study.name}</h1>
+            <p dir={direction}>{study.category}</p>
           </div>
           <div className="jc-slides">
             <div>
@@ -354,19 +498,19 @@ export function City() {
                 <ArrowLeft />
               </button>
               <span aria-live="polite">
-                {digits(index + 1)} / {digits(screens.length)}
+                {digits(i + 1)} / {digits(screens.length)}
               </span>
               <button aria-label={ar ? "التالية" : "Next"} onClick={() => step(1)}>
                 <ArrowRight />
               </button>
             </div>
             <div className="jc-dots">
-              {screens.map((src, i) => (
+              {screens.map((s, k) => (
                 <button
-                  key={src}
-                  aria-label={details.gallery?.[i]?.title ?? digits(i + 1)}
-                  aria-pressed={i === index}
-                  onClick={() => step(i - index)}
+                  key={s.image}
+                  aria-label={s.title}
+                  aria-pressed={k === i}
+                  onClick={() => step(k - i)}
                 />
               ))}
             </div>
@@ -375,17 +519,31 @@ export function City() {
               {ar ? "اسحب لاستعراض صور المشروع" : "Drag to browse the project"}
             </small>
           </div>
-          <button className="jc-zoom" onClick={() => viewer(true)}>
+          <button className="jc-zoom" onClick={() => layer("view")}>
             <Search />
-            {ar ? "عرض واضح" : "Full view"}
+            {ar ? "تكبير الصورة" : "Full view"}
           </button>
-          <Link className="jc-info" to="/work/$slug" params={{ slug: first.slug }}>
+          <button className="jc-info" onClick={() => layer("info")}>
             {ar ? "عن المشروع" : "About the project"}
             <ArrowUpRight />
-          </Link>
+          </button>
         </div>
       )}
-      {view && <Viewer index={index} step={step} close={() => viewer(false)} />}
+      {revealed && panel && (
+        <StudioPanel
+          key={panel}
+          name={panel}
+          entry={entry}
+          close={dismiss}
+          enter={enter}
+          nav={nav}
+          select={(k) => {
+            step(k - i);
+            close();
+          }}
+        />
+      )}
+      {revealed && view && <Viewer screens={screens} index={i} step={step} close={close} />}
     </section>
   );
 }

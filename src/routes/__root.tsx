@@ -14,6 +14,8 @@ import appCss from "../styles.css?url";
 import introVideo from "../assets/intro/final-intro.mp4";
 import mobileIntroVideo from "../assets/intro/mobile-intro-9x16.mp4";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { City } from "@/components/city/City";
+import { entrances } from "@/components/city/collection";
 import { BidiText, LanguageProvider, siteCopy, useLanguage } from "@/lib/language";
 
 declare const __APP_BUILD_VERSION__: string;
@@ -244,7 +246,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Tarik Bamarouf | Independent Digital Studio" },
       {
         name: "description",
@@ -321,10 +323,22 @@ function RootComponent() {
       <ProductionReliabilityGuards />
       <GoogleAnalyticsPageViews />
       <IntroOverlay />
+      <PortfolioExperience />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
     </QueryClientProvider>
   );
+}
+
+function PortfolioExperience() {
+  const path = useLocation({ select: (location) => location.pathname });
+  const current = path.replace(/\/$/, "");
+  return ["", "/about", "/contact", "/work"].includes(current) ||
+    entrances.some((e) => current === "/work/" + e.slug) ? (
+    <main className="site-main">
+      <City />
+    </main>
+  ) : null;
 }
 
 function isSiteOwnedCache(cacheName: string) {
