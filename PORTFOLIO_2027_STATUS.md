@@ -23,6 +23,12 @@ The local checkpoint `backup/portfolio-2027-before-rebuild-5a0b810` points to `5
 - Checked all service demonstrations and process steps on six sizes. Tested language switches, keyboard, mouse, simulated touch, both light modes, skip and reduced motion. Measured the opening in both engines at 390, 1024 and 1440 pixels with simulated day and night in Jeddah and a different browser time zone.
 - Physical iOS devices and native Safari remain untested. No messages or forms were sent. The bundle size warning remains at about 215 kB gzip for the main entry. The opening and the existing district use pre-rendered scenes with composited motion. The services and process use interactive DOM layers in CSS perspective.
 
+## Published verification and opening refinement
+
+On the 2027 alias, revision 5b8cfd5 returned 26 routes and matched all 104 district WebPs, 22 strips, four opening assets and the original signature byte-for-byte. Both gallery runs reached 175 distinct screens. Each strip was tested in both languages and lighting modes at 390, 820 and 1440 pixels, including the return from details to slide two. The Chrome and WebKit layout passes covered 14 widths.
+
+Cold-load captures revealed a flat colour before the first photograph arrived. The stylesheet now embeds small versions of the same four views, with the same framing and movement as the full-size files. Delaying the full-size opening images for 3.55 seconds locally confirmed that the sea and wood were visible during the delay at 390, 1024 and 1440 pixels by day and night.
+
 ## Updating the collection
 
 Keep the original entries and order in `collection.ts`. For a new numbered stop N (zero-based), add eN-day.webp, eN-night.webp, iN.webp and iN-night.webp. Set its fascia center, width and door height in `District.tsx`. Keep the crop bounds for the original mark. Couture uses lettering from its existing hero, and the MBT sign uses the original embedded PNG. Preserve the source images alongside display derivatives.
