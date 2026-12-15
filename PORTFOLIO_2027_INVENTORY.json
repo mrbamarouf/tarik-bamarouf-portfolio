@@ -1,0 +1,1332 @@
+{
+  "count": 22,
+  "sourceImages": 177,
+  "displayImages": 175,
+  "projects": [
+    {
+      "id": 1,
+      "slug": "opal-stones",
+      "name": {
+        "ar": "OPAL STONES",
+        "en": "OPAL STONES"
+      },
+      "route": "/work/opal-stones",
+      "website": null,
+      "logo": "src/assets/city-marks/opal.webp",
+      "crop": [
+        389,
+        309,
+        795,
+        310
+      ],
+      "displayCount": 9,
+      "images": [
+        {
+          "path": "src/assets/projects/opal-stones/01-homepage-hero.webp",
+          "position": 1,
+          "sha256": "8d5adc368157e690c4301342ea1d3abc119917ea6b85082989c1d8f00d43dbbd"
+        },
+        {
+          "path": "src/assets/projects/opal-stones/02-logo-cover.webp",
+          "position": 2,
+          "sha256": "b1b0333e2e285648594d7e5bec7dae57e620c0762fe9c69c0f8ba903fc4f93e0"
+        },
+        {
+          "path": "src/assets/projects/opal-stones/03-begin-with-piece.webp",
+          "position": 3,
+          "sha256": "8c939de29126ab2a8f37fb6ef3083398a1b14b491525acb56736ab66b8e1d20f"
+        },
+        {
+          "path": "src/assets/projects/opal-stones/04-choices-before-sketch.webp",
+          "position": 4,
+          "sha256": "745661ea724f983e8dafd0e345efef01af6f344d57611f8ef884ac313d7bcb87"
+        },
+        {
+          "path": "src/assets/projects/opal-stones/05-craft-details.webp",
+          "position": 5,
+          "sha256": "d322fd556680e4f6fdac2a4476c122a765fe6a9891cc6c5e3d77792c579f3d9c"
+        },
+        {
+          "path": "src/assets/projects/opal-stones/06-stone-stories.webp",
+          "position": 6,
+          "sha256": "1cc2e8046e7a328e38155667106f9cd04683f3c8e266b040b94c3942860f7e69"
+        },
+        {
+          "path": "src/assets/projects/opal-stones/07-commissions.webp",
+          "position": 7,
+          "sha256": "a1857e365ac19fdc84d54275057b036b52de030d3d0f268f66ca854b5c39db30"
+        },
+        {
+          "path": "src/assets/projects/opal-stones/08-emerald-necklace.webp",
+          "position": 8,
+          "sha256": "52f08c01277d7a8d707e39c95d8bc44c0416de4ed4fdfbbac565e14ac304d58b"
+        },
+        {
+          "path": "src/assets/projects/opal-stones/09-private-appointment.webp",
+          "position": 9,
+          "sha256": "b60413d95e33b28ef08322852222c5d5d54f5b1da012bea2c927b164b0a2bfdb"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "slug": "circle-section",
+      "name": {
+        "ar": "Circle Section",
+        "en": "Circle Section"
+      },
+      "route": "/work/circle-section",
+      "website": null,
+      "logo": "src/assets/client-logos/circle-section-logo-transparent copy.png",
+      "crop": [
+        36,
+        36,
+        1382,
+        526
+      ],
+      "displayCount": 14,
+      "images": [
+        {
+          "path": "src/assets/projects/circle-section/01-hero.webp",
+          "position": 1,
+          "sha256": "9ac3a0c179fd225e815c361e1446c45a2e88f670be8242570e6a8d756aab044d"
+        },
+        {
+          "path": "src/assets/projects/circle-section/02-intro.webp",
+          "position": 2,
+          "sha256": "ce50ba7222e058af4caa9eef8f1a10159ef99f9821de501205df0d4b61571792"
+        },
+        {
+          "path": "src/assets/projects/circle-section/03-flavor-header.webp",
+          "position": 3,
+          "sha256": "3ad1f4aef29ee06509ba91149bcfdb30a81b5233b7978458618eb8578075fcf0"
+        },
+        {
+          "path": "src/assets/projects/circle-section/04-menu-experience.webp",
+          "position": 4,
+          "sha256": "b4b9478641fcb4c36cd3c9303a09592f6a010b8b840c184a943ed1fc5f60dc76"
+        },
+        {
+          "path": "src/assets/projects/circle-section/05-main-event.webp",
+          "position": 5,
+          "sha256": "16e5a4ee7c138e38937c1bd0ba9b3727299541718eea9c9926d0f59ed090592d"
+        },
+        {
+          "path": "src/assets/projects/circle-section/06-hotdog-detail.webp",
+          "position": 6,
+          "sha256": "90ffd4679cdbba2f1851be7d3c4971f77a29d6c5d0998e7b97f41e383e339156"
+        },
+        {
+          "path": "src/assets/projects/circle-section/07-brand-reasons.webp",
+          "position": 7,
+          "sha256": "5754afd717f81a1c76792822edd07d8af7aac8538d130b9b98e5abb724cfb410"
+        },
+        {
+          "path": "src/assets/projects/circle-section/08-dessert-detail.webp",
+          "position": 8,
+          "sha256": "60cb01990841481b986c3934df746a2b21b53b673c5fb3ecef23ec5336ea3fe9"
+        },
+        {
+          "path": "src/assets/projects/circle-section/09-story-room.webp",
+          "position": 9,
+          "sha256": "770334d2a1b7b9140a55a696d0b98bf09ee51ab6f4df86e8cc45ef81eaf9814d"
+        },
+        {
+          "path": "src/assets/projects/circle-section/10-big-flavor.webp",
+          "position": 10,
+          "sha256": "02a2fafc05491bef54efcbc5b808a817959b05670259f87eb7dc305e76bf3f13"
+        },
+        {
+          "path": "src/assets/projects/circle-section/11-trust-story.webp",
+          "position": 11,
+          "sha256": "e3287d8afe8ebc785364a7c55c7034da8582766c521d13642e19e9c2c4623631"
+        },
+        {
+          "path": "src/assets/projects/circle-section/12-delivery-experience.webp",
+          "position": 12,
+          "sha256": "b13525f3df4ff01edca45d2f9ec9e99837dc8c19460badd60331021fea75fd7a"
+        },
+        {
+          "path": "src/assets/projects/circle-section/13-contact-experience.webp",
+          "position": 13,
+          "sha256": "c1716338016ee88949fbcc1e24a6c80939fb61385e4f220e157651ed9465bd8c"
+        },
+        {
+          "path": "src/assets/projects/circle-section/14-footer-brand.webp",
+          "position": 14,
+          "sha256": "b39c22cb63f09f8589c3c27fd0b9da43ce1f9c21a2b1115321828aa3c78a2a78"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "slug": "first-advance",
+      "name": {
+        "ar": "First Advance",
+        "en": "First Advance"
+      },
+      "route": "/work/first-advance",
+      "website": null,
+      "logo": "src/assets/city-marks/first-advance.webp",
+      "crop": [
+        298,
+        154,
+        910,
+        557
+      ],
+      "displayCount": 9,
+      "images": [
+        {
+          "path": "src/assets/projects/first-advance/01-hero-homepage.webp",
+          "position": 1,
+          "sha256": "d78b5075f039a7fa813891ff0bd1040fe8f10039f216afa5a2a03be4ff4ef1e4"
+        },
+        {
+          "path": "src/assets/projects/first-advance/04-services.webp",
+          "position": 2,
+          "sha256": "d5876a278089b8bd4386d52727ee30c7b6b0bca6786b6878efdca8870a57d728"
+        },
+        {
+          "path": "src/assets/projects/first-advance/02-company-introduction.webp",
+          "position": 3,
+          "sha256": "7ef23d882f40bb71a1942e9c291577d7379e7ea15be10326fa2c5f75bd086065"
+        },
+        {
+          "path": "src/assets/projects/first-advance/03-vision-mission.webp",
+          "position": 4,
+          "sha256": "6af44b5aa1d4ad7bc44a52f23b1f7d9c88f2398fa2ed17966a8f2f83b5d5c595"
+        },
+        {
+          "path": "src/assets/projects/first-advance/06-target-audience.webp",
+          "position": 5,
+          "sha256": "cb788cbfa1ef5eb59a0052a6d62f72877c616ba09969a4158128afbc2a360d89"
+        },
+        {
+          "path": "src/assets/projects/first-advance/05-work-process.webp",
+          "position": 6,
+          "sha256": "57c1dc7b8ac105c7c9cb4e7a8bb27eda87c97f511085e529ded8f543d6fa2310"
+        },
+        {
+          "path": "src/assets/projects/first-advance/08-why-us.webp",
+          "position": 7,
+          "sha256": "253df55c0be9bff40c01d4e4f52a6fbed6f87dd61fc56975ad132122c42d7b18"
+        },
+        {
+          "path": "src/assets/projects/first-advance/07-packages-offers.webp",
+          "position": 8,
+          "sha256": "bfdc458ad6dbb2b4102ed69d22f283d155fba3bf4d6d213268184ce3ad731abb"
+        },
+        {
+          "path": "src/assets/projects/first-advance/09-contact.webp",
+          "position": 9,
+          "sha256": "f79641a1f0faad65a206df1a33f48e914bc1189e3d200148a5bd775734d408ee"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "slug": "tarta-de-amor",
+      "name": {
+        "ar": "Tarta De Amor",
+        "en": "Tarta De Amor"
+      },
+      "route": "/work/tarta-de-amor",
+      "website": null,
+      "logo": "src/assets/city-marks/tarta-de-amor.webp",
+      "crop": [
+        336,
+        149,
+        991,
+        642
+      ],
+      "displayCount": 7,
+      "images": [
+        {
+          "path": "src/assets/projects/tarta-de-amor/01-hero.webp",
+          "position": 1,
+          "sha256": "df04a691df44f2f51f687a6bafe389156092b876ecbe284d57760cc0e132110b"
+        },
+        {
+          "path": "src/assets/projects/tarta-de-amor/02-order-experience.webp",
+          "position": 2,
+          "sha256": "7364290c80b922d262332812ab09ad080a0e7dc12ee48927ea4daa8970613027"
+        },
+        {
+          "path": "src/assets/projects/tarta-de-amor/03-chocolate-sauce.webp",
+          "position": 3,
+          "sha256": "d50e46587111394d0e5459090a98318749b6d1288bf3a18a649ef21bfb3a0c53"
+        },
+        {
+          "path": "src/assets/projects/tarta-de-amor/04-packaging-presentation.webp",
+          "position": 4,
+          "sha256": "8a7bda4bcf639ecddf9d3ce0359e595cf967d61f16f490699b82a05a595a3d23"
+        },
+        {
+          "path": "src/assets/projects/tarta-de-amor/05-made-for-moments.webp",
+          "position": 5,
+          "sha256": "6d57d0b10a2d20cbd565e2c8248698e08278b03a477496103a577b47a024eff0"
+        },
+        {
+          "path": "src/assets/projects/tarta-de-amor/06-presented-before-opened.webp",
+          "position": 6,
+          "sha256": "f42ddc71df85500f46737f515c2783cc3e0704b023b318cf1a1ede5369dbb7ac"
+        },
+        {
+          "path": "src/assets/projects/tarta-de-amor/07-contact-final.webp",
+          "position": 7,
+          "sha256": "b14b03bea28dc6e542adcfa5fb35a3edc754fbc44a5ff11c04fdfb4dde351ebf"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "slug": "ex-events-exhibitions",
+      "name": {
+        "ar": "EX Events & Exhibitions",
+        "en": "EX Events & Exhibitions"
+      },
+      "route": "/work/ex-events-exhibitions",
+      "website": null,
+      "logo": "src/assets/city-marks/ex-events.webp",
+      "crop": [
+        91,
+        127,
+        887,
+        737
+      ],
+      "displayCount": 10,
+      "images": [
+        {
+          "path": "src/assets/projects/ex-events-exhibitions/01-hero.webp",
+          "position": 1,
+          "sha256": "f91bb969b15dfebb2d24b197d1372e2dd7f96675dafc296e8aec5102006c8465"
+        },
+        {
+          "path": "src/assets/projects/ex-events-exhibitions/02-homepage-hero.webp",
+          "position": 2,
+          "sha256": "e3866c4337778c3cb54f8977ae19eb74b29865df866e961ff06af505a07b3f6b"
+        },
+        {
+          "path": "src/assets/projects/ex-events-exhibitions/03-operations-overview.webp",
+          "position": 3,
+          "sha256": "fabee9c66b41dfcaa687a31cd7d0909881a2d6c4037467eef5a8ad9d19d64f6c"
+        },
+        {
+          "path": "src/assets/projects/ex-events-exhibitions/04-operations-system.webp",
+          "position": 4,
+          "sha256": "bcefda8e1c5e02774f930d5e81997472ef670883486a4cfa0f6da82e78f2c4ce"
+        },
+        {
+          "path": "src/assets/projects/ex-events-exhibitions/05-company-values.webp",
+          "position": 5,
+          "sha256": "c47eea069585a1f0904819ec3ff81d2301d9cb8cd4867a50a0608ff214b33d85"
+        },
+        {
+          "path": "src/assets/projects/ex-events-exhibitions/09-behind-the-scenes.webp",
+          "position": 6,
+          "sha256": "2ea6a2e7acd3e76ecc6d2f48af0d06dfd1b856591b788a977b46bfa176052f3d"
+        },
+        {
+          "path": "src/assets/projects/ex-events-exhibitions/08-mission.webp",
+          "position": 7,
+          "sha256": "704ab325588e625d8b5c620ae3bde9fc3cd7c6e14d063a62bd3e2953f2a63453"
+        },
+        {
+          "path": "src/assets/projects/ex-events-exhibitions/07-major-projects.webp",
+          "position": 8,
+          "sha256": "493e81391086c1e53c3e13b2a489b3c9ff8ce31005f229a124f62940d01d369e"
+        },
+        {
+          "path": "src/assets/projects/ex-events-exhibitions/10-contact.webp",
+          "position": 9,
+          "sha256": "c49e98ab8c7ca0a6e29fb138a8d35ec3b56de4a941f3f970234dc5585f861a77"
+        },
+        {
+          "path": "src/assets/projects/ex-events-exhibitions/06-field-work.webp",
+          "position": 10,
+          "sha256": "44f38baccd348f7cd7c705d76a424e9d43093df6ea8c6e622d922ea1e5ca8b21"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "slug": "sip",
+      "name": {
+        "ar": "SIP",
+        "en": "SIP"
+      },
+      "route": "/work/sip",
+      "website": null,
+      "logo": "src/assets/city-marks/sip.webp",
+      "crop": [
+        236,
+        279,
+        550,
+        434
+      ],
+      "displayCount": 5,
+      "images": [
+        {
+          "path": "src/assets/projects/sip/01-hero.webp",
+          "position": 1,
+          "sha256": "ae4511f71af7bbe43685dda9471e4244416a078aef7ab9fc279d225942abf30c"
+        },
+        {
+          "path": "src/assets/projects/sip/02-product-lineup.webp",
+          "position": 2,
+          "sha256": "c025ef1cf9f7ca7a74ca3cd368ab20781175898cea8d3f7b9106c3a307ccbd0d"
+        },
+        {
+          "path": "src/assets/projects/sip/03-zero-range.webp",
+          "position": 3,
+          "sha256": "84472f5bb1eddf1fd21923e6c1b289fff7ad46c1dde58c0f4a2392a504bb1086"
+        },
+        {
+          "path": "src/assets/projects/sip/04-brand-story.webp",
+          "position": 4,
+          "sha256": "c35436bda4fb545fc3b33c51ee784da8a44453d43afad6c581c0ed678402e193"
+        },
+        {
+          "path": "src/assets/projects/sip/05-product-cards.webp",
+          "position": 5,
+          "sha256": "7ba8fee5a5a7748e6be522775f978f85b473925b0a82115998602518fdba1111"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "slug": "norx-paints",
+      "name": {
+        "ar": "NOORIX",
+        "en": "NOORIX"
+      },
+      "route": "/work/norx-paints",
+      "website": null,
+      "logo": "src/assets/city-marks/noorix.webp",
+      "crop": [
+        95,
+        409,
+        872,
+        143
+      ],
+      "displayCount": 10,
+      "images": [
+        {
+          "path": "src/assets/projects/noorix/01-website-hero.webp",
+          "position": 1,
+          "sha256": "bdc072bc25613b2339cc816fa3f7c93d2e9fcd95f774fd92865b03cea1fb385d"
+        },
+        {
+          "path": "src/assets/projects/noorix/02-brand-positioning.webp",
+          "position": 2,
+          "sha256": "42bfb68778a008dc1f499d5d702367ac81b297b47f5c2ac4f22f105310e169ec"
+        },
+        {
+          "path": "src/assets/projects/noorix/07-brand-application.webp",
+          "position": 3,
+          "sha256": "8fee3e07c88179ad99f563a85e8479cabe859786acec4dd1f7c22c015e51f3f4"
+        },
+        {
+          "path": "src/assets/projects/noorix/03-premium-spaces.webp",
+          "position": 4,
+          "sha256": "25446315df2428bbb6e60ebee75bc6448d4646dc59234a72c5edb1f11698f57a"
+        },
+        {
+          "path": "src/assets/projects/noorix/04-color-system.webp",
+          "position": 5,
+          "sha256": "65d302486789703d96320ed78592f4c510a821a61f819ee56ea6eca7a8bd1b6f"
+        },
+        {
+          "path": "src/assets/projects/noorix/08-product-spectrum.webp",
+          "position": 6,
+          "sha256": "7f767c4aca2c71b602bdb1f90b43a0a8b50606fabf95be5d4c58e5b0da55df3d"
+        },
+        {
+          "path": "src/assets/projects/noorix/09-palette-collection.webp",
+          "position": 7,
+          "sha256": "3e443618bc50318da7eb9899a472da575680f1970e87e2c2136af2a490ead0fe"
+        },
+        {
+          "path": "src/assets/projects/noorix/10-color-trend-report.webp",
+          "position": 8,
+          "sha256": "1f2e6a20d549b021df064ba53c528b9633451fe90acfff600595bc6fe5bbd12e"
+        },
+        {
+          "path": "src/assets/projects/noorix/05-transformation.webp",
+          "position": 9,
+          "sha256": "00ff11f1609529d8584b2b6d65cc972dd1f3b496f9a1bf118a18f1c9a6fd1fe1"
+        },
+        {
+          "path": "src/assets/projects/noorix/06-origin-hero.webp",
+          "position": 10,
+          "sha256": "368fa803a3efbe09174238c8a3ab748e4a441583ea47526002905b5d48f38398"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "slug": "lily-home-spa",
+      "name": {
+        "ar": "Lilly Breeze",
+        "en": "Lilly Breeze"
+      },
+      "route": "/work/lily-home-spa",
+      "website": null,
+      "logo": "src/assets/city-marks/lilly-breeze.webp",
+      "crop": [
+        403,
+        103,
+        748,
+        747
+      ],
+      "displayCount": 8,
+      "images": [
+        {
+          "path": "src/assets/projects/lilly-breeze/01-home-hero.webp",
+          "position": 1,
+          "sha256": "ce9661650ad108dc6d277aae7c1da65544b4ecb21283986397059096cc61a921"
+        },
+        {
+          "path": "src/assets/projects/lilly-breeze/02-house-arrival.webp",
+          "position": 2,
+          "sha256": "3a652622ec00848a14af9d136846c865316be8908709f9df6477f1127104807d"
+        },
+        {
+          "path": "src/assets/projects/lilly-breeze/03-philosophy.webp",
+          "position": 3,
+          "sha256": "124aca8f3380e032be82ed8d53d6703abd8c270082089b9dd4e3f16148b78d30"
+        },
+        {
+          "path": "src/assets/projects/lilly-breeze/07-promise.webp",
+          "position": 4,
+          "sha256": "5baeed2f85369b83cba826892f57961313ee4c6728341b089b900973a850b070"
+        },
+        {
+          "path": "src/assets/projects/lilly-breeze/04-rituals.webp",
+          "position": 5,
+          "sha256": "2103d5941d014810066e342bc320649c9cd2d604f11e870fd320c8c892657957"
+        },
+        {
+          "path": "src/assets/projects/lilly-breeze/06-visual-gallery.webp",
+          "position": 6,
+          "sha256": "a0dcc2bd7d43cfa51e4d7b3cbff81d9c45da10a0502dfa530250e5cf75424772"
+        },
+        {
+          "path": "src/assets/projects/lilly-breeze/05-fragments-note.webp",
+          "position": 7,
+          "sha256": "eeeb51abddd7a81d4a2dea704f30f59156a8322b58d261b0b665385c53441585"
+        },
+        {
+          "path": "src/assets/projects/lilly-breeze/08-invitation.webp",
+          "position": 8,
+          "sha256": "0ab2d7c3a49430c12139b500a9a49392c27a6eec3355284b375e36e0e4cf576d"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "slug": "jorof",
+      "name": {
+        "ar": "JOROF",
+        "en": "JOROF"
+      },
+      "route": "/work/jorof",
+      "website": null,
+      "logo": "src/assets/city-marks/jorof.webp",
+      "crop": [
+        82,
+        343,
+        933,
+        399
+      ],
+      "displayCount": 8,
+      "images": [
+        {
+          "path": "src/assets/projects/jorof/02-intro.webp",
+          "position": 1,
+          "sha256": "7de46aa8ad6b6142518f5141a952afdd8c75cc63815f6f566ecdd6f054272c10"
+        },
+        {
+          "path": "src/assets/projects/jorof/01-hero.webp",
+          "position": 2,
+          "sha256": "9a18c43b18c154a231b2bd0020222a6aa78ec1a842c066e213051d13d5d6c0f9"
+        },
+        {
+          "path": "src/assets/projects/jorof/03-brand-story.webp",
+          "position": 3,
+          "sha256": "63081ae2b51f58562246df68cb7507bf71951213679f8c105554d3bee1dcd563"
+        },
+        {
+          "path": "src/assets/projects/jorof/04-product-range.webp",
+          "position": 4,
+          "sha256": "0bc4b63c18c89a1224816d7307d2255be1d8ff984c5626482660cf94615bb541"
+        },
+        {
+          "path": "src/assets/projects/jorof/05-manufacturing.webp",
+          "position": 5,
+          "sha256": "79e7db3658546cfd0ec06cf41d9b2d092b02aea1e08229a541f909cb1b5a39b7"
+        },
+        {
+          "path": "src/assets/projects/jorof/06-quality-assurance.webp",
+          "position": 6,
+          "sha256": "acbce5e58fb927372740915b1e7cdc15920cb965ff362774a24a454403942009"
+        },
+        {
+          "path": "src/assets/projects/jorof/07-customer-journey.webp",
+          "position": 7,
+          "sha256": "bbe52253448f81780528654ece2dd00c16a86df2af3bc07dbe3ab746c1621600"
+        },
+        {
+          "path": "src/assets/projects/jorof/08-contact-acquisition.webp",
+          "position": 8,
+          "sha256": "a4c3bce04bb93789e2aa1877f48578abe0c30bfcfabe26ea1b61ceb39f33b4e7"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "slug": "pakman",
+      "name": {
+        "ar": "Pakman",
+        "en": "Pakman"
+      },
+      "route": "/work/pakman",
+      "website": null,
+      "logo": "src/assets/city-marks/pakman.webp",
+      "crop": [
+        70,
+        326,
+        1329,
+        323
+      ],
+      "displayCount": 9,
+      "images": [
+        {
+          "path": "src/assets/projects/pakman/01-hero.webp",
+          "position": 1,
+          "sha256": "b872719623c77754d3bffd32793b4432c06a659e30b74974b07f207bd7fd182e"
+        },
+        {
+          "path": "src/assets/projects/pakman/02-product-categories.webp",
+          "position": 2,
+          "sha256": "62e6de82607ce8cc278e8b3e7ae6ac7d621c6eb2dffa1bb14995884697c6c15e"
+        },
+        {
+          "path": "src/assets/projects/pakman/03-about-pakman.webp",
+          "position": 3,
+          "sha256": "cf8cdeeb732d4c029c68413c86ff00e0af3199f4963d1dcf5fa8cc0a7cd42cf6"
+        },
+        {
+          "path": "src/assets/projects/pakman/09-food-businesses.webp",
+          "position": 4,
+          "sha256": "95653ceb86e3907450f05e74647c8c4c97f78a2572429f7b31d8a9cec59f24d8"
+        },
+        {
+          "path": "src/assets/projects/pakman/04-packaging-gallery.webp",
+          "position": 5,
+          "sha256": "b9d66018f3a18faf307b3e268a50c2ce799e29cebe4ef1420ac49932fd7e0819"
+        },
+        {
+          "path": "src/assets/projects/pakman/05-clients.webp",
+          "position": 6,
+          "sha256": "9a314f5205de0989138221016b115d1ec4f276c963cb09d63977b2f92ea1f5e1"
+        },
+        {
+          "path": "src/assets/projects/pakman/10-why-pakman.webp",
+          "position": 7,
+          "sha256": "515c3a3330ba6f2cdc98ae9a5d6c2a9025345fc0a761be990c10985c40fa5191"
+        },
+        {
+          "path": "src/assets/projects/pakman/06-headquarters.webp",
+          "position": 8,
+          "sha256": "25d5847f07cea6d589835b2bc7ae4d09f0f970b7c5885129c7cdfa9b1333c2f8"
+        },
+        {
+          "path": "src/assets/projects/pakman/07-quote-form.webp",
+          "sameAs": 7,
+          "sha256": "515c3a3330ba6f2cdc98ae9a5d6c2a9025345fc0a761be990c10985c40fa5191"
+        },
+        {
+          "path": "src/assets/projects/pakman/08-footer-final.webp",
+          "position": 9,
+          "sha256": "e0b7cbc4b13d3489b8426266c0bc7e9606292ff88e26f54a4c36c8fedd82190c"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "slug": "pikmon-store",
+      "name": {
+        "ar": "Pokémon SA",
+        "en": "Pokémon SA"
+      },
+      "route": "/work/pikmon-store",
+      "website": null,
+      "logo": "src/assets/city-marks/pokemon.webp",
+      "crop": [
+        1154,
+        1516,
+        4082,
+        1169
+      ],
+      "displayCount": 11,
+      "images": [
+        {
+          "path": "src/assets/projects/pokemon-sa/01-hero-home.webp",
+          "position": 1,
+          "sha256": "cf88398fb400fd95fe68608db58344087f496150668e9079b8f8aa3752654f53"
+        },
+        {
+          "path": "src/assets/projects/pokemon-sa/02-brand-experience.webp",
+          "position": 2,
+          "sha256": "503c65d8a9831efc123b19e329659c545f5eb055419fac7643ab315eedc5c7a5"
+        },
+        {
+          "path": "src/assets/projects/pokemon-sa/03-trading-cards.webp",
+          "position": 3,
+          "sha256": "e7c06e291127570885f965b56098127236197287b24db263ad492c1a0de9b5a7"
+        },
+        {
+          "path": "src/assets/projects/pokemon-sa/04-sealed-products.webp",
+          "position": 4,
+          "sha256": "718c73f83223a41927ac15afa429a336ae064bca02082203c4ff9ff45c5a42fe"
+        },
+        {
+          "path": "src/assets/projects/pokemon-sa/05-collectibles.webp",
+          "position": 5,
+          "sha256": "5b84eae3c85c2a82659c272e99547aeabbdac882a4d115910ce570cb59597dd8"
+        },
+        {
+          "path": "src/assets/projects/pokemon-sa/06-merchandise.webp",
+          "position": 6,
+          "sha256": "3161e6862135f1d4910076fb78a186cb9b9ca6132ad8cbfab97e1046df76696b"
+        },
+        {
+          "path": "src/assets/projects/pokemon-sa/07-apparel.webp",
+          "position": 7,
+          "sha256": "cce947234e9d9c89de5efebefe61213f5b233758771affc4165826f19fcfeb5a"
+        },
+        {
+          "path": "src/assets/projects/pokemon-sa/08-hoodies.webp",
+          "position": 8,
+          "sha256": "ecf8610818c8bc54a40661ed52b4ad835ab3022c7063d0d071736202823f9080"
+        },
+        {
+          "path": "src/assets/projects/pokemon-sa/09-custom-builder.webp",
+          "position": 9,
+          "sha256": "d8603da421d7f35f7b8472978d776c2854a5e8d1b7edac4eee82c38c5a2cf8ee"
+        },
+        {
+          "path": "src/assets/projects/pokemon-sa/10-community-gamification.webp",
+          "position": 10,
+          "sha256": "468a2fc8708f49ad3079dc7da633fa338d14736cdb8d5500afc120e25d5ab131"
+        },
+        {
+          "path": "src/assets/projects/pokemon-sa/11-rare-marketplace.webp",
+          "position": 11,
+          "sha256": "96572b43dc98f75e81dc871605e635ee8b9ff9213260e8f7c0a977f2a7e21916"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "slug": "mahn-platform",
+      "name": {
+        "ar": "Mihn",
+        "en": "Mihn"
+      },
+      "route": "/work/mahn-platform",
+      "website": null,
+      "logo": "src/assets/city-marks/mihn.webp",
+      "crop": [
+        390,
+        245,
+        624,
+        482
+      ],
+      "displayCount": 6,
+      "images": [
+        {
+          "path": "src/assets/projects/mihn/01-hero-home.webp",
+          "position": 1,
+          "sha256": "352cae54e0fb91c51d4d8d28edf1f759c3f29be1d1a2e9d2ee8e80ff7e988758"
+        },
+        {
+          "path": "src/assets/projects/mihn/02-introduction.webp",
+          "position": 2,
+          "sha256": "e9393439071a94824e90c3c60e1a0c617a9ce181761836749006481b034692ce"
+        },
+        {
+          "path": "src/assets/projects/mihn/03-dashboard-overview.webp",
+          "position": 3,
+          "sha256": "94189f3fc723b81a489828a768fe3b4183f01a283496507857267942235c738c"
+        },
+        {
+          "path": "src/assets/projects/mihn/04-management-interface.webp",
+          "position": 4,
+          "sha256": "4a288d0eccdc9dda0949c056a0fbb78f31b49b945324e88069fdcc4126e2779a"
+        },
+        {
+          "path": "src/assets/projects/mihn/05-platform-operations.webp",
+          "position": 5,
+          "sha256": "a6b7a8d26f2b8be4dcd4ae270b94a7dafbc1708db7188949a7e4605dcc765129"
+        },
+        {
+          "path": "src/assets/projects/mihn/06-authentication-experience.webp",
+          "position": 6,
+          "sha256": "a6211b4c952e6615c5392a38f3925469991e8d28cd5765ddd13a68465508742d"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "slug": "osama-bin-mahfouz-law-firm",
+      "name": {
+        "ar": "Osama Bin Ahmed Bin Mahfouz Law Firm",
+        "en": "Osama Bin Ahmed Bin Mahfouz Law Firm"
+      },
+      "route": "/work/osama-bin-mahfouz-law-firm",
+      "website": null,
+      "logo": "src/assets/city-marks/osama-law.webp",
+      "crop": [
+        22,
+        22,
+        1756,
+        1753
+      ],
+      "displayCount": 6,
+      "images": [
+        {
+          "path": "src/assets/projects/osama-bin-mahfouz-law-firm/01-hero-homepage.jpg",
+          "position": 1,
+          "sha256": "b7ac90453821c32bc91feb9cb29c8080b0180c78e719dab3baf5129e9278ffbd"
+        },
+        {
+          "path": "src/assets/projects/osama-bin-mahfouz-law-firm/02-logo-intro.jpg",
+          "position": 2,
+          "sha256": "6c509e32b90908569e2eaddf0d4c67f88a9f96bac07d2c4462b3088dd0dde242"
+        },
+        {
+          "path": "src/assets/projects/osama-bin-mahfouz-law-firm/03-about-statement.jpg",
+          "position": 3,
+          "sha256": "fb53df3e8711ca4941d20a5e4c709dd1d383e44058760df0a115d22d94f95ba9"
+        },
+        {
+          "path": "src/assets/projects/osama-bin-mahfouz-law-firm/04-legal-services.jpg",
+          "position": 4,
+          "sha256": "0c959b725d35c091bc3cdb8cf773eddb78bc724e55003d6683f651efc4c83f30"
+        },
+        {
+          "path": "src/assets/projects/osama-bin-mahfouz-law-firm/05-contact-footer.jpg",
+          "position": 5,
+          "sha256": "7d553e9b96db3cb18ba60b89dbce018309335d71b2264e305257662deb34a3aa"
+        },
+        {
+          "path": "src/assets/projects/osama-bin-mahfouz-law-firm/06-process-values.jpg",
+          "position": 6,
+          "sha256": "488591e260e174d2582dab10cd7c90817c4f18d38fe933b67d8c643cd685dc8a"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "slug": "bamarouf-studio",
+      "name": {
+        "ar": "BAMAROUF STUDIO",
+        "en": "BAMAROUF STUDIO"
+      },
+      "route": "/work/bamarouf-studio",
+      "website": "https://bamaroufstudio.com",
+      "logo": "src/assets/city-marks/bamarouf-studio.webp",
+      "crop": [
+        66,
+        70,
+        700,
+        905
+      ],
+      "displayCount": 8,
+      "images": [
+        {
+          "path": "src/assets/projects/bamarouf-studio/01-three-doors-main-concept.jpg",
+          "position": 1,
+          "sha256": "2691500a4d437c408c22d3a9073b2794dddd6124b36f9aad6467e231493836c0"
+        },
+        {
+          "path": "src/assets/projects/bamarouf-studio/02-noor-world.jpg",
+          "position": 2,
+          "sha256": "4e36cacd57025ff576d4f9c26da85f11710929b1551094b35a2714bfdc280b0f"
+        },
+        {
+          "path": "src/assets/projects/bamarouf-studio/03-house-philosophy.jpg",
+          "position": 3,
+          "sha256": "a827761f87970dfa834fa71638af6e6e8db41044c5cad4424544ef4002ae5d0d"
+        },
+        {
+          "path": "src/assets/projects/bamarouf-studio/04-tarik-world.jpg",
+          "position": 4,
+          "sha256": "4c6bd872d549e13afabe8d4d63af0a31216fd53d343814b6e75526c42f9b6461"
+        },
+        {
+          "path": "src/assets/projects/bamarouf-studio/05-when-worlds-meet.jpg",
+          "position": 5,
+          "sha256": "1281df45edf2096d12211c255720302599f5a42ba05fba228a0d55bfe6a0e5ac"
+        },
+        {
+          "path": "src/assets/projects/bamarouf-studio/06-khaled-world.jpg",
+          "position": 6,
+          "sha256": "a7577b9ffc32f7863714f9f184f0db7053b97f6a929c096505e294422290b0f1"
+        },
+        {
+          "path": "src/assets/projects/bamarouf-studio/07-choose-destination.jpg",
+          "position": 7,
+          "sha256": "8d75d8f1c78c56a32cd5779dd7e18fed3d5b2ef6d80dbfb9af8ab9a4ee2a3f1d"
+        },
+        {
+          "path": "src/assets/projects/bamarouf-studio/08-house-principles.jpg",
+          "position": 8,
+          "sha256": "81f01efe10a7032bf55a47209379a9545261337cf29f2296c28b7b0b63c86280"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "slug": "khalid-bamarouf",
+      "name": {
+        "ar": "KHALID BAMAROUF",
+        "en": "KHALID BAMAROUF"
+      },
+      "route": "/work/khalid-bamarouf",
+      "website": "https://khaledbamarouf.com",
+      "logo": "src/assets/client-logos/khalid-bamarouf-logo-transparent.png",
+      "crop": [
+        175,
+        126,
+        170,
+        279
+      ],
+      "displayCount": 7,
+      "images": [
+        {
+          "path": "src/assets/projects/khalid-bamarouf/01-intro-loading.jpg",
+          "position": 1,
+          "sha256": "7342275580a18052c281eea43c54a0da96a23a7c2d6412f01c92f072e540b3f2"
+        },
+        {
+          "path": "src/assets/projects/khalid-bamarouf/02-hero.jpg",
+          "position": 2,
+          "sha256": "ad2c02120ccad6b3c9e23ececa1bfb9827b8381a9d23d59fd005f8ee65bcc9d4"
+        },
+        {
+          "path": "src/assets/projects/khalid-bamarouf/03-what-i-do.jpg",
+          "position": 3,
+          "sha256": "5662ad758372d5d77482d2ab1a4db4526bfa73eebab88c0fb61cdbe6428894d5"
+        },
+        {
+          "path": "src/assets/projects/khalid-bamarouf/04-why-work-with-me.jpg",
+          "position": 4,
+          "sha256": "391509c91853d86eb9438b028bd16f47cd2f56c4a5a4e9224948f9da232e0e72"
+        },
+        {
+          "path": "src/assets/projects/khalid-bamarouf/05-capabilities.jpg",
+          "position": 5,
+          "sha256": "437229188221a53567d359122d545966e7062d29abb73951fe839cad7d886bc8"
+        },
+        {
+          "path": "src/assets/projects/khalid-bamarouf/06-process.jpg",
+          "position": 6,
+          "sha256": "ba6a11a675809b614c21da03d91e0cecb95da15677ba32db8f85ee7618743085"
+        },
+        {
+          "path": "src/assets/projects/khalid-bamarouf/07-operating-notes-contact.jpg",
+          "position": 7,
+          "sha256": "18b718d6825af12f5d61e26d0dc30b3b01765b2b885644d97dce4eec6761a103"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "slug": "noor-bamarouf",
+      "name": {
+        "ar": "NOOR BAMAROUF",
+        "en": "NOOR BAMAROUF"
+      },
+      "route": "/work/noor-bamarouf",
+      "website": "https://noorbamarouf.com",
+      "logo": "src/assets/client-logos/noor-bamarouf-monogram.png",
+      "crop": [
+        28,
+        28,
+        270,
+        328
+      ],
+      "displayCount": 6,
+      "images": [
+        {
+          "path": "src/assets/projects/noor-bamarouf/01-hero-matcha.jpg",
+          "position": 1,
+          "sha256": "d066de3158b5ba5c3ae8aec6b60b006529d76ca47fc58edf8559bd3df4176231"
+        },
+        {
+          "path": "src/assets/projects/noor-bamarouf/02-introduction.jpg",
+          "sameAs": 1,
+          "sha256": "d066de3158b5ba5c3ae8aec6b60b006529d76ca47fc58edf8559bd3df4176231"
+        },
+        {
+          "path": "src/assets/projects/noor-bamarouf/03-selected-work-overview.jpg",
+          "position": 2,
+          "sha256": "4bf332625bfa53acf8dcad5d3feade729ccaa8d6ece826ff0738302f4d99498e"
+        },
+        {
+          "path": "src/assets/projects/noor-bamarouf/04-wello-featured-project.jpg",
+          "position": 3,
+          "sha256": "00ad862f4edd9b9cfea99a642d2b6e7d9d3b77d4029770e2e2c18eda05069c96"
+        },
+        {
+          "path": "src/assets/projects/noor-bamarouf/05-services.jpg",
+          "position": 4,
+          "sha256": "4e964ccb10997cb098e14abb6ad64a0331d51b01d94e3e901ffb92480815127d"
+        },
+        {
+          "path": "src/assets/projects/noor-bamarouf/06-wemo-delights.jpg",
+          "position": 5,
+          "sha256": "3bc054c50e47df7cf1c9f684eedd987e579097ce46b523870ffe322bb1991c71"
+        },
+        {
+          "path": "src/assets/projects/noor-bamarouf/07-more-work-contact.jpg",
+          "position": 6,
+          "sha256": "b6e45e0fc358e1950a34eff5de6fa0192344b4ac29c2d504f1530ab82ab50e56"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "slug": "double-act",
+      "name": {
+        "ar": "DOUBLE ACT",
+        "en": "DOUBLE ACT"
+      },
+      "route": "/work/double-act",
+      "website": null,
+      "logo": "src/assets/city-marks/double-act.webp",
+      "crop": [
+        48,
+        349,
+        1445,
+        278
+      ],
+      "displayCount": 5,
+      "images": [
+        {
+          "path": "src/assets/projects/double-act/double-act-hero.webp",
+          "position": 1,
+          "sha256": "87fc5cf07cca9c0ad5a56becae91c9f84056b3f8132fe966a4adb0defe715493"
+        },
+        {
+          "path": "src/assets/projects/double-act/double-act-umbrella.webp",
+          "position": 2,
+          "sha256": "9a1c197d4aa290a7d8575a97dd283fb2123e651a6e8dde2d4ece47636028981b"
+        },
+        {
+          "path": "src/assets/projects/double-act/double-act-doka.webp",
+          "position": 3,
+          "sha256": "67316ff334183dd323ba1d021747db6084210e2a94e5f6c089f1ff32c52011b1"
+        },
+        {
+          "path": "src/assets/projects/double-act/double-act-basalt.webp",
+          "position": 4,
+          "sha256": "6aeba9ca59c223fe5334d926543edab7cb68bb991b629c89aefcfb34d94f88db"
+        },
+        {
+          "path": "src/assets/projects/double-act/double-act-salmina.webp",
+          "position": 5,
+          "sha256": "13c83affdc48d99cffc89c04c29e3cf07430fc2f273b0ba1a4bf22bb3825ad40"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "slug": "giraffe-travel-tourism",
+      "name": {
+        "ar": "GIRAFFE TRAVEL & TOURISM",
+        "en": "GIRAFFE TRAVEL & TOURISM"
+      },
+      "route": "/work/giraffe-travel-tourism",
+      "website": null,
+      "logo": "src/assets/city-marks/giraffe-travel.webp",
+      "crop": [
+        120,
+        25,
+        1022,
+        1185
+      ],
+      "displayCount": 10,
+      "images": [
+        {
+          "path": "src/assets/projects/giraffe-travel-tourism/01-main-airplane-wing-hero.webp",
+          "position": 1,
+          "sha256": "7005aa4f7c32393d5682fd54da16b207eee4893af9bad3301b481d0622f43e53"
+        },
+        {
+          "path": "src/assets/projects/giraffe-travel-tourism/02-trip-types.webp",
+          "position": 2,
+          "sha256": "dff89816518996ce1519fb86706a8912ff4f39349d1d25e55018e73795b15e21"
+        },
+        {
+          "path": "src/assets/projects/giraffe-travel-tourism/03-saudi-destinations.webp",
+          "position": 3,
+          "sha256": "c34764d42fa27fef29dbc82f242057024fa88f240b2aba80590f196f819548eb"
+        },
+        {
+          "path": "src/assets/projects/giraffe-travel-tourism/04-international-destinations.webp",
+          "position": 4,
+          "sha256": "ae75240a606802c9458eaf89231476a675afde560debfac74fbd36502c1dce37"
+        },
+        {
+          "path": "src/assets/projects/giraffe-travel-tourism/05-packages.webp",
+          "position": 5,
+          "sha256": "c86ed2f9bfbed84c5abc05e91e410a74e4013581e85e4184c65bd154d26a8b26"
+        },
+        {
+          "path": "src/assets/projects/giraffe-travel-tourism/06-honeymoon-maldives.webp",
+          "position": 6,
+          "sha256": "92e90c35f38f86ef7a1c9396e24ef90f62a0ad00fd4765c07fb3318474a49576"
+        },
+        {
+          "path": "src/assets/projects/giraffe-travel-tourism/07-travel-services.webp",
+          "position": 7,
+          "sha256": "42a29a4d538a34de9de7af0d02154ddadfba84e42d94e7c26e4d63e0628f0f81"
+        },
+        {
+          "path": "src/assets/projects/giraffe-travel-tourism/08-flights-hotels.webp",
+          "position": 8,
+          "sha256": "0b5fa821a36017da20acf8c0b36c24769d74433487dee28a892308fc2f77ec27"
+        },
+        {
+          "path": "src/assets/projects/giraffe-travel-tourism/09-hajj-umrah.webp",
+          "position": 9,
+          "sha256": "d76f554e19a91c511a2e47e87843d810291a922133d415560c97c458abe1a346"
+        },
+        {
+          "path": "src/assets/projects/giraffe-travel-tourism/10-madinah.webp",
+          "position": 10,
+          "sha256": "bfe38c0160e3d673e999cf224939218814afa5010d7142775feab447e42120ac"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "slug": "sultan-maarouf-law-office",
+      "name": {
+        "ar": "Sultan Maarouf Law Office",
+        "en": "Sultan Maarouf Law Office"
+      },
+      "route": "/work/sultan-maarouf-law-office",
+      "website": null,
+      "logo": "src/assets/city-marks/sultan-maarouf.webp",
+      "crop": [
+        81,
+        85,
+        1650,
+        715
+      ],
+      "displayCount": 6,
+      "images": [
+        {
+          "path": "src/assets/projects/sultan-maarouf-law-office/01-homepage-hero.png",
+          "position": 1,
+          "sha256": "78b41dfc3c29b581e33d3f527bbc957da44b2c2feb68e30c70ac861eebd56a9c"
+        },
+        {
+          "path": "src/assets/projects/sultan-maarouf-law-office/02-about-page.png",
+          "position": 2,
+          "sha256": "f239b5851699f55dbce61a430c265db83144cc37d0d62b6a1330aae8b4cf5c68"
+        },
+        {
+          "path": "src/assets/projects/sultan-maarouf-law-office/03-legal-services.png",
+          "position": 3,
+          "sha256": "9888462fcaa3475baad2e9882cb0df6dfc1c2d6c8377a4f828b50d626f9b3a3f"
+        },
+        {
+          "path": "src/assets/projects/sultan-maarouf-law-office/04-service-detail.png",
+          "position": 4,
+          "sha256": "eed08f7c2a291ba32effd379d1e818f7d062631c2ffeebcb8286935ef367cab3"
+        },
+        {
+          "path": "src/assets/projects/sultan-maarouf-law-office/05-written-testimony-article.png",
+          "position": 5,
+          "sha256": "495a546608de0f39cffd30b5da03a5cba4823efb0a08f3e3f4187306f0a13776"
+        },
+        {
+          "path": "src/assets/projects/sultan-maarouf-law-office/06-contact-page.png",
+          "position": 6,
+          "sha256": "c8357edf24fa3bc63123ae6e862db133842686054303420456aa8e204bdb8d57"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "slug": "bama-smart-solution",
+      "name": {
+        "ar": "BAMA Smart Solution",
+        "en": "BAMA Smart Solution"
+      },
+      "route": "/work/bama-smart-solution",
+      "website": null,
+      "logo": "src/assets/city-marks/bama-smart-solution.webp",
+      "crop": [
+        65,
+        190,
+        1127,
+        935
+      ],
+      "displayCount": 5,
+      "images": [
+        {
+          "path": "src/assets/projects/bama-smart-solution/01-homepage-hero.png",
+          "position": 1,
+          "sha256": "f4c6264bccc3b717d59538b5e80400b3d59dc1ff97a074ea96676594664021de"
+        },
+        {
+          "path": "src/assets/projects/bama-smart-solution/02-solutions-networks.png",
+          "position": 2,
+          "sha256": "45d6749ee36d7d168fac0bcbfcfd96887ef588b567468340a38a59781a8e159b"
+        },
+        {
+          "path": "src/assets/projects/bama-smart-solution/03-smart-home.png",
+          "position": 3,
+          "sha256": "cf597d5a137261a1e7bf8793e02402e1093e28433a0ee400efafc96052e3609b"
+        },
+        {
+          "path": "src/assets/projects/bama-smart-solution/04-connected-devices.png",
+          "position": 4,
+          "sha256": "de8836ccca032f747f9be53c7739a2ff94a0d542472eecf71f4de2108fb6ba6a"
+        },
+        {
+          "path": "src/assets/projects/bama-smart-solution/05-integrated-ecosystem.png",
+          "position": 5,
+          "sha256": "1705cccd06310cddb5a4f81044da4522f8933946d0a17db1d500f11e7daa092d"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "slug": "mohammed-bawazir-trading",
+      "name": {
+        "ar": "شركة محمد باوزير للتجارة",
+        "en": "Mohammed Bawazir Trading Company"
+      },
+      "route": "/work/mohammed-bawazir-trading",
+      "website": null,
+      "logo": "src/assets/city-marks/mbt.png",
+      "crop": [
+        0,
+        0,
+        550,
+        202
+      ],
+      "displayCount": 6,
+      "images": [
+        {
+          "path": "src/assets/projects/mohammed-bawazir-trading/01-homepage-hero.png",
+          "position": 1,
+          "sha256": "726cfe5c2f54db6ca9e3412947a09ab092b0771fc3aeb365d31b684cdc79cb6b"
+        },
+        {
+          "path": "src/assets/projects/mohammed-bawazir-trading/02-infrastructure-and-sectors.png",
+          "position": 2,
+          "sha256": "4324ea0ee6110dd9571fbd4e5c80c716182a5179cd596e46abfe2c1696bd00e9"
+        },
+        {
+          "path": "src/assets/projects/mohammed-bawazir-trading/03-brand-portfolio.png",
+          "position": 3,
+          "sha256": "5fd8473f13fea442513e3f2d137160e2ff2e9dedca7c4081857187c95ebfd7e2"
+        },
+        {
+          "path": "src/assets/projects/mohammed-bawazir-trading/04-saudi-distribution-network.png",
+          "position": 4,
+          "sha256": "c80f72fea304fc94c9088a920d8f647f79917426eaf7a25c36a197a7f9fbe7d5"
+        },
+        {
+          "path": "src/assets/projects/mohammed-bawazir-trading/05-products-and-company-history.png",
+          "position": 5,
+          "sha256": "d406438157b9da1873d6e06ecb709506058c60717b7dd5537203af12dedf523e"
+        },
+        {
+          "path": "src/assets/projects/mohammed-bawazir-trading/06-news-and-events.png",
+          "position": 6,
+          "sha256": "8f7a481daa561a88ac403029fcf2141b9cda50daa7e6e56aa05ded445344befa"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "slug": "couture-experience",
+      "name": {
+        "ar": "Couture Experience",
+        "en": "Couture Experience"
+      },
+      "route": "/work/couture-experience",
+      "website": null,
+      "logo": "src/assets/projects/couture-experience/01-hero-couture-experience.webp",
+      "crop": [
+        0.164,
+        0.385,
+        0.31,
+        0.18
+      ],
+      "displayCount": 10,
+      "images": [
+        {
+          "path": "src/assets/projects/couture-experience/01-hero-couture-experience.webp",
+          "position": 1,
+          "sha256": "7645a23faa4e12b4cb9ecaf3785268dca97b70702fb3724d038afc2663116eda"
+        },
+        {
+          "path": "src/assets/projects/couture-experience/02-couture.webp",
+          "position": 2,
+          "sha256": "e25ccccb866362e94d6a9a91adcc4a0402751b5a8f1e4f77950c2069d4dd76ef"
+        },
+        {
+          "path": "src/assets/projects/couture-experience/03-rtw.webp",
+          "position": 3,
+          "sha256": "73d87dc72d20d356dfbaa389e947ba915171325dba0535080afbbb5d8c7dfef8"
+        },
+        {
+          "path": "src/assets/projects/couture-experience/04-bridal.webp",
+          "position": 4,
+          "sha256": "6241b5b2da66b59d8b86b78600248d4d9fe83ed5f7c5e6963f9db18d2a17973d"
+        },
+        {
+          "path": "src/assets/projects/couture-experience/05-bridal-details.webp",
+          "position": 5,
+          "sha256": "b91b1dc201ea5af7f632a297ff9161dd18a901b48705a1608abd09e99c58c1dc"
+        },
+        {
+          "path": "src/assets/projects/couture-experience/06-journal.webp",
+          "position": 6,
+          "sha256": "1b375c6d599d7cceb06bd32aa6bc00bd224672e1da37e73a0fb9fec7082d3181"
+        },
+        {
+          "path": "src/assets/projects/couture-experience/07-press.webp",
+          "position": 7,
+          "sha256": "3c5ffc9af7b7b369237198c789f63cb1e25529a424f61505fafac83311d092fd"
+        },
+        {
+          "path": "src/assets/projects/couture-experience/08-house-presence.webp",
+          "position": 8,
+          "sha256": "ffe9a5cdf3cb52e8f7eda94f19fbdaaa4bcdfb1bd2dc89bd2b4f9e26d78217af"
+        },
+        {
+          "path": "src/assets/projects/couture-experience/09-worn-by.webp",
+          "position": 9,
+          "sha256": "64a626817dd2f9921888ca307e38f401af7646e1a84da4e2888ef07392187cae"
+        },
+        {
+          "path": "src/assets/projects/couture-experience/10-events.webp",
+          "position": 10,
+          "sha256": "36a58eca1f412bf1b999ec196ce3752148429d16ddd161a2419daab3a1eab550"
+        }
+      ]
+    }
+  ]
+}

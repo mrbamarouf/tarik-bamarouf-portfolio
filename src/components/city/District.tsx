@@ -1,7 +1,7 @@
 import { Atmosphere } from "./Environment";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "@/lib/language";
-import { entrances, type Entry, type Screen } from "./collection";
+import { entrances, localized, type Entry, type Screen } from "./collection";
 import { getProjectImageMetadata } from "@/lib/projectImages";
 import { Mark } from "./Mark";
 
@@ -15,7 +15,7 @@ function frame(outside: number, room: Entry | undefined, dark: boolean): Frame {
   return { id, outside, room, dark };
 }
 const source = (id: string) => "/district/" + id + ".webp";
-const narrow = "(max-aspect-ratio: 7/10)";
+const narrow = "(max-aspect-ratio: 1/1)";
 function preferredSource(id: string) {
   return source(
     id.startsWith("sea-") && matchMedia(narrow).matches ? id.replace("sea-", "coast-") : id,
@@ -23,21 +23,39 @@ function preferredSource(id: string) {
 }
 
 // Anchor coordinates are in the original photographs, independent of viewport.
-const harbor = [
-  [22.55, 32.1, 8.55, 63],
-  [42.2, 51.6, 10, 63],
-  [53.7, 46.9, 5.85, 60],
-];
-const mobileHarbor = [
-  [34.5, 40.4, 13.8, 54],
-  [64, 49.2, 17.5, 55],
-  [81, 46.5, 10, 53.7],
-];
+// [x, y, sign width, door center y] in percent of each exposure.
+const waterfront = {
+  "giraffe-travel-tourism": [
+    [67.2, 39.7, 4.28, 46.5],
+    [75.3, 55.4, 8.45, 57.9],
+  ],
+  "opal-stones": [
+    [22.4, 57.5, 5.72, 74.5],
+    [23.45, 64.88, 7.5, 71.5],
+  ],
+  "circle-section": [
+    [49.3, 61.1, 10.8, 74.1],
+    [53.8, 65.9, 16.4, 70.8],
+  ],
+  "first-advance": [
+    [69.9, 56.6, 7.1, 71],
+    [77.3, 64, 11.9, 69.8],
+  ],
+  "tarta-de-amor": [
+    [43.85, 37.5, 5.6, 45.4],
+    [48.5, 54, 9.5, 57.1],
+  ],
+  "couture-experience": [
+    [20.1, 33.4, 10.5, 42.4],
+    [19.6, 53.1, 15.7, 57.5],
+  ],
+} as const;
+const frontage = entrances.filter((e) => e.slug in waterfront);
 const fascia = [
   [50, 32, 16, 74],
-  [49.5, 31, 21, 72],
+  [50, 32, 24, 70],
   [50, 32, 15, 71],
-  [50, 36, 15, 69],
+  [50, 31, 14, 68],
   [50, 60, 10, 75],
   [50, 31, 10.5, 66],
   [50, 34, 24, 71],
@@ -51,11 +69,11 @@ const fascia = [
   [50, 34, 13, 69],
   [50, 31, 12, 67],
   [50, 37, 26, 70],
-  [50, 42, 10, 70],
+  [50, 45.6, 10.2, 69],
   [50, 34, 20, 65],
   [50, 32, 11, 68],
   [50, 41, 17, 70],
-  [50, 32, 15, 66],
+  [50, 31, 25, 68],
 ];
 
 function Street({
@@ -67,7 +85,8 @@ function Street({
   shot: Frame;
   enter: (slug: string) => void;
 }) {
-  const stops = shot.outside ? [entrances[shot.outside - 1]] : entrances.slice(0, 3);
+  const stops = shot.outside ? [entrances[shot.outside - 1]] : frontage;
+  const { language } = useLanguage();
   return (
     <div className={shot.outside ? "avenue" : "harbor"}>
       <picture>
@@ -90,29 +109,32 @@ function Street({
       </picture>
       {!shot.outside && <Atmosphere place="harbor" active={active} />}
       {stops.map((item) => {
-        const [x, y, w, door] = (shot.outside ? fascia[item.order] : harbor[item.order]) ?? [
-          50, 32, 16, 70,
-        ];
-        const [left, top, width, bottom] = mobileHarbor[item.order] ?? [];
+        const anchors = waterfront[item.slug as keyof typeof waterfront];
+        const [x, y, w, door] = shot.outside
+          ? (fascia[item.order] ?? [50, 32, 15, 70])
+          : anchors[0];
+        const [left, top, width, bottom] = anchors?.[1] ?? [x, y, w, door];
+        const study = localized(item, language);
         return (
           <button
             type="button"
             key={item.slug}
             data-sign={item.slug}
             data-panel={item.panel}
-            aria-label={item.name}
+            aria-label={study.name + " · " + study.category}
             onClick={() => enter(item.slug)}
             style={
               {
                 "--x": x + "%",
                 "--y": y + "%",
                 "--w": w + "%",
+                "--entry-gap": door - y + "cqh",
                 ...(!shot.outside
                   ? {
                       "--px": left + "%",
                       "--py": top + "%",
                       "--pw": width + "%",
-                      "--pdoor": ((((bottom - top) / width) * 1846) / 852) * 100 + "%",
+                      "--pdoor": ((((bottom - top) / width) * 1750) / 899) * 100 + "%",
                     }
                   : {}),
                 "--door": ((door - y) / w) * (shot.outside ? 674 / 1161 : 941 / 1672) * 100 + "%",
@@ -121,6 +143,12 @@ function Street({
           >
             <Mark entry={item} />
             <span className="threshold" />
+            {!shot.outside && (
+              <span className="placard" dir={language === "ar" ? "rtl" : "ltr"} aria-hidden="true">
+                <bdi>{study.name}</bdi>
+                <small>{study.category}</small>
+              </span>
+            )}
           </button>
         );
       })}
@@ -145,17 +173,40 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
   const last = useRef(current);
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [broken, setBroken] = useState("");
+  const [refresh, reload] = useState(0);
+  const [towards, aim] = useState("");
+  const origin = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const next = frame(entry ? entry.order + 1 : at, entry, night);
     const from = last.current;
-    if (next.id === from.id && ready) return;
+    if (next.id === from.id && ready) {
+      aim("");
+      setFailure(false);
+      return;
+    }
     let cancelled = false,
       timer = 0;
     let finish: (() => void) | undefined;
     const entering = !!entry && !from.room;
+    const focus = !from.outside && next.outside && !entry && entrances[next.outside - 1];
+    const plane = origin.current;
+    const sign =
+      plane &&
+      focus &&
+      plane.querySelector<HTMLElement>('.active [data-sign="' + focus.slug + '"]');
+    if (sign && plane) {
+      const r = sign.getBoundingClientRect(),
+        p = plane.getBoundingClientRect();
+      plane.style.setProperty("--aim-x", ((r.left + r.width / 2 - p.left) / p.width) * 100 + "%");
+      plane.style.setProperty("--aim-y", ((r.top + r.height / 2 - p.top) / p.height) * 100 + "%");
+    }
+    const approachCity = sign && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    aim(approachCity ? "approach" : entering ? "cross" : "");
     const show = (shot: Frame) => {
       if (cancelled) return;
-      if (shot.id !== last.current.id) setPrevious(last.current);
+      if (ready && shot.id !== last.current.id) setPrevious(last.current);
       setCurrent(shot);
       last.current = shot;
     };
@@ -178,17 +229,27 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
           });
         });
         await Promise.all([approach, selected]);
+      } else if (approachCity) {
+        await Promise.all([
+          selected,
+          new Promise<void>((resolve) => {
+            finish = resolve;
+            timer = window.setTimeout(resolve, 440);
+          }),
+        ]);
       } else await selected;
       if (!cancelled) {
         show(next);
         setReady(true);
+        aim("");
       }
     }
     // A stalled background must never hold the wheel or a project hostage.
     // Let the visible image finish loading independently of the transition.
     const fallback = () => {
       if (cancelled) return;
-      if (from.outside !== next.outside || from.room !== next.room || !ready) show(next);
+      show(next);
+      aim("");
       setFailure(true);
       cancelled = true;
       clearTimeout(timer);
@@ -204,7 +265,7 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
       clearTimeout(timer);
       finish?.();
     };
-  }, [at, entry, night, ready]);
+  }, [at, entry, night, ready, attempt]);
 
   useEffect(() => {
     if (!previous) return;
@@ -216,6 +277,7 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
   useEffect(() => {
     if (
       entry ||
+      !active ||
       !ready ||
       (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
     )
@@ -234,7 +296,7 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
       }
     }, 420);
     return () => clearTimeout(timer);
-  }, [entry, night, ready, at, current.id]);
+  }, [active, entry, night, ready, at, current.id]);
 
   const entering = entry && current.room !== entry;
   const transition =
@@ -251,9 +313,14 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
     <>
       <div
         className="district"
+        ref={origin}
+        data-destination={towards}
+        style={{ "--entrance": (fascia[at - 1]?.[3] ?? 68) + "%" } as CSSProperties}
         data-loading={!failure && (!ready || current.id !== frame(at, entry, night).id)}
         data-status={failure ? "fallback" : ready ? "live" : "loading"}
-        data-travel={entering ? "moving" : current.room ? "inside" : "city"}
+        data-travel={
+          entering ? "moving" : current.room ? "inside" : current.outside ? "facade" : "city"
+        }
         data-approach={!!entering && previous?.outside !== current.outside}
         data-transition={transition}
       >
@@ -261,7 +328,7 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
           (shot, k) =>
             shot && (
               <div
-                key={shot.id}
+                key={shot.id + ":" + attempt}
                 data-frame={shot.id}
                 data-dark={shot.dark}
                 data-material={shot.room?.style}
@@ -297,29 +364,56 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
             ),
         )}
       </div>
+      {failure && (
+        <button
+          className="reload-scene"
+          onClick={() => {
+            setReady(false);
+            setFailure(false);
+            retry((n) => n + 1);
+          }}
+        >
+          {isArabic ? "إعادة تحميل المشهد" : "Retry scene"}
+        </button>
+      )}
       {entry && current.room === entry && screen && (
         <div className="exhibition" key={entry.slug}>
           <div className="gallery-emblem" data-panel={entry.panel}>
             <Mark entry={entry} />
           </div>
-          <button
-            className="jc-picture"
-            aria-label={isArabic ? "فتح الصورة" : "Open image"}
-            onClick={open}
-          >
-            <img
-              key={screen.image}
-              draggable="false"
-              alt={screen.title}
-              src={screen.image}
-              srcSet={image?.srcSet}
-              onError={(e) => {
-                if (e.currentTarget.srcset) e.currentTarget.removeAttribute("srcset");
+          {broken === screen.image ? (
+            <button
+              className="image-retry"
+              onClick={() => {
+                reload((n) => n + 1);
+                setBroken("");
               }}
-              sizes={image?.srcSet ? "(orientation: portrait) 92vw, 70vw" : undefined}
-              fetchPriority="high"
-            />
-          </button>
+            >
+              {isArabic ? "إعادة تحميل الصورة" : "Retry image"}
+            </button>
+          ) : (
+            <button
+              className="jc-picture"
+              aria-label={isArabic ? "فتح الصورة" : "Open image"}
+              onClick={open}
+            >
+              <img
+                key={screen.image + refresh}
+                width={image?.width}
+                height={image?.height}
+                draggable="false"
+                alt={screen.title}
+                src={screen.image}
+                srcSet={image?.srcSet}
+                onError={(e) => {
+                  if (e.currentTarget.srcset) e.currentTarget.removeAttribute("srcset");
+                  else setBroken(screen.image);
+                }}
+                sizes={image?.srcSet ? "(orientation: portrait) 92vw, 70vw" : undefined}
+                fetchPriority="high"
+              />
+            </button>
+          )}
         </div>
       )}
     </>

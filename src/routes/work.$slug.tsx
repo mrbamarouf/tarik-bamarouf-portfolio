@@ -60,7 +60,6 @@ export const Route = createFileRoute("/work/$slug")({
   },
   component: () => null,
   notFoundComponent: ProjectNotFound,
-  errorComponent: ProjectNotFound,
 });
 
 function ProjectNotFound() {

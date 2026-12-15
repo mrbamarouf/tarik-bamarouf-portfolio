@@ -1,3 +1,4 @@
+import { getWhatsappHref } from "@/lib/contact";
 import { useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -379,6 +380,10 @@ export function DigitalStudio({ kind, descriptions, enter }: Props) {
         >
           {ar ? (process ? "كل المراحل" : "كل الخدمات") : process ? "All steps" : "All services"} ↑
         </button>
+        <a className="inquiry" href={getWhatsappHref(language)} target="_blank" rel="noreferrer">
+          {ar ? "ناقش مشروعك معي" : "Discuss your project"}
+          <ArrowUpRight size={16} />
+        </a>
         {example && (
           <button className="show-study" onClick={() => enter(example.slug)}>
             <bdi>{localized(example, language).name}</bdi> <ArrowUpRight />

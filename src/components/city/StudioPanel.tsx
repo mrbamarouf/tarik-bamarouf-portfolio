@@ -15,6 +15,7 @@ import studio from "@/assets/bamarouf-studio-logo-full.png";
 import instagram from "@/assets/city-marks/instagram.svg";
 import tiktok from "@/assets/city-marks/tiktok.svg";
 import whatsapp from "@/assets/city-marks/whatsapp.svg";
+import { Mark } from "./Mark";
 import { Identity } from "./Identity";
 import { galleryCaption } from "./captions";
 import { palette } from "./palette";
@@ -27,6 +28,8 @@ import "./finish.css";
 export function StudioPanel({
   lighting,
   currentImage,
+  directory,
+  contact,
   name,
   entry,
   close,
@@ -38,6 +41,8 @@ export function StudioPanel({
 }: {
   lighting: ReactNode;
   currentImage?: string;
+  directory: boolean;
+  contact: () => void;
   name: string;
   entry?: Entry;
   close: () => void;
@@ -57,6 +62,7 @@ export function StudioPanel({
     el.showModal();
     return () => el.close();
   }, []);
+  const [failed, setFailed] = useState(false);
   const docs = professionalCredentialsCopy[language];
   const study = entry && localized(entry, language);
   const theme = entry && palette(entry);
@@ -92,18 +98,18 @@ export function StudioPanel({
       ];
   const process = ar
     ? [
-        "نحدّد معًا من سيزور الموقع وما يحتاج إليه. هل يبحث عن منتج أم عن أقرب فرع؟",
-        "نختار الفكرة التي ينبغي أن يتذكرها الزائر، ونرتب النصوص والصور حولها.",
+        "نحدّد من سيزور الموقع وما يحتاج إليه. تحصل على ملخص لأهداف الموقع وجمهوره.",
+        "نختار الفكرة التي سيتذكرها الزائر، وأسلّمك خريطة للصفحات ومحتوى كل صفحة.",
         "أرسم مسارات التصفح وأختبرها في نموذج أولي، من أول زيارة حتى الطلب أو التواصل.",
-        "أضبط الخطوط والألوان والمساحات والحركة بما يناسب هوية المشروع على كل شاشة.",
-        "أبرمج الواجهات وأراجع سرعة التحميل والروابط وسهولة الاستخدام قبل الإطلاق.",
+        "أصمّم الواجهات بمقاسات مختلفة. تراجع الألوان والخطوط والحركة قبل البرمجة.",
+        "تستلم موقعًا جاهزًا للنشر بعد برمجة الواجهات واختبار الروابط والأداء على الأجهزة المختلفة.",
       ]
     : [
-        "We identify who will use the site and why. Is someone looking for a product or trying to find their nearest branch?",
-        "We choose the idea a visitor should remember and arrange the writing and imagery around it.",
+        "We identify who will use the site and why. You get a brief outlining its audience and goals.",
+        "We agree on the key message. I map out the pages and the content each one needs.",
         "I map the routes through the site and test a prototype from the first visit through to an order or enquiry.",
-        "I refine type, colour, spacing and motion to express the brand on every screen.",
-        "I build the interface, then check loading, links and usability across devices before launch.",
+        "You review screen designs, type, colour and motion across sizes before development.",
+        "I build the interface and test loading, links and usability across devices. You receive a site ready to launch.",
       ];
   return (
     <dialog
@@ -130,6 +136,16 @@ export function StudioPanel({
             <Identity />
           </button>
           {!entry && <nav aria-label={ar ? "الأقسام" : "Sections"}>{nav}</nav>}
+          {name !== "contact" && (
+            <button
+              className="reach"
+              data-section="contact"
+              aria-label={ar ? "ابدأ مشروعك" : "Start a project"}
+              onClick={contact}
+            >
+              <Mail />
+            </button>
+          )}
           <button
             className="change-language"
             lang={ar ? "en" : "ar"}
@@ -147,7 +163,18 @@ export function StudioPanel({
             <aside>
               {name === "info" && currentImage && (
                 <div className="case-device">
-                  <img src={currentImage} alt={study?.name} />
+                  <img
+                    key={currentImage}
+                    src={currentImage}
+                    alt={study?.name}
+                    onError={() => setFailed(true)}
+                    hidden={failed}
+                  />
+                  {failed && (
+                    <button onClick={() => setFailed(false)}>
+                      {ar ? "إعادة المحاولة" : "Retry image"}
+                    </button>
+                  )}
                 </div>
               )}
               {name === "about" && (
@@ -158,6 +185,11 @@ export function StudioPanel({
             </aside>
           )}
           <article dir={ar ? "rtl" : "ltr"}>
+            {entry && (
+              <div className="study-mark" data-panel={entry.panel}>
+                <Mark entry={entry} />
+              </div>
+            )}
             {name !== "work" && <h2 dir="auto">{title}</h2>}
             {study && next ? (
               <>
@@ -178,6 +210,9 @@ export function StudioPanel({
                   </p>
                 </section>
                 <nav className="project-tools" aria-label={ar ? "روابط المشروع" : "Project links"}>
+                  <a href={getWhatsappHref(language, study.name)} rel="noreferrer" target="_blank">
+                    {ar ? "ناقش مشروعك معي" : "Discuss your project"} <ArrowUpRight />
+                  </a>
                   {study.url && study.url !== "#" && (
                     <a target="_blank" rel="noreferrer" href={study.url}>
                       {p.visitWebsite}
@@ -208,7 +243,7 @@ export function StudioPanel({
                 </nav>
               </>
             ) : name === "work" ? (
-              <WorldIndex enter={enter} at={at} />
+              <WorldIndex key={String(directory)} enter={enter} at={at} directory={directory} />
             ) : name === "credentials" ? (
               <div className="archive">
                 <button className="folio" onClick={home} aria-label={ar ? "البداية" : "Home"}>
@@ -275,7 +310,14 @@ export function StudioPanel({
                       <bdi>{CONTACT_EMAIL}</bdi>
                     </span>
                   </a>
-                  <a href={getWhatsappHref(language)} target="_blank" rel="noreferrer">
+                  <a
+                    href={getWhatsappHref(
+                      language,
+                      at ? localized(entrances[at - 1], language).name : undefined,
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     <img src={whatsapp} alt="" />
                     <span>
                       {ar ? "واتساب" : "WhatsApp"}
@@ -332,6 +374,14 @@ export function StudioPanel({
                       : "Send me your idea and target launch date so we can discuss the scope.",
                   },
                 ])}
+                <a
+                  className="inquiry"
+                  href={getWhatsappHref(language)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {ar ? "ابدأ مشروعك" : "Start a project"} <ArrowUpRight />
+                </a>
               </>
             )}
           </article>

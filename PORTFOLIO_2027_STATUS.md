@@ -4,6 +4,17 @@
 
 Updated 15 December 2026 on `preview/jeddah-first-advance-2027`. Only `tarik-bamarouf-portfolio-2027` is the release target. The official domain, main branch and original Vercel project are outside this release.
 
+## City, entrances and galleries · 15 December 2026
+
+The owner authorized Production on the 2027 project only. The rollback branch `backup/portfolio-2027-pre-journey-7db0b82` preserves the preceding release. Earlier review restrictions below describe historical releases.
+
+- The first screen is the interactive waterfront. Six architectural signs lead to individual entrances. Swipe, arrows, wheel, keyboard and a searchable project index reach all 22 projects. The facade URL uses a fragment and each interior retains its existing project URL. The signature returns home. There is no opening gate.
+- The day and night waterfront uses separate portrait and landscape renders, original marks, foliage and a localized water surface with a Canvas fallback. Entry uses a timed camera move toward the selected logo, followed by a second threshold transition into an individually rendered room. These are linked photographic scenes. The site does not require a real-time 3D renderer. The image viewer uses the original work without room lighting.
+- The inventory in [PORTFOLIO_2027_INVENTORY.json](PORTFOLIO_2027_INVENTORY.json) includes source files in order, checksums, both names, logo crops and known project links. Regenerate with `node scripts/project-inventory.mjs`. There are 177 source positions and 175 distinct pictures after Vite merges identical files in Pakman and Noor Bamarouf. Only three entries supply external URLs. Couture uses its existing hero lettering.
+- Updated all content panels, service examples, process steps and contextual WhatsApp requests. Contact events measure interest only. The visitor controls sending. The unavailable project page uses its own localized fallback and the global error handler remains available for unexpected errors.
+- Type checking, scoped lint (seven Fast Refresh warnings in language.tsx), 15 automated checks, whitespace verification, 26 sitemap routes and the production build passed. The main client bundle has a Vite size advisory at about 228 kB compressed. No new runtime libraries.
+- Browser QA included Chrome 159 and Playwright WebKit 27.2 with mobile and tablet emulation, both directions and both lighting modes. The local checks covered all entrances, gallery navigation, both solar boundaries, disabled WebGL, failed downloads, retries, interrupted transitions, overlay focus, swipe cancellation, pinch, browser history, direct access, the old Couture URL and a missing project. Physical devices, native Safari and field performance percentiles remain unverified.
+
 ## Navigation, Work and art direction · 15 December 2026
 
 The local rollback branch `backup/portfolio-2027-before-control-20261215` points to `a972a928fd8543823fa369c0a7c67426e8e92174`. Owner approval is pending.

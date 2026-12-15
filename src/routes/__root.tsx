@@ -1,5 +1,4 @@
 import { jeddahSun } from "@/components/city/sun";
-import { Overture } from "@/components/city/Overture";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -10,7 +9,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useRef, useState, useCallback, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -60,7 +59,7 @@ function NotFoundComponent() {
   const labels = siteCopy[language].common;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="atlas-missing">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">
@@ -70,10 +69,7 @@ function NotFoundComponent() {
           <BidiText>{labels.notFoundBody}</BidiText>
         </p>
         <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
+          <Link to="/" className="atlas-retry">
             {labels.goHome}
           </Link>
         </div>
@@ -93,7 +89,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="atlas-missing">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           <BidiText>{labels.errorTitle}</BidiText>
@@ -107,7 +103,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="atlas-retry"
           >
             {labels.tryAgain}
           </button>
@@ -175,7 +171,8 @@ function RootShell({ children }: { children: ReactNode }) {
         <script
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `(()=>{let m;try{m=localStorage.getItem("tarik-2027-light")}catch{} const t=Date.now();document.documentElement.toggleAttribute("data-opening-dark",m==="night"||(m!=="day"&&(t<${sunrise}||t>=${sunset})))})()`,
+            __html: `(()=>{let m;try{m=localStorage.getItem("tarik-2027-light")}catch{} const t=Date.now();const dark=m==="night"||(m!=="day"&&(t<${sunrise}||t>=${sunset}));document.documentElement.toggleAttribute("data-opening-dark",dark);
+if(location.pathname==="/"&&!location.hash){const link=document.createElement("link");link.rel="preload";link.as="image";link.href="/district/"+(matchMedia("(max-aspect-ratio: 1/1)").matches?"coast":"sea")+(dark?"-night":"-day")+".webp";link.fetchPriority="high";document.head.appendChild(link)}})()`,
           }}
         />
         <HeadContent />
@@ -201,43 +198,24 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const [opening, setOpening] = useState(true);
-  const finishOpening = useCallback(() => setOpening(false), []);
-  useEffect(() => {
-    if (!opening) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const timer = window.setTimeout(finishOpening, reduced.matches ? 680 : 5500);
-    const restored = (e: PageTransitionEvent) => {
-      if (e.persisted) finishOpening();
-    };
-    window.addEventListener("pageshow", restored);
-    reduced.addEventListener?.("change", finishOpening);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("pageshow", restored);
-      reduced.removeEventListener?.("change", finishOpening);
-    };
-  }, [opening, finishOpening]);
-
   return (
     <QueryClientProvider client={queryClient}>
       <ProductionReliabilityGuards />
       <GoogleAnalyticsPageViews />
-      {opening && <Overture finish={finishOpening} />}
-      <PortfolioExperience opening={opening} />
+      <PortfolioExperience />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
     </QueryClientProvider>
   );
 }
 
-function PortfolioExperience({ opening }: { opening: boolean }) {
+function PortfolioExperience() {
   const path = useLocation({ select: (location) => location.pathname });
   const current = path.replace(/\/$/, "");
   return ["", "/about", "/contact", "/work"].includes(current) ||
     entrances.some((e) => current === "/work/" + e.slug) ? (
-    <main className="site-main" inert={opening}>
-      <City revealed={!opening} />
+    <main className="site-main">
+      <City />
     </main>
   ) : null;
 }
@@ -321,17 +299,16 @@ function ProductionReliabilityGuards() {
 
 function GoogleAnalyticsPageViews() {
   const location = useLocation();
-  const hasTrackedInitialPageViewRef = useRef(false);
+  const previousPath = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    if (!hasTrackedInitialPageViewRef.current) {
-      hasTrackedInitialPageViewRef.current = true;
-      return;
-    }
-
-    if (typeof window.gtag !== "function") return;
-
-    const pagePath = `${location.pathname}${location.searchStr ?? ""}`;
+    const pagePath = location.pathname + location.searchStr;
+    const last = previousPath.current;
+    previousPath.current = pagePath;
+    if (last === pagePath || typeof window.gtag !== "function") return;
+    const project = entrances.find((e) => location.pathname === "/work/" + e.slug);
+    if (project) window.gtag("event", "project_open", { project_id: project.slug });
+    if (!last) return;
 
     window.gtag("event", "page_view", {
       send_to: GOOGLE_ANALYTICS_MEASUREMENT_ID,

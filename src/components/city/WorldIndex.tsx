@@ -1,5 +1,6 @@
+import { ProjectDirectory } from "./ProjectDirectory";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, LayoutGrid, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, LayoutGrid } from "lucide-react";
 import { galleryCaption } from "./captions";
 import { palette } from "./palette";
 import { entrances, imagesOf, localized, type Entry } from "./collection";
@@ -23,15 +24,18 @@ const material = (entry: Entry) =>
 export function WorldIndex({
   enter,
   at,
+  directory,
 }: {
   enter: (id: string, slide?: number) => void;
   at: number;
+  directory: boolean;
 }) {
   const { language, isArabic: ar } = useLanguage();
   const [position, select] = useState(Math.max(0, at - 1));
+  const [failed, setFailed] = useState("");
   const [zoom, focus] = useState(false);
   const [slide, show] = useState(0);
-  const [listing, list] = useState(false);
+  const [listing, list] = useState(directory);
   const root = useRef<HTMLDivElement>(null);
   const origin = useRef({ x: 0, y: 0, sx: 0.22, sy: 0.64 });
   const gesture = useRef(wheelGesture());
@@ -79,7 +83,7 @@ export function WorldIndex({
     };
     window.addEventListener("keydown", back, true);
     const button = box.querySelector<HTMLButtonElement>(
-      listing ? ".quick-list [aria-current]" : ".enter-project",
+      listing ? ".quick-list > div button" : ".enter-project",
     );
     button?.focus({ preventScroll: true });
     if (listing) button?.scrollIntoView({ block: "nearest" });
@@ -211,30 +215,11 @@ export function WorldIndex({
         </div>
       </div>
       {listing && (
-        <div className="quick-list" dir={ar ? "rtl" : "ltr"}>
-          <div>
-            <h2>{ar ? "فهرس المشاريع" : "Project index"}</h2>
-            <button
-              onClick={() => list(false)}
-              aria-label={ar ? "العودة للمعرض" : "Back to gallery"}
-            >
-              <X />
-            </button>
-          </div>
-          <nav>
-            {entrances.map((item, i) => (
-              <button
-                key={item.slug}
-                data-entry={item.slug}
-                aria-current={i === position ? "true" : undefined}
-                onClick={() => open(i)}
-              >
-                <span>{number(i)}</span>
-                <bdi>{localized(item, language).name}</bdi>
-              </button>
-            ))}
-          </nav>
-        </div>
+        <ProjectDirectory
+          position={at || !directory ? position : null}
+          open={(i) => enter(entrances[i].slug)}
+          back={() => list(false)}
+        />
       )}
       {zoom && (
         <div
@@ -271,15 +256,25 @@ export function WorldIndex({
               <ArrowUpRight />
             </button>
           </div>
-          <button className="featured-screen" onClick={launch} aria-label={action}>
-            <img
-              key={screens[slide].image}
-              alt={screens[slide].title}
-              src={screens[slide].image}
-              srcSet={getProjectImageMetadata(screens[slide].image)?.srcSet}
-              sizes="(max-width:700px) 90vw,50vw"
-            />
-          </button>
+          {failed === screens[slide].image ? (
+            <button className="featured-screen failed-artwork" onClick={() => setFailed("")}>
+              {ar ? "إعادة تحميل الصورة" : "Retry image"}
+            </button>
+          ) : (
+            <button className="featured-screen" onClick={launch} aria-label={action}>
+              <img
+                onError={(e) => {
+                  if (e.currentTarget.srcset) e.currentTarget.removeAttribute("srcset");
+                  else setFailed(screens[slide].image);
+                }}
+                key={screens[slide].image}
+                alt={screens[slide].title}
+                src={screens[slide].image}
+                srcSet={getProjectImageMetadata(screens[slide].image)?.srcSet}
+                sizes="(max-width:700px) 90vw,50vw"
+              />
+            </button>
+          )}
           <div className="frames">
             <button onClick={() => step(-1)} aria-label={previous}>
               <ArrowLeft />

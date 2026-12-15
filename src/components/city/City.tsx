@@ -7,10 +7,10 @@ import {
   ArrowUpRight,
   Clock3,
   Compass,
-  Hand,
+  Grid3X3,
   Menu,
   Moon,
-  Search,
+  ZoomIn,
   Sun,
   X,
 } from "lucide-react";
@@ -26,6 +26,7 @@ import { Viewer } from "./Viewer";
 import { useSwipe } from "./useSwipe";
 import { wheelGesture } from "./navigation";
 import { useStage } from "./useStage";
+import { INSTAGRAM_URL, TIKTOK_URL } from "@/lib/contact";
 import "./city.css";
 
 const modes = [
@@ -39,7 +40,7 @@ const clamp = (x: number) => Math.max(0, Math.min(x, entrances.length));
 const find = (slug: string) => entrances.findIndex((e) => e.slug === slug);
 const station = (hash: string) => (hash.startsWith("door-") ? find(hash.slice(5)) + 1 : 0);
 
-export function City({ revealed }: { revealed: boolean }) {
+export function City() {
   const { language, isArabic: ar, setLanguage } = useLanguage();
   const { history } = useRouter();
   const location = useLocation();
@@ -66,7 +67,9 @@ export function City({ revealed }: { revealed: boolean }) {
       : pathname === "/contact"
         ? "contact"
         : pathname === "/about"
-          ? hash || "about"
+          ? ["process", "services", "credentials"].includes(hash)
+            ? hash
+            : "about"
           : ["services", "process", "credentials", "about", "contact", "work"].includes(hash)
             ? hash
             : "";
@@ -75,19 +78,22 @@ export function City({ revealed }: { revealed: boolean }) {
   const [index, setIndex] = useState(0);
   const [progress, setProgress] = useState(inside ? door + 1 : station(hash));
   const [mode, setMode] = useState<LightMode>("auto");
-  const [night, setNight] = useState(false);
+  const [night, setNight] = useState<boolean | undefined>();
   const [menu, setMenu] = useState(false);
   const state = useRef({
     progress,
     target: entry?.slug ?? null,
     slide: 0,
   });
+  const background = (location.state as { behind?: string }).behind;
+  const world = entry ?? (panel && background ? entrances[find(background)] : undefined);
   const stage = useStage();
   const wheel = useRef(wheelGesture());
   function home() {
     wheel.current = wheelGesture();
     setMenu(false);
     pan(0);
+    trigger.current = null;
     history.replace("/");
     history.flush();
     requestAnimationFrame(() =>
@@ -96,7 +102,30 @@ export function City({ revealed }: { revealed: boolean }) {
   }
   const direction = ar ? "rtl" : "ltr";
   const copy = siteCopy[language];
-  const back = ar ? "العودة إلى المدينة" : "Back to city";
+  const back = ar ? "العودة" : "Back";
+  const trigger = useRef<HTMLElement | null>(null);
+  const burger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (menu)
+      stage.current
+        ?.querySelector<HTMLButtonElement>(".jc-menu button")
+        ?.focus({ preventScroll: true });
+  }, [menu, stage]);
+  function remember() {
+    if (!panel && !view)
+      trigger.current = menu ? burger.current : (document.activeElement as HTMLElement);
+  }
+  useEffect(() => {
+    if (panel || view || menu || !trigger.current) return;
+    const el = trigger.current;
+    trigger.current = null;
+    requestAnimationFrame(() => {
+      if (el.isConnected) el.focus({ preventScroll: true });
+    });
+  }, [panel, view, menu]);
+  const catalog = ar ? "الفهرس" : "Index";
+  const go = ar ? "ادخل المشروع" : "Enter project";
+  const city = ar ? "المدينة" : "City";
   const i = Math.min(index, Math.max(screens.length - 1, 0));
   function pan(value: number) {
     const p = clamp(value);
@@ -104,8 +133,24 @@ export function City({ revealed }: { revealed: boolean }) {
     setProgress(p);
   }
   const at = Math.round(progress);
+  function face(id: string, replace = false) {
+    const next = find(id) + 1;
+    if (!next || inside || panel) return;
+    pan(next);
+    const target = "/#door-" + id;
+    if (replace || station(hash)) history.replace(target);
+    else history.push(target);
+    history.flush();
+  }
   function shift(delta: number) {
-    pan(Math.round(state.current.progress) + delta);
+    const index = state.current.progress;
+    const n =
+      index === 0
+        ? delta > 0
+          ? 1
+          : entrances.length
+        : ((index - 1 + delta + entrances.length) % entrances.length) + 1;
+    face(entrances[n - 1].slug, index > 0);
   }
   function step(delta: number) {
     if (!screens.length) return;
@@ -116,7 +161,14 @@ export function City({ revealed }: { revealed: boolean }) {
   // A deep link gets the same back stack as a visit through its entrance.
   const enter = useCallback(
     (id: string, slide = 0) => {
+      if (
+        history.location.pathname === "/work/" + id &&
+        !history.location.hash &&
+        (history.location.state as { worldDoor?: string }).worldDoor
+      )
+        return;
       const base = "/work/" + id;
+      trigger.current = null;
       history.replace("/#door-" + id);
       history.flush();
       history.push(base, { worldDoor: id, initialSlide: slide });
@@ -131,6 +183,10 @@ export function City({ revealed }: { revealed: boolean }) {
     },
     [history, pathname, slug],
   );
+  function overlay(kind: string) {
+    remember();
+    layer(kind);
+  }
   function close() {
     if ((history.location.state as { worldLayer?: string }).worldLayer) history.back();
     else history.replace(pathname, { ...history.location.state, worldLayer: undefined });
@@ -141,21 +197,26 @@ export function City({ revealed }: { revealed: boolean }) {
   }
   function dismiss() {
     if (inside) close();
+    else if ((history.location.state as { fromJourney?: boolean }).fromJourney) history.back();
     else history.replace(at ? "/#door-" + entrances[at - 1].slug : "/");
   }
   function section(name: string) {
+    remember();
     setMenu(false);
-    const url = ["process", "services", "credentials"].includes(name)
-      ? "/about#" + name
-      : "/" + name;
-    if (panel) history.replace(url);
-    else {
-      if (station(hash) !== at) {
-        history.replace(at ? "/#door-" + entrances[at - 1].slug : "/");
-        history.flush();
-      }
-      history.push(url);
-    }
+    const url =
+      name === "index"
+        ? "/work#index"
+        : ["process", "services", "credentials"].includes(name)
+          ? "/about#" + name
+          : "/" + name;
+    if (panel === "info") history.replace(url, { behind: slug, fromJourney: true });
+    else if (panel)
+      history.replace(url, {
+        behind: background,
+        fromJourney: (history.location.state as { fromJourney?: boolean }).fromJourney,
+      });
+    else history.push(url, { fromJourney: true, behind: entry?.slug });
+    history.flush();
   }
   useEffect(() => {
     if (
@@ -171,37 +232,25 @@ export function City({ revealed }: { revealed: boolean }) {
   }, [mounted, slug, enter, layer, hash, entry, history, pathname]);
   useLayoutEffect(() => {
     setMenu(false);
-    wheel.current = wheelGesture();
+    if (!station(hash)) wheel.current = wheelGesture();
     const s = state.current;
-    if (s.target !== (entry?.slug ?? null)) {
+    if (s.target !== (entry?.slug ?? null) && !panel) {
       const initial = (history.location.state as { initialSlide?: number }).initialSlide;
       s.slide =
         entry && initial && initial > 0 && initial < imagesOf(entry.study).length ? initial : 0;
       setIndex(s.slide);
     }
-    s.target = entry?.slug ?? null;
+    if (!panel) s.target = entry?.slug ?? null;
     if (inside) pan(door + 1);
     else if (station(hash)) pan(station(hash));
     else if (!panel && pathname === "/" && !hash) pan(0);
   }, [hash, pathname, door, entry, inside, view, panel, history]);
-  const strip = useRef<HTMLDivElement>(null);
+
   useLayoutEffect(() => {
     const setting = initialMode();
     setMode(setting);
     setNight(nightFor(setting));
   }, []);
-  useEffect(() => {
-    const row = strip.current;
-    const selected = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!row || !selected) return;
-    const center = () => {
-      row.scrollLeft = selected.offsetLeft + (selected.offsetWidth - row.clientWidth) / 2;
-    };
-    center();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(center);
-    observer?.observe(row);
-    return () => observer?.disconnect();
-  }, [i, entry]);
   useEffect(() => {
     if (mode !== "auto") return;
     const refresh = () => {
@@ -216,13 +265,16 @@ export function City({ revealed }: { revealed: boolean }) {
   }, [mode]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (!revealed || view || e.defaultPrevented) return;
+      if (view || e.defaultPrevented) return;
       if (e.key === "Escape") {
-        if (menu) setMenu(false);
-        else if (panel) {
+        if (menu) {
+          setMenu(false);
+          burger.current?.focus();
+        } else if (panel) {
           e.preventDefault();
           dismiss();
         } else if (inside) leave();
+        else if (at) home();
       }
       if (panel || menu || e.metaKey || e.altKey || e.ctrlKey) return;
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -270,7 +322,7 @@ export function City({ revealed }: { revealed: boolean }) {
         aria-current={k === panel ? "page" : undefined}
         onClick={() => section(k)}
       >
-        {copy.nav[k]}
+        {k === "contact" ? (ar ? "ابدأ مشروعك" : "Start a project") : copy.nav[k]}
       </button>
     ),
   );
@@ -295,18 +347,28 @@ export function City({ revealed }: { revealed: boolean }) {
   );
   return (
     <section
+      onClickCapture={(e) => {
+        const hit = (e.target as Element).closest("a,button");
+        if (!hit) return;
+        const whats = hit.matches('a[href^="https://wa.me/"]');
+        if (whats || hit.matches('[data-section="contact"],a[href^="mailto:"]'))
+          window.gtag?.("event", whats ? "whatsapp_click" : "contact_intent", {
+            project_id: entry?.slug ?? (at ? entrances[at - 1].slug : ""),
+            channel: whats ? "whatsapp" : hit.tagName === "A" ? "email" : "contact",
+          });
+      }}
       className="jc"
       ref={stage}
       lang={language}
       dir="ltr"
       data-position={at}
-      data-night={night}
+      data-boot={night === undefined ? "" : undefined}
+      data-night={!!night}
       data-inside={inside}
       data-exploring={at > 0}
       data-slug={slug}
       onWheel={(e) => {
-        if (!revealed || panel || menu || view || stage.current?.querySelector("[data-dragging]"))
-          return;
+        if (panel || menu || view || stage.current?.querySelector("[data-dragging]")) return;
         const d = wheel.current(e, e.timeStamp);
         if (d) (inside ? step : shift)(d);
       }}
@@ -314,32 +376,27 @@ export function City({ revealed }: { revealed: boolean }) {
     >
       <div inert={menu} className="jc-stage" {...swipe}>
         <District
-          active={revealed && !panel && !view}
+          active={!panel && !view && !menu}
           at={at}
-          entry={entry}
-          night={night}
-          enter={enter}
-          screen={screens[i]}
-          open={() => layer("view")}
+          entry={world}
+          night={!!night}
+          enter={at ? enter : (slug) => face(slug)}
+          screen={screens[i] ?? (world && imagesOf(world.study)[index])}
+          open={() => overlay("view")}
         />
       </div>
-      <header className="jc-header" dir={direction}>
-        <button className="jc-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
-          <Identity />
+      <header className="jc-header" dir="ltr">
+        <button
+          ref={burger}
+          className="jc-burger"
+          aria-label={ar ? "القائمة" : "Menu"}
+          aria-expanded={menu}
+          aria-controls="journey-menu"
+          onClick={() => setMenu(!menu)}
+        >
+          {menu ? <X /> : <Menu />}
         </button>
-        {inside ? (
-          <button className="jc-back" aria-label={back} onClick={leave}>
-            <ArrowLeft />
-            <span>{back}</span>
-          </button>
-        ) : (
-          <>
-            <nav className="jc-nav" dir={direction}>
-              {nav}
-            </nav>
-            <span className="jc-edition">PORTFOLIO 2027</span>
-          </>
-        )}
+        {lighting}
         <div className="jc-lang">
           <button aria-pressed={ar} onClick={() => setLanguage("ar")} lang="ar">
             AR
@@ -349,34 +406,47 @@ export function City({ revealed }: { revealed: boolean }) {
             EN
           </button>
         </div>
-        {lighting}
-        {!inside && (
-          <button
-            className="jc-burger"
-            aria-label={ar ? "القائمة" : "Menu"}
-            aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
-          >
-            {menu ? <X /> : <Menu />}
-          </button>
-        )}
+        <button className="jc-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
+          <Identity />
+        </button>
       </header>
       {menu && (
-        <nav className="jc-menu" dir={direction}>
-          <button className="signed-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
-            <Identity />
-          </button>
-          {nav}
-        </nav>
+        <>
+          <div
+            className="menu-scrim"
+            onClick={() => {
+              setMenu(false);
+              burger.current?.focus();
+            }}
+          />
+          <nav
+            id="journey-menu"
+            className="jc-menu"
+            dir={direction}
+            aria-label={ar ? "التنقل" : "Navigation"}
+          >
+            <button onClick={home}>{city}</button>
+            <button onClick={() => section("index")}>
+              {ar ? "فهرس المشاريع" : "Project index"}
+            </button>
+            {nav}
+            <div>
+              <a href="https://bamaroufstudio.com/" target="_blank" rel="noreferrer">
+                BAMAROUF STUDIO
+              </a>
+              <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
+                Instagram
+              </a>
+              <a href={TIKTOK_URL} target="_blank" rel="noreferrer">
+                TikTok
+              </a>
+            </div>
+          </nav>
+        </>
       )}
       {!inside ? (
         <>
-          <div hidden={at > 0} className="jc-title" dir={direction}>
-            <p>
-              {ar
-                ? "طارق بامعروف · مصمم ومطور مواقع مستقل"
-                : "Tarik Bamarouf · Independent web designer & developer"}
-            </p>
+          <div className="jc-title" dir={direction} aria-hidden={at > 0}>
             <h1>
               {ar ? (
                 <>
@@ -392,130 +462,127 @@ export function City({ revealed }: { revealed: boolean }) {
                 </>
               )}
             </h1>
-            <p>
-              {ar
-                ? "أصمّم تجربة المستخدم وأطوّر الواجهات."
-                : "UX design and front-end development."}
-            </p>
-            <div>
-              <Hand />
-              {ar ? "اختر شعارًا، وادخل عالمه." : "Choose a logo to explore its world."}
-            </div>
+            <p>{ar ? "تصميم مواقع وتجربة مستخدم." : "Web design and user experience."}</p>
           </div>
-
-          <div className="jc-shore" inert={menu}>
-            <div className="jc-drag">
-              <button
-                onClick={() => shift(-1)}
-                disabled={!at}
-                aria-label={ar ? "المدخل السابق" : "Previous entrance"}
-              >
-                <ArrowLeft />
-              </button>
-              <button dir={direction} onClick={() => shift(at === entrances.length ? -1 : 1)}>
-                <Hand />
-                {ar ? "اسحب لاستكشاف المدينة" : "Drag to explore the city"}
-              </button>
-              <button
-                onClick={() => shift(1)}
-                disabled={at === entrances.length}
-                aria-label={ar ? "المدخل التالي" : "Next entrance"}
-              >
-                <ArrowRight />
-              </button>
-            </div>
-            <div className="jc-progress" aria-live="polite">
-              {at > 0 ? (
-                <button dir="auto" onClick={() => enter(entrances[at - 1].slug)}>
-                  {localized(entrances[at - 1], language).name}
-                  <ArrowUpRight size={17} />
+          <nav
+            className="jc-shore"
+            aria-label={ar ? "استكشف المدينة" : "Explore the city"}
+            inert={menu}
+          >
+            {!at ? (
+              <>
+                <button className="jc-directory" onClick={() => section("index")}>
+                  <Grid3X3 />
+                  {catalog}
                 </button>
-              ) : (
-                <i />
-              )}
-            </div>
-            <button
-              className="jc-count"
-              onClick={() => section("work")}
-              aria-label={ar ? "فهرس المشاريع" : "Project index"}
-            >
-              <Compass />
-              <span dir={at ? "ltr" : direction}>
-                {at
-                  ? digits(at) + " / " + digits(entrances.length)
-                  : entrances.length + (ar ? " مشروعًا" : " projects")}
-              </span>
-            </button>
-          </div>
+                <button className="choose" dir={direction} onClick={() => shift(1)}>
+                  {ar ? "اختر مبنى" : "Choose a building"}
+                </button>
+                <button className="jc-count" onClick={() => section("work")}>
+                  <Compass />
+                  <span dir={direction}>
+                    {entrances.length}
+                    {ar ? " مشروعًا" : " projects"}
+                  </span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="to-city" onClick={home}>
+                  <Compass />
+                  {city}
+                </button>
+                <div className="jc-drag">
+                  <button
+                    aria-label={ar ? "المشروع السابق" : "Previous project"}
+                    onClick={() => shift(-1)}
+                  >
+                    <ArrowLeft />
+                  </button>
+                  <button onClick={() => section("index")} aria-label={catalog}>
+                    <span aria-live="polite">
+                      {digits(at)} / {digits(entrances.length)}
+                    </span>
+                  </button>
+                  <button
+                    aria-label={ar ? "المشروع التالي" : "Next project"}
+                    onClick={() => shift(1)}
+                  >
+                    <ArrowRight />
+                  </button>
+                </div>
+                <button className="jc-enter" onClick={() => enter(entrances[at - 1].slug)}>
+                  {go}
+                  <ArrowUpRight />
+                </button>
+              </>
+            )}
+          </nav>
         </>
       ) : (
-        <div className="jc-gallery">
-          <div className="jc-name">
-            <h1 dir="auto">{study.name}</h1>
-            <p dir={direction}>{study.category}</p>
-          </div>
-          <div className="jc-slides">
-            <div>
+        <>
+          <h1 className="sr-only" dir="auto">
+            {study.name}
+          </h1>
+          <button className="jc-back" onClick={leave} inert={menu}>
+            <ArrowLeft />
+            {back}
+          </button>
+          <nav
+            className="jc-gallery"
+            inert={menu}
+            aria-label={ar ? "صور المشروع" : "Project images"}
+          >
+            <button className="jc-info" onClick={() => overlay("info")}>
+              {ar ? "عن المشروع" : "About project"}
+            </button>
+            <button
+              className="jc-zoom"
+              aria-label={ar ? "تكبير الصورة" : "Full view"}
+              onClick={() => overlay("view")}
+            >
+              <ZoomIn />
+            </button>
+            <div className="jc-slides">
               <button aria-label={ar ? "السابقة" : "Previous"} onClick={() => step(-1)}>
                 <ArrowLeft />
               </button>
-              <span aria-live="polite">
+              <span aria-live="polite" data-images={screens.length}>
                 {digits(i + 1)} / {digits(screens.length)}
               </span>
               <button aria-label={ar ? "التالية" : "Next"} onClick={() => step(1)}>
                 <ArrowRight />
               </button>
             </div>
-            <div ref={strip} className="jc-dots">
-              {screens.map((s, k) => (
-                <button
-                  key={s.image}
-                  aria-label={s.title}
-                  aria-pressed={k === i}
-                  onClick={() => step(k - i)}
-                >
-                  <img
-                    alt=""
-                    loading="lazy"
-                    src={s.image}
-                    srcSet={getProjectImageMetadata(s.image)?.srcSet}
-                    sizes="110px"
-                  />
-                </button>
-              ))}
-            </div>
-            <small>
-              <Hand />
-              {ar ? "اسحب لاستعراض صور المشروع" : "Drag to browse the project"}
-            </small>
-          </div>
-          <button className="jc-zoom" dir={direction} onClick={() => layer("view")}>
-            <Search />
-            {ar ? "تكبير الصورة" : "Full view"}
-          </button>
-          <button className="jc-info" dir={direction} onClick={() => layer("info")}>
-            {ar ? "عن المشروع" : "About the project"}
-            <ArrowUpRight />
-          </button>
-        </div>
+          </nav>
+        </>
       )}
-      {revealed && panel && (
+      {panel && (
         <StudioPanel
           lighting={lighting}
           currentImage={screens[i]?.image}
           key={panel}
           name={panel}
+          directory={hash === "index"}
+          contact={() => section("contact")}
           entry={entry}
           close={dismiss}
           home={home}
           at={at}
           enter={enter}
           nav={nav}
-          night={night}
+          night={!!night}
         />
       )}
-      {revealed && view && (
-        <Viewer home={home} screens={screens} index={i} step={step} close={close} />
+      {view && (
+        <Viewer
+          contact={study.name}
+          home={home}
+          screens={screens}
+          index={i}
+          step={step}
+          close={close}
+        />
       )}
     </section>
   );

@@ -699,3 +699,86 @@
     width: 32px;
   }
 }
+
+.jc .quick-list label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #f5d89980;
+  padding: 8px 0;
+  margin: 1em 0;
+  color: #ead2a8;
+}
+.jc .quick-list label:focus-within {
+  border-color: #fff2c6;
+}
+.jc .quick-list input {
+  flex: 1;
+  min-width: 0;
+  user-select: text;
+  background: transparent;
+  outline: none;
+  color: #fff;
+  font-size: 16px;
+  line-height: 2;
+}
+.jc .quick-list input::placeholder {
+  color: #e2dacf;
+}
+.jc .quick-list output {
+  white-space: nowrap;
+  font-size: 14px;
+}
+.jc .quick-list nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(355px, 100%), 1fr));
+  gap: 0 4cqw;
+}
+.jc .quick-list nav button {
+  align-items: center;
+  white-space: normal;
+  gap: clamp(8px, 1.15cqw, 21px);
+  width: 100%;
+  font-size: clamp(14px, 1.25cqw, 22px);
+}
+.jc .quick-list nav button svg {
+  margin-inline-start: auto;
+  width: 16px;
+}
+.jc .quick-list nav strong {
+  font-weight: 600;
+  line-height: 1.6;
+}
+.jc .quick-list nav small {
+  display: block;
+  font-size: 0.87em;
+  font-weight: 400;
+  color: #d6c9b6;
+}
+.jc .quick-list nav i {
+  display: block;
+  flex: none;
+  width: clamp(49px, 5cqw, 78px);
+  height: 56px;
+  padding: 4px;
+}
+.jc .quick-list i[data-panel="light"],
+.jc .study-mark[data-panel="light"] {
+  background: radial-gradient(ellipse, #fff8e7 48%, #eadabb 99%);
+  border-radius: 3px;
+}
+@media (max-width: 480px) {
+  .jc .quick-list {
+    padding-inline: 4cqw;
+  }
+  .jc .quick-list nav button svg {
+    display: none;
+  }
+}
+
+.jc .quick-list nav button[aria-current] {
+  text-decoration: none;
+}
+.jc .quick-list nav button[aria-current] span {
+  font-weight: bold;
+}

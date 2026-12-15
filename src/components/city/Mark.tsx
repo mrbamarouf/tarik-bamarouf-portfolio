@@ -12,11 +12,12 @@ export function Mark({ entry }: { entry: Entry }) {
     const fallback = () => setFailed(true);
     image.onerror = fallback;
     image.onload = () => {
+      setFailed(false);
       const [x, y, w, h] = entry.crop;
       const dx = w <= 1 ? image.naturalWidth : 1,
         dy = h <= 1 ? image.naturalHeight : 1;
       // Only the single featured sign needs a large backing store on wide displays.
-      const limit = canvas.closest(".reel-sign") ? 1440 : 640;
+      const limit = canvas.closest(".quick-list") ? 180 : canvas.closest(".reel-sign") ? 960 : 640;
       const scale = Math.min(1, limit / Math.max(w * dx, h * dy));
       canvas.width = Math.round(w * dx * scale);
       canvas.height = Math.round(h * dy * scale);
@@ -40,7 +41,7 @@ export function Mark({ entry }: { entry: Entry }) {
       image.src = entry.logo;
     };
     let observer: IntersectionObserver | undefined;
-    if (canvas.closest(".city-list") && "IntersectionObserver" in window) {
+    if (canvas.closest(".city-list,.quick-list") && "IntersectionObserver" in window) {
       observer = new IntersectionObserver(
         ([record]) => {
           if (!record.isIntersecting) return;

@@ -236,3 +236,45 @@ test("the index and project introduction share a distinct caption for every lang
     assert.equal(new Set(summaries).size, entrances.length);
   }
 });
+
+test("the release inventory matches every bilingual route, original mark and ordered image", () => {
+  const inventory = JSON.parse(readFileSync("PORTFOLIO_2027_INVENTORY.json", "utf8"));
+  assert.equal(inventory.count, entrances.length);
+  assert.equal(inventory.projects.length, entrances.length);
+  let count = 0,
+    source = 0;
+  for (const [i, entry] of entrances.entries()) {
+    const record = inventory.projects[i];
+    assert.equal(record.slug, entry.slug);
+    assert.equal(record.id, i + 1);
+    assert.equal(record.route, "/work/" + entry.slug);
+    for (const locale of ["ar", "en"])
+      assert.equal(record.name[locale], localized(entry, locale).name);
+    assert.equal(
+      record.website,
+      entry.study.url && entry.study.url !== "#" ? entry.study.url : null,
+    );
+    const path = (url) => decodeURIComponent(url.split("?")[0]).slice(1);
+    assert.equal(record.logo, path(entry.logo));
+    assert.deepEqual(record.crop, entry.crop);
+    assert.deepEqual(
+      record.images.map((img) => img.path),
+      imagesOf(entry.study).map((s) => path(s.image)),
+    );
+    const seen = new Map();
+    for (const img of record.images) {
+      const hash = createHash("sha256").update(readFileSync(img.path)).digest("hex");
+      assert.equal(img.sha256, hash);
+      if (seen.has(hash)) assert.equal(img.sameAs, seen.get(hash));
+      else {
+        seen.set(hash, seen.size + 1);
+        assert.equal(img.position, seen.size);
+      }
+    }
+    assert.equal(record.displayCount, seen.size);
+    count += seen.size;
+    source += record.images.length;
+  }
+  assert.equal(count, inventory.displayImages);
+  assert.equal(source, inventory.sourceImages);
+});

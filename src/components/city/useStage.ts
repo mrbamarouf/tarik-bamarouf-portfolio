@@ -76,7 +76,14 @@ export function useStage() {
       x = 0,
       y = 0;
     function look(e: PointerEvent) {
-      if (!fine.matches || document.hidden || e.pointerType !== "mouse" || e.buttons) return;
+      if (
+        !fine.matches ||
+        document.hidden ||
+        el.matches('[data-inside="true"],:has(dialog[open]:not([data-page="work"]))') ||
+        e.pointerType !== "mouse" ||
+        e.buttons
+      )
+        return;
       x = 0.5 - e.clientX / innerWidth;
       y = 0.5 - e.clientY / innerHeight;
       if (paint) return;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { ArrowLeft, ArrowRight, Maximize2, Minus, Plus, X } from "lucide-react";
 import { useLanguage } from "@/lib/language";
+import { getWhatsappHref } from "@/lib/contact";
 import { Identity } from "./Identity";
 import type { Screen } from "./collection";
 
@@ -8,22 +9,26 @@ type Point = { x: number; y: number };
 const distance = ([a, b]: Point[]) => Math.hypot(a.x - b.x, a.y - b.y);
 const initial = { x: 0, y: 0, scale: 1 };
 export function Viewer({
+  contact,
   home,
   screens,
   index,
   step,
   close,
 }: {
+  contact: string;
   home: () => void;
   screens: Screen[];
   index: number;
   step: (n: number) => void;
   close: () => void;
 }) {
-  const { isArabic: ar } = useLanguage();
+  const { isArabic: ar, language } = useLanguage();
   const modal = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const image = useRef<HTMLImageElement>(null);
+  const [failed, fail] = useState(false);
+  const [attempt, retry] = useState(0);
   const [view, set] = useState(initial);
   const fingers = useRef(new Map<number, Point>());
   const origin = useRef<Point | null>(null);
@@ -69,6 +74,7 @@ export function Viewer({
     };
   }, [limit]);
   useEffect(() => {
+    fail(false);
     set(initial);
     fingers.current.clear();
     origin.current = null;
@@ -168,7 +174,9 @@ export function Viewer({
       >
         <img
           ref={image}
-          key={index}
+          key={index + "-" + attempt}
+          hidden={failed}
+          onError={() => fail(true)}
           draggable={false}
           src={screens[index].image}
           alt={title}
@@ -176,6 +184,18 @@ export function Viewer({
             transform: "translate(" + view.x + "px," + view.y + "px) scale(" + view.scale + ")",
           }}
         />
+        {failed && (
+          <button
+            className="image-retry"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => {
+              fail(false);
+              retry((n) => n + 1);
+            }}
+          >
+            {ar ? "إعادة تحميل الصورة" : "Retry image"}
+          </button>
+        )}
       </div>
       <footer>
         <button aria-label={ar ? "السابقة" : "Previous"} onClick={() => step(-1)}>
@@ -185,6 +205,14 @@ export function Viewer({
           {index + 1} / {screens.length}
           {" · "}
           <bdi>{title}</bdi>
+          <a
+            className="viewer-contact"
+            target="_blank"
+            rel="noreferrer"
+            href={getWhatsappHref(language, contact)}
+          >
+            {ar ? "ناقش مشروعك معي" : "Discuss your project"}
+          </a>
         </span>
         <button aria-label={ar ? "التالية" : "Next"} onClick={() => step(1)}>
           <ArrowRight />

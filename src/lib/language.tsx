@@ -22,8 +22,10 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 const LANGUAGE_STORAGE_KEY = "tarik-bamarouf-language";
 const ARABIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"] as const;
 const ARABIC_TEXT_RE = /[\u0600-\u06FF]/;
-const LATIN_RUN_RE = /([\p{Script=Latin}\d][\p{Script=Latin}\d&+.'’/-]*(?:\s+[\p{Script=Latin}\d][\p{Script=Latin}\d&+.'’/-]*)*)/gu;
-const LATIN_RUN_ONLY_RE = /^[\p{Script=Latin}\d][\p{Script=Latin}\d&+.'’/-]*(?:\s+[\p{Script=Latin}\d][\p{Script=Latin}\d&+.'’/-]*)*$/u;
+const LATIN_RUN_RE =
+  /([\p{Script=Latin}\d][\p{Script=Latin}\d&+.'’/-]*(?:\s+[\p{Script=Latin}\d][\p{Script=Latin}\d&+.'’/-]*)*)/gu;
+const LATIN_RUN_ONLY_RE =
+  /^[\p{Script=Latin}\d][\p{Script=Latin}\d&+.'’/-]*(?:\s+[\p{Script=Latin}\d][\p{Script=Latin}\d&+.'’/-]*)*$/u;
 const SECTION_INDEXES: Record<string, string> = {
   I: "01",
   II: "02",
@@ -63,7 +65,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const setLanguage = (nextLanguage: Language) => {
     setLanguageState(nextLanguage);
     if (typeof window !== "undefined") {
-      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, nextLanguage);
+      try {
+        window.localStorage.setItem(LANGUAGE_STORAGE_KEY, nextLanguage);
+      } catch {
+        /* Changes remain in memory. */
+      }
     }
   };
 
@@ -76,9 +82,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [language]);
 
   useEffect(() => {
-    const storedLanguage = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (storedLanguage === "ar") {
-      setLanguageState("ar");
+    try {
+      if (window.localStorage.getItem(LANGUAGE_STORAGE_KEY) === "ar") setLanguageState("ar");
+    } catch {
+      /* Storage can be disabled. */
     }
   }, []);
 
@@ -280,7 +287,8 @@ export const siteCopy = {
       selectedProjectsLabel: "SELECTED PROJECTS",
       aboutLabel: "About",
       aboutTitle: "Websites.\nUX/UI.\nDevelopment.",
-      aboutBody: "Responsive website experiences shaped with clarity, structure, and front-end precision.",
+      aboutBody:
+        "Responsive website experiences shaped with clarity, structure, and front-end precision.",
       aboutCta: "About Me",
       servicesLabel: "Services",
       processLabel: "The Process",
@@ -998,7 +1006,8 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
       gallery: [
         {
           title: "الانترو / التحميل",
-          caption: "تقدم لحظة الافتتاح شعار KHALID BAMAROUF داخل أجواء تحكم داكنة وواجهة أنظمة دقيقة.",
+          caption:
+            "تقدم لحظة الافتتاح شعار KHALID BAMAROUF داخل أجواء تحكم داكنة وواجهة أنظمة دقيقة.",
         },
         {
           title: "الواجهة الرئيسية",
@@ -1125,8 +1134,7 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
         },
         {
           title: "التعريف / مرحبًا، أنا نور",
-          caption:
-            "يعرض قسم التعريف NOOR BAMAROUF كمصممة جرافيك مستقلة بحضور هادئ وأنثوي ومهني.",
+          caption: "يعرض قسم التعريف NOOR BAMAROUF كمصممة جرافيك مستقلة بحضور هادئ وأنثوي ومهني.",
         },
         {
           title: "نظرة على الأعمال المختارة",
@@ -1140,13 +1148,11 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
         },
         {
           title: "قسم الخدمات",
-          caption:
-            "تُنظم الخدمات بأرقام تحريرية كبيرة، وتسلسل بصري راق، ووصف هادئ لكل مجال تصميم.",
+          caption: "تُنظم الخدمات بأرقام تحريرية كبيرة، وتسلسل بصري راق، ووصف هادئ لكل مجال تصميم.",
         },
         {
           title: "مشروع Wemo Delights",
-          caption:
-            "يعرض مشروع Wemo Delights هوية بصرية مرحة داخل نظام أعمال ناعم ومنضبط.",
+          caption: "يعرض مشروع Wemo Delights هوية بصرية مرحة داخل نظام أعمال ناعم ومنضبط.",
         },
         {
           title: "أعمال إضافية والتواصل",
@@ -3020,7 +3026,8 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
         },
         {
           title: "باقات تلهم رحلتك القادمة",
-          caption: "تجمع الباقات القابلة للتخصيص الطيران والفندق والنقل والجولات ضمن مسار استفسار واحد.",
+          caption:
+            "تجمع الباقات القابلة للتخصيص الطيران والفندق والنقل والجولات ضمن مسار استفسار واحد.",
         },
         {
           title: "رحلة تبدأ معًا",
@@ -3028,7 +3035,8 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
         },
         {
           title: "كل رحلتك في مكان واحد",
-          caption: "تنظم خدمات السفر الطيران والفنادق والباقات والسياحة والحج والعمرة في تجربة واحدة.",
+          caption:
+            "تنظم خدمات السفر الطيران والفنادق والباقات والسياحة والحج والعمرة في تجربة واحدة.",
         },
         {
           title: "الطيران والفنادق",
@@ -3363,13 +3371,13 @@ export function projectDisplay(slug: string, language: Language) {
 
   return {
     ...copy,
-    name: useLocalizedIdentity ? copy.name : officialCopy.name ?? copy.name,
+    name: useLocalizedIdentity ? copy.name : (officialCopy.name ?? copy.name),
     details: copy.details
       ? {
           ...copy.details,
           client: useLocalizedIdentity
             ? copy.details.client
-            : officialCopy.details?.client ?? copy.details.client,
+            : (officialCopy.details?.client ?? copy.details.client),
         }
       : copy.details,
   };
