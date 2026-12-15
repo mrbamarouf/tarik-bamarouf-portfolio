@@ -40,6 +40,10 @@
   --travel: 0%;
   --tide: 0%;
 }
+.viewport:not([data-distance]) .space,
+.viewport:not([data-distance]) .miles {
+  visibility: hidden;
+}
 .panorama,
 .space,
 .air,
@@ -196,6 +200,10 @@
     0 7px 10px #1a06068c,
     0 0 25px #ffb64770;
   transition: box-shadow 0.35s;
+}
+/* Keep the sign beyond the near edge of the adjoining shop on the bend. */
+.extra3 .plaque {
+  left: 64%;
 }
 .plaque img {
   position: absolute;
@@ -715,4 +723,47 @@
   background:
     linear-gradient(#a8c8ee55, #a8c8ee12),
     repeating-linear-gradient(90deg, #35251a 0, #ecc992 7px, transparent 8px 130px);
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .walk-menu {
+    padding: 12px 22px;
+  }
+  .walk-menu > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+    font-size: 16px;
+    min-width: 55vw;
+  }
+  .menu-close {
+    grid-column: 1/-1;
+    justify-self: end;
+  }
+  .walk-menu .lights {
+    grid-column: 1/-1;
+    margin-top: 6px;
+    padding-top: 8px;
+  }
+}
+.v2 .mast {
+  background: linear-gradient(#160d0c42, transparent);
+}
+.air {
+  z-index: 2;
+}
+.viewport:after {
+  z-index: 1;
+}
+.v2 .jump,
+.v2 .descend {
+  color: #fff3db;
+}
+.miles {
+  z-index: 4;
+}
+.v2 .walk {
+  overflow-x: hidden;
+}
+.v2 .walk .space {
+  isolation: isolate;
 }

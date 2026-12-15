@@ -3,82 +3,14 @@ import { ArrowLeft, ArrowRight, ZoomIn, ArrowUpRight, X } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { getProjectImageMetadata } from "@/lib/projectImages";
 import { getWhatsappHref } from "@/lib/contact";
-import { mark, interior, type Tenant, type Visit } from "./route";
+import { remember } from "./crossing";
+import { END, mark, interior, type Tenant, type Visit } from "./route";
 import { localized, imagesOf } from "./collection";
 import { galleryCaption } from "./captions";
 import { Viewer } from "./Viewer";
 import { useSwipe } from "./useSwipe";
 import { wheelGesture } from "./navigation";
 
-let origin: DOMRect | undefined;
-export function crossing(el: HTMLElement, from: string, to: string) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const id = to || from,
-    sip = id === "sip";
-  const door =
-    el.querySelector('[data-door="' + id + '"] ' + (sip ? ".tin" : ".plaque img")) ||
-    el.querySelector('[data-card="' + id + '"]');
-  const target = el.querySelector(sip ? ".can-target" : ".brand img");
-  const start = to ? origin : target?.getBoundingClientRect() || origin;
-  const end = (to ? target : door)?.getBoundingClientRect();
-  origin = undefined;
-  if (!start || !end || !start.width || !end.width) return;
-  const img = document.createElement("img");
-  img.className = "flying";
-  img.alt = "";
-  img.src = sip ? "/walk/can.webp" : mark(id);
-  const dock = to ? target : door;
-  const room = el.querySelector<HTMLElement>(".showroom");
-  const destination = sip && to ? room : (dock as HTMLElement);
-  const duration = sip ? 970 : 595;
-  if (destination) destination.style.opacity = "0";
-  const frame = (r: DOMRect, angle: number) => ({
-    left: r.left + "px",
-    top: r.top + "px",
-    width: r.width + "px",
-    height: r.height + "px",
-    transform: "rotate(" + angle + "deg)",
-  });
-  document.body.append(img);
-  if (sip) {
-    for (let i = 0; i < 15; i++) {
-      const bubble = document.createElement("i");
-      bubble.className = "spritz";
-      document.body.append(bubble);
-      const dx = Math.sin(i * 2.4) * end.width * 0.54;
-      const dy = Math.cos(i * 2.4) * end.height * 0.55;
-      bubble.animate(
-        [
-          {
-            left: start.left + start.width * 0.5 + "px",
-            top: start.top + start.height * 0.5 + "px",
-            opacity: 0,
-          },
-          { opacity: 0.86, offset: 0.65 },
-          {
-            left: end.left + end.width * 0.5 + dx + "px",
-            top: end.top + end.height * 0.5 + dy + "px",
-            opacity: 0,
-          },
-        ],
-        { duration: duration + i * 10, easing: "ease-out" },
-      ).onfinish = () => bubble.remove();
-    }
-  }
-  const flight = img.animate([frame(start, to ? 0 : -9), frame(end, to ? -9 : 0)], {
-    duration,
-    easing: "cubic-bezier(.22,.65,.25,1)",
-    fill: "forwards",
-  });
-  const cleanup = () => {
-    img.remove();
-    if (destination) destination.style.opacity = "";
-  };
-  flight.onfinish = flight.oncancel = cleanup;
-}
-export function remember(el: Element | null) {
-  origin = el?.getBoundingClientRect();
-}
 type Props = {
   tenant: Tenant;
   visit: Visit;
@@ -107,6 +39,7 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
   const select = (i: number) => {
     fail(false);
     set((i + n) % n);
+    save({ slide: (i + n) % n });
   };
   const step = (d: number) => select(at + d);
   const swipe = useSwipe(step, entry.slug);
@@ -134,12 +67,24 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
           : "Back to the walk";
   const url = study.url && study.url !== "#" ? study.url : undefined;
   useLayoutEffect(() => {
+    if (import.meta.env.DEV)
+      (
+        window as Window & {
+          __walkAudit?: { sample: (s: number, z: string, inside: boolean) => void };
+        }
+      ).__walkAudit?.sample(Number(window.history.state?.distance || 0) / END, tenant.zone, true);
     const el = room.current!;
     el.focus({ preventScroll: true });
     return () => remember(el.querySelector(sip ? ".can-target" : ".brand img"));
-  }, [sip]);
+  }, [sip, tenant.zone]);
   useLayoutEffect(() => {
-    tray.current?.children[at]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const strip = tray.current!,
+      thumb = strip.children[at] as HTMLElement;
+    if (thumb)
+      strip.scrollLeft +=
+        thumb.getBoundingClientRect().left -
+        strip.getBoundingClientRect().left -
+        (strip.clientWidth - thumb.clientWidth) / 2;
   }, [at]);
   useLayoutEffect(() => {
     if (hash === "info") info.current?.showModal();
@@ -160,6 +105,7 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
       ref={room}
       tabIndex={-1}
       style={css}
+      data-world={entry.slug}
       onKeyDown={(e) => {
         if (!hash) {
           if (e.key === "ArrowRight") step(1);
@@ -239,7 +185,7 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
             <img src={mark(entry.slug)} alt={entry.name} />
           </span>
           <h1>{study.name}</h1>
-          <small>{study.category}</small>
+          <small>{sip ? study.category : study.details.industry}</small>
           <p>{galleryCaption(study, language)}</p>
           <button className="about-project" onClick={() => open("info")}>
             {ar ? "عن المشروع" : "Project details"} <ArrowUpRight />

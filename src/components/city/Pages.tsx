@@ -1,18 +1,20 @@
+import {
+  getWhatsappHref,
+  WHATSAPP_NUMBER,
+  CONTACT_EMAIL,
+  emailHref,
+  TIKTOK_URL,
+  INSTAGRAM_URL,
+} from "@/lib/contact";
+import { professionalCredentialsCopy } from "./studio";
+import { MessageCircle, ArrowRight } from "lucide-react";
+import { bySlug } from "./route";
 import { useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { districts, tenants, interior, mark, type Visit } from "./route";
 import { localized } from "./collection";
 
-export const sections = [
-  ["/", "المدينة", "City"],
-  ["/work", "الأعمال", "Work"],
-  ["/about", "عني", "About"],
-  ["/about#services", "خدماتي", "Services"],
-  ["/about#process", "كيف أعمل", "How I work"],
-  ["/about#credentials", "الاعتمادات", "Credentials"],
-  ["/contact", "تواصل", "Contact"],
-] as const;
 export function Directory({
   visit,
   live,
@@ -48,7 +50,6 @@ export function Directory({
     live.current = { filter, top: el.scrollTop };
     if (focus)
       el.querySelector<HTMLElement>('[data-card="' + focus + '"]')?.focus({ preventScroll: true });
-    first.current = {};
   }, [filter, live]);
   return (
     <div
@@ -65,7 +66,14 @@ export function Directory({
         <span />
         <div>
           {[{ key: "all", ar: "الكل", en: "All" } as const, ...districts].map((d) => (
-            <button key={d.key} aria-pressed={filter === d.key} onClick={() => select(d.key)}>
+            <button
+              key={d.key}
+              aria-pressed={filter === d.key}
+              onClick={() => {
+                first.current = {};
+                select(d.key);
+              }}
+            >
               {d[language]}
             </button>
           ))}
@@ -150,12 +158,129 @@ export function Process() {
     </div>
   );
 }
+const services = [
+  ["تصميم وتطوير المواقع", "Web design & development", "opal-stones"],
+  ["المتاجر الإلكترونية", "E-commerce", "tarta-de-amor"],
+  ["الهوية البصرية", "Visual identity", "circle-section"],
+  ["استراتيجية العلامة", "Brand strategy", "sip"],
+] as const;
 export function Pages({
   page,
+  go,
+  enter,
 }: {
   page: string;
-  go: (u: string) => void;
+  go: (url: string) => void;
   enter: (s: string) => void;
 }) {
-  return <div className="vpage">{page}</div>;
+  const { language, isArabic: ar } = useLanguage();
+  const docs = professionalCredentialsCopy[language];
+  const [selected, choose] = useState(-1);
+  const layout =
+    page === "/contact"
+      ? "inquiry-bay"
+      : page.endsWith("services")
+        ? "design-desk"
+        : page.endsWith("credentials")
+          ? "license"
+          : "atelier";
+  const studio = "https://bamaroufstudio.com";
+  const ask = (name: string) =>
+    "https://wa.me/" +
+    WHATSAPP_NUMBER +
+    "?text=" +
+    encodeURIComponent(
+      ar
+        ? "السلام عليكم طارق، أرغب في طلب خدمة " + name + "."
+        : "Hi Tarik, I’m interested in your " + name.toLowerCase() + " service.",
+    );
+  return (
+    <div className={"vpage story " + layout}>
+      <div className="artwork" aria-hidden />
+      <article dir={ar ? "rtl" : "ltr"}>
+        {layout === "atelier" ? (
+          <>
+            <h1>{ar ? "أنا طارق بامعروف" : "I’m Tarik Bamarouf"}</h1>
+            <p>
+              {ar
+                ? "أصمّم وأطوّر مواقع ومتاجر إلكترونية في جدة."
+                : "I design and build websites and online stores in Jeddah."}
+            </p>
+            <button onClick={() => go("/about#services")}>
+              {ar ? "اكتشف خدماتي" : "Explore my services"} <ArrowRight />
+            </button>
+          </>
+        ) : layout === "design-desk" ? (
+          <>
+            <h1>{ar ? "خدماتي" : "Services"}</h1>
+            {services.map(([a, b, slug], i) => (
+              <div key={slug}>
+                <button
+                  className="service-row"
+                  aria-expanded={selected === i}
+                  onClick={() => choose(selected === i ? -1 : i)}
+                >
+                  {ar ? a : b}
+                  <ArrowUpRight />
+                </button>
+                {i === selected && (
+                  <div className="service-example">
+                    <button onClick={() => enter(slug)}>
+                      <bdi>{localized(bySlug(slug)!.entry, language).name}</bdi>
+                      <ArrowUpRight />
+                    </button>
+                    <a href={ask(ar ? a : b)} target="_blank" rel="noreferrer">
+                      {ar ? "اطلب الخدمة" : "Get in touch"}
+                    </a>
+                  </div>
+                )}
+              </div>
+            ))}
+          </>
+        ) : layout === "license" ? (
+          <>
+            <h1>{docs.title}</h1>
+            {docs.items.map((d) => (
+              <section key={d.actions[0].href}>
+                <h2>{d.title}</h2>
+                <p>{d.activity}</p>
+                <bdi>{d.number}</bdi>
+                <p>
+                  {d.issue && docs.issueLabel + " " + d.issue} · {docs.expiryLabel} {d.expiry}
+                </p>
+                {d.actions.map((a) => (
+                  <a key={a.href} target="_blank" rel="noreferrer" href={a.href}>
+                    {a.label}
+                    <ArrowUpRight />
+                  </a>
+                ))}
+              </section>
+            ))}
+          </>
+        ) : (
+          <>
+            <h1>{ar ? "نبدأ مشروعك؟" : "Shall we start your project?"}</h1>
+            <a className="chat" href={getWhatsappHref(language)} target="_blank" rel="noreferrer">
+              <MessageCircle />
+              {ar ? "تواصل عبر واتساب" : "Chat on WhatsApp"}
+            </a>
+            <a className="mail" href={emailHref}>
+              {CONTACT_EMAIL}
+            </a>
+            <footer dir="ltr">
+              <a href={studio} target="_blank" rel="noreferrer">
+                Bamarouf Studio
+              </a>
+              <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
+                Instagram
+              </a>
+              <a href={TIKTOK_URL} target="_blank" rel="noreferrer">
+                TikTok
+              </a>
+            </footer>
+          </>
+        )}
+      </article>
+    </div>
+  );
 }

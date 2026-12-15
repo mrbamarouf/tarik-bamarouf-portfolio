@@ -401,8 +401,8 @@ export function Header() {
   const chromeVisible = isMobileViewport
     ? true
     : isMobileMenuOpen
-    ? true
-    : heroVisible && (showChrome || atTop);
+      ? true
+      : heroVisible && (showChrome || atTop);
 
   const mobileMenuPortal =
     isMobileMenuOpen && typeof document !== "undefined"
@@ -534,11 +534,11 @@ export function Header() {
     <>
       <header
         className={`site-header fixed left-0 right-0 top-0 z-50 border-b transition-[background-color,border-color,backdrop-filter,padding,opacity,transform,filter] duration-700 ease-out ${
-        chromeVisible
-          ? atTop
-            ? "border-transparent bg-transparent py-5 md:py-7"
-            : "border-bronze/10 bg-background/76 py-3 backdrop-blur-md"
-          : "pointer-events-none -translate-y-4 border-transparent bg-transparent py-4 opacity-0 blur-[2px] backdrop-blur-0"
+          chromeVisible
+            ? atTop
+              ? "border-transparent bg-transparent py-5 md:py-7"
+              : "border-bronze/10 bg-background/76 py-3 backdrop-blur-md"
+            : "pointer-events-none -translate-y-4 border-transparent bg-transparent py-4 opacity-0 blur-[2px] backdrop-blur-0"
         }`}
         aria-hidden={!chromeVisible}
       >

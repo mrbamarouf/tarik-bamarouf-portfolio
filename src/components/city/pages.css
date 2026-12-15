@@ -254,3 +254,213 @@
     font-size: 26px;
   }
 }
+.story {
+  padding: 0 6vw;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  background: #23130f;
+  isolation: isolate;
+  --base: #23130f;
+  --art: url(/walk/studio.webp);
+  --width: 67%;
+}
+.story .artwork {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--width);
+  background:
+    linear-gradient(90deg, transparent 74%, var(--base)),
+    var(--art) center/cover;
+  z-index: -1;
+  animation: unfold 1.4s both;
+}
+@keyframes unfold {
+  from {
+    opacity: 0.45;
+    transform: translateX(-2%);
+  }
+}
+.story article {
+  width: 39%;
+  margin-block: auto;
+  padding-block: calc(var(--head) + 2vh) max(4vh, var(--bottom));
+  color: #fff3e1;
+}
+.v2 .story h1 {
+  font-size: clamp(34px, 3.8vw, 84px);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.story article p {
+  margin: 16px 0 28px;
+  font-size: clamp(17px, 1.65vw, 33px);
+  line-height: 1.9;
+  text-wrap: balance;
+}
+.atelier article > button,
+.license section a {
+  color: #edcb91;
+  border-bottom: 1px solid #cb9955;
+  font-size: clamp(16px, 1.3vw, 25px);
+}
+.atelier article[dir="rtl"] svg,
+.service-row:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+.story.design-desk {
+  --base: #f1e3d3;
+  --art: url(/walk/design.webp);
+  --width: 66%;
+  background: var(--base);
+}
+.design-desk article {
+  color: #2d1810;
+}
+.design-desk h1 {
+  margin-bottom: 4vh;
+}
+.v2 .service-row {
+  width: 100%;
+  font-size: clamp(18px, 1.64vw, 34px);
+  border-top: 1px solid #5b3a2a50;
+  justify-content: space-between;
+  min-height: clamp(64px, 10vh, 134px);
+  text-align: start;
+}
+.service-row[aria-expanded="true"] {
+  color: #a54926;
+}
+.service-example,
+.inquiry-bay footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: clamp(14px, 1vw, 20px);
+}
+.service-example {
+  padding-bottom: 12px;
+}
+.service-example button,
+.service-example a {
+  border-bottom: 1px solid;
+}
+.v2[data-page="/about#services"] .utilities {
+  color: #21100b;
+  text-shadow: none;
+}
+.inquiry-bay {
+  --base: #05132a;
+  --art: url(/walk/bay.webp);
+  --width: 70%;
+  background: radial-gradient(at 68% 35%, #153d6d, transparent 56%), var(--base);
+}
+.inquiry-bay article {
+  width: 46%;
+  text-align: center;
+  text-shadow: 0 2px 8px #081131;
+}
+.inquiry-bay .chat {
+  border-radius: 42px;
+  padding: 10px 32px;
+  margin-top: 30px;
+  background: #f6e5c8;
+  color: #21180f;
+  font-size: clamp(16px, 1.36vw, 27px);
+}
+.inquiry-bay .mail {
+  display: flex;
+  margin-top: 1.3vh;
+  font-size: clamp(13px, 1.1vw, 21px);
+}
+.inquiry-bay footer {
+  margin: 4vh auto 0;
+  justify-content: center;
+  column-gap: 20px;
+}
+.story.license {
+  --width: 54%;
+}
+.license article {
+  width: 49%;
+}
+.v2 .license article h2 {
+  font-size: clamp(19px, 1.7vw, 32px);
+}
+.license section {
+  padding-block: 20px;
+  border-top: 1px solid #fff3;
+}
+.license article p {
+  font-size: 16px;
+  margin: 5px 0;
+}
+@media (orientation: portrait), (max-width: 740px) {
+  .v2 .story {
+    display: block;
+    overflow-x: hidden;
+  }
+  .story .artwork {
+    position: absolute;
+    inset: 0 0 auto 0;
+    width: 100%;
+    height: 52dvh;
+    background:
+      linear-gradient(transparent 61%, var(--base)),
+      var(--art) center/cover;
+  }
+  .story article,
+  .license article,
+  .inquiry-bay article {
+    width: 100%;
+    padding-top: 45dvh;
+    padding-bottom: calc(24px + var(--bottom));
+    text-align: center;
+  }
+  .v2 .story h1 {
+    font-size: clamp(29px, 6vw, 57px);
+  }
+  .story article p {
+    font-size: clamp(17px, 3vw, 25px);
+  }
+  .v2 .service-row {
+    min-height: 57px;
+  }
+  .design-desk h1 {
+    margin-bottom: 14px;
+  }
+  .inquiry-bay {
+    background: #05132a;
+  }
+  .license article {
+    text-align: start;
+  }
+}
+.v2 .posters button[data-card="circle-section"] .cover {
+  object-position: left center;
+}
+.posters .cover {
+  object-position: center;
+}
+@media (orientation: portrait), (max-width: 740px) {
+  .v2[data-page="/about#services"] .utilities {
+    color: white;
+    text-shadow: 0 1px 5px #000;
+  }
+  .story .artwork:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(#0d060977, transparent 32%);
+  }
+}
+.inquiry-bay {
+  background: var(--base);
+}
+.posters button[data-card="circle-section"] {
+  background: #eddbcb;
+}
+.v2 .posters button[data-card="circle-section"] .cover {
+  object-position: 5% 50%;
+}

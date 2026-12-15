@@ -118,3 +118,13 @@ export type Visit = {
   slide?: number;
   overlay?: boolean;
 };
+
+export const sections = [
+  ["/", "المدينة", "City"],
+  ["/work", "الأعمال", "Work"],
+  ["/about", "عني", "About"],
+  ["/about#services", "خدماتي", "Services"],
+  ["/about#process", "كيف أعمل", "How I work"],
+  ["/about#credentials", "الاعتمادات", "Credentials"],
+  ["/contact", "تواصل", "Contact"],
+] as const;

@@ -18,7 +18,9 @@ const { portfolioProjects } = await server.ssrLoadModule("/src/lib/portfolio-pro
 const { entrances, imagesOf, galleryOf, localized, buildCollection } = await server.ssrLoadModule(
   "/src/components/city/collection.ts",
 );
-const { itinerary, through, stops } = await server.ssrLoadModule("/src/components/city/legacy-route.ts");
+const { itinerary, through, stops } = await server.ssrLoadModule(
+  "/src/components/city/legacy-route.ts",
+);
 
 test("every project has a unique accessible door and the original ordered files in both languages", () => {
   assert.deepEqual(
@@ -300,5 +302,63 @@ test("all three camera surveys have separated hit areas and a corresponding door
       stops.push({ ...b, slug: e.slug });
       assert.equal(readFileSync("public" + signSrc(e.slug)).toString("ascii", 8, 12), "WEBP");
     }
+  }
+});
+
+const { tenants, plots, camera, project, START, END, zoneAt, facade, interior } =
+  await server.ssrLoadModule("/src/components/city/route.ts");
+const { motifs } = await server.ssrLoadModule("/src/components/city/motifs.ts");
+test("three districts share one reversible, continuous path independent of tenancy", () => {
+  for (const [w, h] of [
+    [320, 568],
+    [768, 1024],
+    [844, 390],
+    [1440, 900],
+    [2560, 1080],
+  ]) {
+    let last = camera(START, w, h);
+    const walk = [];
+    for (let i = 0; i <= END * 10; i++) {
+      const p = camera(i / 10, w, h);
+      assert(Math.abs(p.x - last.x) < 0.025 && Math.abs(p.yaw - last.yaw) < 0.005);
+      assert.equal(p.s, i / 10);
+      walk.push(p);
+      last = p;
+    }
+    assert.deepEqual([...new Set(walk.map((p) => p.zone))], ["al-balad", "waterfront", "towers"]);
+    walk.reverse().forEach((p, i) => assert.deepEqual(camera((END * 10 - i) / 10, w, h), p));
+    for (const t of tenants) {
+      const p = camera(t.at - 9, w, h),
+        q = project(p, t.at, t.side * 4.14);
+      assert(Math.abs((q.x * p.focal) / q.depth) < w * 0.48, t.slug);
+    }
+  }
+});
+test("storefronts, reversible motifs, reserved spaces and brand interiors", () => {
+  assert.equal(plots.length - tenants.length, 3);
+  assert.deepEqual(tenants.map((t) => t.slug).sort(), entrances.map((e) => e.slug).sort());
+  assert.equal(new Set(tenants.map((t) => t.motif)).size, 22);
+  for (const t of tenants) {
+    assert(motifs[t.motif]);
+    assert.equal(t.zone, zoneAt(t.at));
+    for (const path of [facade(t.face), interior(t.entry, false), interior(t.entry, true)])
+      assert(existsSync(resolve("public" + path)), path);
+  }
+});
+test("SIP exhibits the five soft drink screens in both languages", async () => {
+  const { galleryCaption } = await server.ssrLoadModule("/src/components/city/captions.ts");
+  const sip = tenants.find((t) => t.slug === "sip");
+  assert.equal(sip.entry.style, "soda");
+  for (const lang of ["ar", "en"]) {
+    const study = localized(sip.entry, lang);
+    assert.match(study.category, /غازية|carbonated/i);
+    assert.doesNotMatch(
+      JSON.stringify([study, galleryCaption(study, lang)]),
+      /coffee|barista|espresso|قهوة|القهوة|باريستا/i,
+    );
+    assert.deepEqual(
+      imagesOf(study).map((i) => i.image.split("/").pop().split(".")[0]),
+      ["01-hero", "02-product-lineup", "03-zero-range", "04-brand-story", "05-product-cards"],
+    );
   }
 });

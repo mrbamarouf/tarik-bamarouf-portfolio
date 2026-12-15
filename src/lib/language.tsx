@@ -2020,7 +2020,7 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
       intro:
         "علامة مشروبات غازية سعودية بُنيت من الصفر، من التسمية والهوية إلى التوجه البصري والحضور الرقمي وتجربة الموقع.",
       details: {
-        industry: "المشروبات",
+        industry: "المشروبات الغازية",
         services: "تسمية، هوية تجارية، تصميم وتطوير الموقع",
         platform: "علامة مشروبات",
       },

@@ -4,8 +4,10 @@ import { Clock3, Sun, Moon, Menu, X } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { Identity } from "./Identity";
 import { District } from "./District";
-import { Directory, Pages, sections, Process } from "./Pages";
-import { Showroom, crossing, remember } from "./Showroom";
+import { sections } from "./route";
+import { Directory, Pages, Process } from "./Pages";
+import { crossing, remember } from "./crossing";
+import { Showroom } from "./Showroom";
 import { initialMode, saveMode, nightFor, type LightMode } from "./sun";
 import { bySlug, type Visit } from "./route";
 import "./city.css";
@@ -42,7 +44,7 @@ export function City() {
   const page = brand ? "project" : section?.[0] || "/",
     home = page === "/",
     work = page === "/work";
-  const visit: Visit = { ...(loc.state as Visit) };
+  const visit: Visit = ready ? { ...(loc.state as Visit) } : {};
   if (hash.startsWith("door-") && visit.distance == null)
     visit.distance = (bySlug(hash.slice(5))?.at ?? 8) - 8;
   useLayoutEffect(() => {
@@ -100,7 +102,7 @@ export function City() {
       return;
     }
     save({ focus });
-    history.push(url, { source: loc.href });
+    history.push(url, { source: loc.href, distance: home ? live.current.distance : undefined });
     history.flush();
   }
   function layer(name: string) {
@@ -117,7 +119,7 @@ export function City() {
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (menu || hash === "view" || e.defaultPrevented) return;
+      if (menu || hash === "info" || hash === "view" || e.defaultPrevented) return;
       if (e.key === "Escape") {
         if (opening) show(false);
         else if (!home) back();
@@ -166,6 +168,7 @@ export function City() {
       className="jc v2"
       dir="ltr"
       lang={language}
+      data-ready={ready}
       data-page={page}
       data-dark={night}
       onClickCapture={(e) => {
@@ -180,7 +183,7 @@ export function City() {
     >
       {home ? (
         <District
-          key={hash}
+          key={ready ? hash : "initial"}
           language={language}
           visit={visit}
           live={live}
@@ -190,10 +193,10 @@ export function City() {
           enter={enter}
         />
       ) : work ? (
-        <Directory live={live} visit={visit} enter={enter} />
+        <Directory key={String(ready)} live={live} visit={visit} enter={enter} />
       ) : brand ? (
         <Showroom
-          key={brand.entry.slug}
+          key={brand.entry.slug + ready}
           tenant={brand}
           visit={visit}
           hash={hash}

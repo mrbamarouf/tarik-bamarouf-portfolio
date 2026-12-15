@@ -13,9 +13,8 @@ try {
   const { entrances, imagesOf, localized } = await server.ssrLoadModule(
     "/src/components/city/collection.ts",
   );
-  const { sites, plates, fascia, legacyProjects, signSrc } = await server.ssrLoadModule(
-    "/src/components/city/plots.ts",
-  );
+  const { bySlug, facade, interior } = await server.ssrLoadModule("/src/components/city/route.ts");
+  const { legacyProjects, signSrc } = await server.ssrLoadModule("/src/components/city/plots.ts");
   const { getWhatsappHref } = await server.ssrLoadModule("/src/lib/contact.ts");
   const file = (path) => decodeURIComponent(path.split("?")[0]).replace(/^\//, "");
   const sha = (src) =>
@@ -24,6 +23,7 @@ try {
       .digest("hex");
   const projects = entrances.map((entry) => {
     const seen = new Map();
+    const { at, side, face, motif, zone } = bySlug(entry.slug);
     const images = imagesOf(entry.study).map(({ image }) => {
       const hash = sha(image);
       const duplicate = seen.get(hash);
@@ -48,14 +48,12 @@ try {
       palette: [entry.primary, entry.stone, entry.accent].map(
         (n) => "#" + n.toString(16).padStart(6, "0"),
       ),
-      plots: sites[entry.slug],
-      entrance: fascia[entry.order],
+      walk: { zone, at, side, motif },
       scenes: [
-        "e" + entry.order + "-day",
-        "e" + entry.order + "-night",
-        "i" + entry.order,
-        "i" + entry.order + "-night",
-      ].map((s) => "district/" + s + ".webp"),
+        facade(face),
+        interior(entry, false),
+        entry.slug === "sip" ? "/walk/sip-tall.webp" : interior(entry, true),
+      ].map(file),
       legacy: Object.keys(legacyProjects).filter((key) => legacyProjects[key] === entry.slug),
       contact: Object.fromEntries(
         ["en", "ar"].map((lang) => [lang, getWhatsappHref(lang, localized(entry, lang).name)]),
@@ -65,7 +63,7 @@ try {
     };
   });
   const report = {
-    plates,
+    artwork: ["sky", "tall", "street", "coast", "gate"].map((n) => "walk/" + n + ".webp"),
     count: projects.length,
     sourceImages: projects.reduce((n, e) => n + e.images.length, 0),
     displayImages: projects.reduce((n, e) => n + e.displayCount, 0),

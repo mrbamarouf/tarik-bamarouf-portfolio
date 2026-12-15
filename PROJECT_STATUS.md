@@ -10,3 +10,16 @@ Continuous ground distance, native scrolling, projected storefronts, artwork and
 
 ## Checkpoint 1
 Implemented metre-based native scroll, perspective street, aerial map, gate and three zones, directory, SIP and Circle gallery, process and introduction. Checked Chrome 1280×720 on both doors, 14 and 5 slides respectively, third slide + view + back twice at 0 and 42 m. Returned to the same distance and recovered SIP card focus under Waterfront after replacing visibility toggling with opacity. Reviewed 1440×900 and 390×844 captures. Corrected missing projected walls, gaps, canopy alignment and SIP image tiling. Other pages, transition variants, audit, broader browser coverage and deployment still outstanding.
+
+## Full district implementation
+Checkpoint 3782ae4. All 22 tenants linked to the original registry, all 177 source records preserved (175 unique display assets in build). Projected shop signs, 22 transition profiles and original room art, SIP can artwork, bilingual information, documents, verified contact URLs and services. Chrome checked all gallery sources in development, door and index return and direct links. Fixed repeated effect resetting archive scroll and adjusted the hydrated slide on reload. Initial 12-size Chrome / five-size WebKit run found duplicated credential keys, corrected to document URLs. WebKit stills flatten CSS perspective even in an isolated sample. Its compositor recording shows perspective. Supplied verifier passed 222 actual samples each way across all 100 bins on desktop, phone and tablet. Final validation in progress.
+
+## Release candidate • 16 December 2026
+
+Kept the 2027 production branch at edfc03b and the 2026 main checkout at 0a17b56. Preview branch only. The existing 2026 ignore command now covers this preview branch. Reference package and review artifacts stay outside the deployable tree.
+
+- Added district-specific facades, original marks, 22 entry profiles, individual room art and responsive layouts. SIP uses a can, spray and five original screens. Two byte-identical pairs in Pakman and Noor retain their source records. Original links and sitemap with 26 URLs preserved.
+- Fixed the Noor plaque being hidden by its neighbour on the bend. All 22 doors now open on a single simulated tap at 390×844 and 768×1024. Hid unprojected layers before hydration. Distinct document keys avoid duplicate credential warnings.
+- Passed type checking, 17 node tests, lint with 17 warnings, build and diff checks. No walk audit hook in built client. Chrome tests passed for touch cancellation, keyboard, orientation, manual and Jeddah light, zoom, source restoration, missing art, blocked WebGL and intercepted contact intent. The blocked test request intentionally reports ERR_FAILED. 10 controlled return walks at 1440×900, 1,200 animation frame intervals, none above 34 ms, JS heap after collection from 13.97 to 14.26 MB.
+- Remaining review concerns include hardware Safari, Android, trackpad inertia, browser chrome and edge swipe. Perspective comes from art planes with depth and some repeating surfaces. The timing of the reveal and shop framing differ from the concept films. Do not treat headless captures as hardware verification.
+- Next step is to validate the protected 2027 Preview, record the deployment and attach the external device gallery, full recordings, measurements and checklist.

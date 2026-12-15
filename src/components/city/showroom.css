@@ -376,3 +376,203 @@
   box-shadow: 0 0 5px #ffce72;
   pointer-events: none;
 }
+.interior {
+  background-repeat: no-repeat;
+}
+.interior:after {
+  background:
+    linear-gradient(#130c099c, transparent 28%, #08040299),
+    linear-gradient(90deg, transparent 21%, #100d10ac 67%, #110d0ce6);
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  :is(.flight, .ribbon, .pleat, .paint, .column, .pulse, .split, .network) .installation {
+    flex-direction: row-reverse;
+  }
+  :is(.flight, .ribbon, .pleat, .paint, .column, .pulse, .split, .network) .interior:after {
+    transform: scaleX(-1);
+  }
+  :is(.flight, .spring, .petal, .diamond) .installation {
+    margin-inline: 1vw;
+  }
+  .flight .display {
+    padding: 12px;
+    background: linear-gradient(140deg, #ecd3ab, #564028 36%, #d9ae76);
+    border-radius: 7vw;
+    box-shadow:
+      0 0 0 8px #24170db3,
+      0 15px 40px #0009;
+  }
+  .flight .zoom,
+  .flight .zoom img {
+    border-radius: 6.6vw;
+    overflow: hidden;
+  }
+  .flight .display {
+    border-radius: 24px;
+  }
+  .flight .zoom,
+  .flight .zoom img {
+    border-radius: 12px;
+  }
+  .rise .display,
+  .signal .display,
+  .pulse .display,
+  .connect .display {
+    border: 1px solid var(--accent);
+    padding: 5px;
+    box-shadow: 0 0 25px -10px var(--accent);
+  }
+  .diamond .screen-area,
+  .deck .screen-area,
+  .beam .screen-area,
+  .portal .screen-area {
+    position: relative;
+  }
+  .diamond .display {
+    background: #0c1519;
+    border: 1px solid #d4b57a;
+    padding: 1vw;
+    box-shadow: 0 20px 50px #080a0dcc;
+  }
+  .beam .installation {
+    align-items: end;
+    margin-bottom: 6vh;
+  }
+  .beam .display:before,
+  .portal .display:before {
+    content: "";
+    position: absolute;
+    inset: -5% -2%;
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 18px var(--accent);
+    pointer-events: none;
+  }
+  .petal .zoom,
+  .spring .zoom,
+  .ribbon .zoom {
+    padding: 8px;
+    background: #faf1e5;
+    border-radius: 6px;
+  }
+  .print .zoom,
+  .fold .zoom,
+  .book .zoom,
+  .deck .zoom,
+  .network .zoom {
+    border: 8px solid #f8f1de;
+    border-radius: 2px;
+    box-shadow:
+      8px 8px #cab89f,
+      13px 13px #5b3d29;
+  }
+  .pleat .installation article,
+  .petal .installation article,
+  .book .installation article,
+  .column .installation article {
+    border-inline-start: 1px solid #f2dfbd85;
+    padding-inline: 2vw;
+  }
+  .split .installation article,
+  .network .installation article,
+  .rise .installation article {
+    padding: 2vw;
+    background: #0918119e;
+    border-top: 2px solid var(--accent);
+  }
+  .paint .installation article {
+    border-bottom: 7px solid transparent;
+    border-image: linear-gradient(
+        90deg,
+        #903a25 20%,
+        #efa974 20% 40%,
+        #696959 40% 60%,
+        #d7d4b1 60% 80%,
+        #ced9e1 80%
+      )
+      1;
+  }
+  .signal article,
+  .pulse article {
+    font-family: monospace;
+  }
+}
+@media (orientation: portrait) {
+  .interior:after {
+    background: linear-gradient(0deg, #100a07e6 0%, #0c080765 79%, #11090577);
+  }
+  .showroom:not(.fizz) .screen-area {
+    margin-block: 4vh 3vh;
+  }
+  .flight .display,
+  .diamond .display {
+    padding: 6px;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+  }
+}
+@media (orientation: landscape) and (max-width: 760px) {
+  .showroom {
+    display: flex;
+  }
+  .installation,
+  .fizz .installation {
+    margin: 0;
+    flex-direction: row;
+    width: 100%;
+  }
+  .installation article {
+    width: 33%;
+  }
+  .screen-area {
+    width: 63%;
+  }
+  .showroom:not(.fizz) .brand {
+    display: none;
+  }
+  .fizz .interior {
+    background-image: var(--scene);
+    background-size: cover;
+  }
+  .fizz .installation {
+    width: 56%;
+    flex-direction: column-reverse;
+    gap: 0;
+  }
+  .fizz .screen-area,
+  .fizz article {
+    width: 100%;
+  }
+}
+@media (orientation: portrait) {
+  .v2 .fizz .return {
+    position: absolute;
+    right: var(--rim);
+    top: var(--head);
+    max-width: 46%;
+    font-size: 14px;
+    line-height: 1.65;
+    text-align: start;
+  }
+  .fizz .installation {
+    margin-top: min(70vw, 37dvh);
+  }
+  .fizz .interior {
+    background-position: center top;
+    background-size: 100% auto;
+  }
+  .v2 .fizz .installation article {
+    gap: 4px;
+  }
+}
+@media (max-width: 359px) {
+  .v2 .fizz .return {
+    font-size: 12px;
+  }
+  .fizz article small {
+    font-size: 11px;
+  }
+  .v2 .fizz .about-project {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
