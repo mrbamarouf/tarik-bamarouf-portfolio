@@ -18,7 +18,7 @@ const { portfolioProjects } = await server.ssrLoadModule("/src/lib/portfolio-pro
 const { entrances, imagesOf, galleryOf, localized, buildCollection } = await server.ssrLoadModule(
   "/src/components/city/collection.ts",
 );
-const { itinerary, through, stops } = await server.ssrLoadModule("/src/components/city/route.ts");
+const { itinerary, through, stops } = await server.ssrLoadModule("/src/components/city/legacy-route.ts");
 
 test("every project has a unique accessible door and the original ordered files in both languages", () => {
   assert.deepEqual(

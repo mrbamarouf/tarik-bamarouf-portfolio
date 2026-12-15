@@ -357,13 +357,13 @@ const PROJECTS: ProjectData[] = [
   {
     slug: "sip",
     name: "SIP",
-    category: "Saudi Beverage Brand",
+    category: "Saudi Carbonated Soft Drinks",
     intro:
       "A Saudi beverage brand developed from the ground up, spanning naming, identity, visual direction, digital presence, and website experience.",
     image: sipHero,
     details: {
       client: "SIP",
-      industry: "Beverage",
+      industry: "Carbonated soft drinks",
       services: "Naming, Brand Identity, Website Design and Development",
       year: "2026",
       platform: "Beverage Brand",
@@ -965,13 +965,13 @@ const PROJECTS: ProjectData[] = [
   },
   {
     slug: "khalid-bamarouf",
-    name: "KHALID BAMAROUF",
+    name: "KHALED BAMAROUF",
     category: "AI Automation & Systems Engineering",
     intro:
-      "A premium engineering website designed for Khalid Bamarouf, presenting AI automation, systems engineering, enterprise architecture and intelligent digital infrastructure through a calm architectural visual language.",
+      "A premium engineering website designed for Khaled Bamarouf, presenting AI automation, systems engineering, enterprise architecture and intelligent digital infrastructure through a calm architectural visual language.",
     image: khalidBamaroufHero,
     details: {
-      client: "KHALID BAMAROUF",
+      client: "KHALED BAMAROUF",
       industry: "AI Automation & Systems Engineering",
       services:
         "AI Automation, Systems Engineering, Enterprise Architecture, Backend Engineering, API Architecture, Cloud Infrastructure, Technical Consulting, Digital Transformation",
@@ -983,16 +983,16 @@ const PROJECTS: ProjectData[] = [
       challenge:
         "The project needed to present AI automation and systems engineering as a premium personal brand, making technical expertise feel clear, credible, and calm instead of complex or scattered.",
       approach:
-        "The website was shaped around dark architectural systems, intelligent operations, structured capabilities, and a clear bilingual narrative that explains what Khalid builds and how he works.",
+        "The website was shaped around dark architectural systems, intelligent operations, structured capabilities, and a clear bilingual narrative that explains what Khaled builds and how he works.",
       outcome:
-        "The final experience positions Khalid Bamarouf as an AI automation engineer and systems builder, connecting automation, architecture, backend engineering, cloud infrastructure, and transformation into one focused digital presence.",
+        "The final experience positions Khaled Bamarouf as an AI automation engineer and systems builder, connecting automation, architecture, backend engineering, cloud infrastructure, and transformation into one focused digital presence.",
     },
     gallery: [
       {
         image: khalidBamaroufIntro,
         title: "Intro / Loading",
         caption:
-          "The opening sequence introduces the Khalid mark through a dark control-plane atmosphere and a precise systems interface.",
+          "The opening sequence introduces the Khaled mark through a dark control-plane atmosphere and a precise systems interface.",
         fit: "contain",
       },
       {
@@ -1845,13 +1845,13 @@ const POKEMON_SA_PROJECT: ProjectData = {
 const SIP_PROJECT: ProjectData = {
   slug: "sip",
   name: "SIP",
-  category: "Saudi Beverage Brand",
+  category: "Saudi Carbonated Soft Drinks",
   intro:
     "A Saudi beverage brand developed from the ground up, spanning naming, identity, visual direction, digital presence, and website experience.",
   image: sipHero,
   details: {
     client: "SIP",
-    industry: "Beverage",
+    industry: "Carbonated soft drinks",
     services: "Naming, Brand Identity, Website Design and Development",
     year: "2026",
     platform: "Beverage Brand",

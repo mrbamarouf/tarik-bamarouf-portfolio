@@ -922,13 +922,13 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
   },
   "khalid-bamarouf": {
     en: {
-      name: "KHALID BAMAROUF",
+      name: "KHALED BAMAROUF",
       category: "AI Automation & Systems Engineering",
       disciplines: "Website Design & Development",
       intro:
-        "A premium engineering website designed for Khalid Bamarouf, presenting AI automation, systems engineering, enterprise architecture and intelligent digital infrastructure through a calm architectural visual language.",
+        "A premium engineering website designed for Khaled Bamarouf, presenting AI automation, systems engineering, enterprise architecture and intelligent digital infrastructure through a calm architectural visual language.",
       details: {
-        client: "KHALID BAMAROUF",
+        client: "KHALED BAMAROUF",
         industry: "AI Automation & Systems Engineering",
         services:
           "AI Automation, Systems Engineering, Enterprise Architecture, Backend Engineering, API Architecture, Cloud Infrastructure, Technical Consulting, Digital Transformation",
@@ -938,15 +938,15 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
         challenge:
           "The project needed to present AI automation and systems engineering as a premium personal brand, making technical expertise feel clear, credible, and calm instead of complex or scattered.",
         approach:
-          "The website was shaped around dark architectural systems, intelligent operations, structured capabilities, and a clear bilingual narrative that explains what Khalid builds and how he works.",
+          "The website was shaped around dark architectural systems, intelligent operations, structured capabilities, and a clear bilingual narrative that explains what Khaled builds and how he works.",
         outcome:
-          "The final experience positions Khalid Bamarouf as an AI automation engineer and systems builder, connecting automation, architecture, backend engineering, cloud infrastructure, and transformation into one focused digital presence.",
+          "The final experience positions Khaled Bamarouf as an AI automation engineer and systems builder, connecting automation, architecture, backend engineering, cloud infrastructure, and transformation into one focused digital presence.",
       },
       gallery: [
         {
           title: "Intro / Loading",
           caption:
-            "The opening sequence introduces the Khalid mark through a dark control-plane atmosphere and a precise systems interface.",
+            "The opening sequence introduces the Khaled mark through a dark control-plane atmosphere and a precise systems interface.",
         },
         {
           title: "Hero",
@@ -983,13 +983,13 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
         "The project became a premium personal engineering website, combining website design, UX/UI, visual direction, responsive front-end development, and a technical brand narrative for AI automation and systems engineering.",
     },
     ar: {
-      name: "KHALID BAMAROUF",
+      name: "KHALED BAMAROUF",
       category: "هندسة الأنظمة وأتمتة الذكاء الاصطناعي",
       disciplines: "تصميم وتطوير موقع إلكتروني",
       intro:
-        "موقع احترافي صُمم لـ KHALID BAMAROUF لعرض هندسة الأنظمة وأتمتة الذكاء الاصطناعي والبنية الرقمية المتقدمة، ضمن هوية معمارية هادئة وفاخرة تركز على الدقة والوضوح.",
+        "موقع احترافي صُمم لـ KHALED BAMAROUF لعرض هندسة الأنظمة وأتمتة الذكاء الاصطناعي والبنية الرقمية المتقدمة، ضمن هوية معمارية هادئة وفاخرة تركز على الدقة والوضوح.",
       details: {
-        client: "KHALID BAMAROUF",
+        client: "KHALED BAMAROUF",
         industry: "هندسة الأنظمة وأتمتة الذكاء الاصطناعي",
         services:
           "أتمتة الذكاء الاصطناعي، هندسة الأنظمة، هندسة المؤسسات، هندسة الواجهات الخلفية، هندسة واجهات البرمجة، البنية السحابية، الاستشارات التقنية، التحول الرقمي",
@@ -999,15 +999,15 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
         challenge:
           "كان المشروع يحتاج إلى تقديم أتمتة الذكاء الاصطناعي وهندسة الأنظمة كحضور شخصي فاخر وواضح، يجعل الخبرة التقنية مفهومة وموثوقة دون تعقيد أو تشتت.",
         approach:
-          "صيغ الموقع حول لغة داكنة ومعمارية، وبنية تشغيل ذكية، وقدرات مرتبة، وسرد ثنائي اللغة يشرح ما يبنيه KHALID BAMAROUF وكيف يعمل.",
+          "صيغ الموقع حول لغة داكنة ومعمارية، وبنية تشغيل ذكية، وقدرات مرتبة، وسرد ثنائي اللغة يشرح ما يبنيه KHALED BAMAROUF وكيف يعمل.",
         outcome:
-          "تضع التجربة النهائية KHALID BAMAROUF كمهندس أتمتة وأنظمة، وتربط الأتمتة، هندسة المؤسسات، الواجهات الخلفية، البنية السحابية، والتحول الرقمي داخل حضور واحد مركز.",
+          "تضع التجربة النهائية KHALED BAMAROUF كمهندس أتمتة وأنظمة، وتربط الأتمتة، هندسة المؤسسات، الواجهات الخلفية، البنية السحابية، والتحول الرقمي داخل حضور واحد مركز.",
       },
       gallery: [
         {
           title: "الانترو / التحميل",
           caption:
-            "تقدم لحظة الافتتاح شعار KHALID BAMAROUF داخل أجواء تحكم داكنة وواجهة أنظمة دقيقة.",
+            "تقدم لحظة الافتتاح شعار KHALED BAMAROUF داخل أجواء تحكم داكنة وواجهة أنظمة دقيقة.",
         },
         {
           title: "الواجهة الرئيسية",
@@ -1967,12 +1967,12 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
   },
   sip: {
     en: {
-      category: "Saudi Beverage Brand",
+      category: "Saudi Carbonated Soft Drinks",
       disciplines: "Naming, Identity, Website",
       intro:
         "A Saudi beverage brand developed from the ground up, spanning naming, identity, visual direction, digital presence, and website experience.",
       details: {
-        industry: "Beverage",
+        industry: "Carbonated soft drinks",
         services: "Naming, Brand Identity, Website Design and Development",
         platform: "Beverage Brand",
       },
@@ -2015,10 +2015,10 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
         "The final outcome established SIP as a distinctive Saudi beverage brand with a memorable visual language and a premium digital presence built for recognition.",
     },
     ar: {
-      category: "علامة مشروبات سعودية",
+      category: "علامة مشروبات غازية سعودية",
       disciplines: "تسمية، هوية، موقع",
       intro:
-        "علامة مشروبات سعودية بُنيت من الصفر، من التسمية والهوية إلى التوجه البصري والحضور الرقمي وتجربة الموقع.",
+        "علامة مشروبات غازية سعودية بُنيت من الصفر، من التسمية والهوية إلى التوجه البصري والحضور الرقمي وتجربة الموقع.",
       details: {
         industry: "المشروبات",
         services: "تسمية، هوية تجارية، تصميم وتطوير الموقع",
@@ -2026,7 +2026,7 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
       },
       overview: {
         challenge:
-          "طُورت SIP كعلامة مشروبات سعودية من الصفر، بما يشمل التسمية والهوية والتوجه البصري والحضور الرقمي وتجربة الموقع. ركز المشروع على بناء علامة حديثة وسهلة التذكر ذات شخصية بصرية قوية وتموضع واضح.",
+          "طُورت SIP كعلامة مشروبات غازية سعودية من الصفر، بما يشمل التسمية والهوية والتوجه البصري والحضور الرقمي وتجربة الموقع. ركز المشروع على بناء علامة حديثة وسهلة التذكر ذات شخصية بصرية قوية وتموضع واضح.",
         approach:
           "بُنيت الهوية حول خط جريء، عرض منتج عالي التباين، تغليف يتمحور حول النكهات، وبيئة رقمية داكنة تمنح العبوات والاسم والموقف البصري مساحة القيادة.",
         outcome:
@@ -2057,7 +2057,7 @@ export const projectCopy: Record<string, Record<Language, ProjectCopy>> = {
         },
       ],
       reflection:
-        "رسخت النتيجة SIP كعلامة مشروبات سعودية مميزة، بلغة بصرية واضحة وحضور رقمي فاخر مصمم للتميّز.",
+        "رسخت النتيجة SIP كعلامة مشروبات غازية سعودية مميزة، بلغة بصرية واضحة وحضور رقمي فاخر مصمم للتميّز.",
     },
   },
   jorof: {

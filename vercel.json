@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" = \"preview/jeddah-first-advance-2027\" ] && [ \"$VERCEL_PROJECT_ID\" = \"prj_KHjCeapY5oxBaoa27KzEHq8RwtYE\" ]"
+  "ignoreCommand": "{ [ \"$VERCEL_GIT_COMMIT_REF\" = \"preview/jeddah-first-advance-2027\" ] || [ \"$VERCEL_GIT_COMMIT_REF\" = \"preview/jeddah-v2-walk\" ]; } && [ \"$VERCEL_PROJECT_ID\" = \"prj_KHjCeapY5oxBaoa27KzEHq8RwtYE\" ]"
 }

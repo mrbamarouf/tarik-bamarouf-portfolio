@@ -1,375 +1,344 @@
-import burger from "@/assets/projects/circle-section/03-flavor-header-960.webp";
-import menu from "@/assets/projects/circle-section/04-menu-experience-960.webp";
-import { camera, phoneFrame, tabletFrame, fascia, signPosition, sites } from "./plots";
-import { Atmosphere } from "./Environment";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { useLanguage } from "@/lib/language";
-import { entrances, localized, type Entry, type Screen } from "./collection";
-import { getProjectImageMetadata } from "@/lib/projectImages";
-import { Mark } from "./Mark";
+import { useLayoutEffect, useRef, type MutableRefObject } from "react";
+import { ChevronDown } from "lucide-react";
+import {
+  camera,
+  clamp,
+  project,
+  START,
+  END,
+  districts,
+  plots,
+  bySlug,
+  mark,
+  facade,
+  zoneAt,
+  slope,
+  type Visit,
+} from "./route";
+import type { Language } from "@/lib/language";
 
-type Frame = { id: string; outside: number; room?: Entry; dark: boolean };
-function frame(outside: number, room: Entry | undefined, dark: boolean): Frame {
-  const number = room ? room.order : outside - 1;
-  const light = dark ? "-night" : "-day";
-  const id = room
-    ? "i" + number + (dark ? "-night" : "")
-    : (outside ? "e" + number : "sea") + light;
-  return { id, outside, room, dark };
-}
-const source = (id: string) => "/district/" + id + ".webp";
-function preferredSource(id: string) {
-  return source(id.startsWith("sea-") ? id.replace("sea-", camera() + "-") : id);
-}
-const positions = entrances.map((item) => signPosition(item.slug as keyof typeof sites));
-
-function Street({
-  shot,
-  enter,
-  active,
-}: {
-  active: boolean;
-  shot: Frame;
-  enter: (slug: string) => void;
-}) {
-  const stops = shot.outside ? [entrances[shot.outside - 1]] : entrances;
-  const { language } = useLanguage();
+export const stride = 78;
+const range = (n: number, start: number, gap: number) =>
+  Array.from({ length: n }, (_, i) => start + i * gap);
+const props = [
+  ...range(12, 44, 4.2).map((at, i) => ({ at, side: -3.8, face: i % 3 === 2 ? "lamp" : "palm" })),
+  ...[48, 65, 82].map((at) => ({ at, side: -3.1, face: "sail" })),
+  ...range(7, 111.4, 9).flatMap((at) => [-1, 1].map((s) => ({ at, side: s * 3.74, face: "palm" }))),
+  ...[4, 13, 22, 34, 46, 55, 64, 74, 81, 90, 100, 110, 119, 129, 139, 149, 157, 165].flatMap(
+    (at, i) => [-1, 1].map((s) => ({ at, side: 3.05 * s, face: s < 0 && i % 2 ? "lamp" : "rose" })),
+  ),
+  { at: 42, side: 0, face: "gate" },
+];
+type Props = {
+  language: Language;
+  visit: Visit;
+  live: MutableRefObject<Visit>;
+  enter: (slug: string, el: HTMLElement) => void;
+  dismiss: () => void;
+};
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export function District({ language, visit, live, enter, dismiss }: Props) {
+  const road = useRef<HTMLDivElement>(null),
+    initial = useRef(visit),
+    pointer = useRef({ x: 0, y: 0, s: 0, cancel: false });
+  const ar = language === "ar";
+  function jump(at: number) {
+    road.current?.scrollTo({
+      top: (at - START) * stride,
+      behavior: reduced() ? "instant" : "smooth",
+    });
+  }
+  useLayoutEffect(() => {
+    const scroll = road.current!,
+      stage = scroll.firstElementChild as HTMLElement;
+    const aerial = stage.querySelector<HTMLElement>(".air")!,
+      street = stage.querySelector<HTMLElement>(".space")!,
+      hud = stage.querySelector<HTMLElement>(".miles")!;
+    const units = Array.from(street.querySelectorAll<HTMLElement>("[data-at]"), (el) => ({
+      el,
+      at: Number(el.dataset.at),
+      side: Number(el.dataset.side),
+      kind: el.dataset.kind,
+      level: Number(el.dataset.level || 0),
+      button: el.querySelector("button"),
+      art: el.querySelector<HTMLImageElement>("[data-src]"),
+    }));
+    let id = 0,
+      w = 0,
+      h = 0;
+    function render() {
+      id = 0;
+      const s = scroll.scrollTop / stride + START;
+      const p = camera(s, w, h),
+        f = p.focal,
+        unit = 80;
+      const air = clamp((-s - 1) / 7);
+      live.current = { distance: s, yaw: p.yaw, top: scroll.scrollTop };
+      stage.dataset.distance = s.toFixed(4);
+      stage.dataset.zone = p.zone;
+      stage.style.setProperty("--air", String(air));
+      stage.style.setProperty("--travel", String(clamp(s / END) * 100) + "%");
+      stage.style.setProperty("--tide", String(clamp((s - 40) / 67) * 100) + "%");
+      street.style.perspective = f + "px";
+      street.style.perspectiveOrigin = "50% " + p.horizon * 100 + "%";
+      street.style.setProperty("--h", p.horizon * 100 + "%");
+      street.style.visibility = air === 1 ? "hidden" : "visible";
+      aerial.style.visibility = air === 0 ? "hidden" : "visible";
+      aerial.inert = air < 0.56;
+      street.inert = air >= 0.56;
+      hud.inert = air >= 0.56;
+      aerial.style.transform =
+        "scale(" + (1 + (1 - p.flight) * 0.52) + ") translateY(" + -7 * (1 - p.flight) + "%)";
+      for (const { el, at, side, kind, button, art, level } of units) {
+        const { depth, x } = project(p, at, side);
+        const floor = kind === "floor",
+          shop = kind === "shop",
+          rail = kind === "rail";
+        if (art && !art.hasAttribute("src") && depth < 56) art.src = art.dataset.src!;
+        if (depth > (floor ? 72 : 47) || depth < (floor || rail ? -10 : shop ? -1 : 0.15)) {
+          el.hidden = true;
+          continue;
+        }
+        el.hidden = false;
+        const turn =
+          ((Math.atan(p.yaw) - Math.atan(slope(at + (floor || rail ? 4 : 0)))) * 180) / Math.PI;
+        const angle =
+          kind === "infill"
+            ? turn - Math.sign(side) * 89
+            : shop
+              ? turn - Math.sign(side) * 75
+              : rail
+                ? turn - 90
+                : turn;
+        const rise = level * 7.3 * p.height;
+        el.style.transform =
+          "translate3d(" +
+          x * unit +
+          "px," +
+          (p.eye - rise) * unit +
+          "px," +
+          (f - depth * unit) +
+          "px) rotateY(" +
+          angle +
+          "deg)" +
+          (floor ? " rotateX(90deg)" : shop ? " scaleY(" + p.height + ")" : "");
+        el.style.zIndex = String(
+          (floor ? 180 : kind === "infill" ? 440 : 500) -
+            Math.round(depth * 6) +
+            (kind === "prop" ? 1 : 0),
+        );
+        el.style.opacity = String(clamp((47 - depth) / (el.classList.contains("gate") ? 4 : 12)));
+        if (button) button.tabIndex = depth > Math.abs(x) * 1.55 && depth < 27 ? 0 : -1;
+      }
+      if (import.meta.env.DEV)
+        (
+          window as Window & {
+            __walkAudit?: { sample: (s: number, z: string, inside: boolean) => void };
+          }
+        ).__walkAudit?.sample(clamp(s / END), p.zone, !!document.querySelector(".showroom"));
+    }
+    function queue() {
+      if (!id) id = requestAnimationFrame(render);
+    }
+    function size() {
+      w = stage.clientWidth;
+      h = stage.clientHeight;
+      queue();
+    }
+    const obs = new ResizeObserver(size);
+    obs.observe(stage);
+    scroll.scrollTop = ((initial.current.distance ?? START) - START) * stride;
+    size();
+    cancelAnimationFrame(id);
+    render();
+    const focus = initial.current.focus;
+    if (focus)
+      units.find((u) => u.button?.dataset.door === focus)?.button?.focus({ preventScroll: true });
+    scroll.addEventListener("scroll", queue, { passive: true });
+    return () => {
+      scroll.removeEventListener("scroll", queue);
+      obs.disconnect();
+      cancelAnimationFrame(id);
+    };
+  }, [live]);
   return (
-    <div className={shot.outside ? "avenue" : "harbor"}>
-      <picture>
-        {!shot.outside && (
-          <>
-            <source media={phoneFrame} srcSet={source(shot.id.replace("sea-", "coast-"))} />
-            <source media={tabletFrame} srcSet={source(shot.id.replace("sea-", "bay-"))} />
-          </>
-        )}
-        <img
-          className="exposure"
-          draggable="false"
-          src={source(shot.id)}
-          onError={(e) => {
-            e.currentTarget.dataset.failed = "";
-          }}
-          onLoad={(e) => {
-            delete e.currentTarget.dataset.failed;
-          }}
-          fetchPriority="high"
-          alt=""
-        />
-      </picture>
-      {!shot.outside && <Atmosphere place="harbor" active={active} />}
-      {stops.map((item) => {
-        const [x, y, w, door] = fascia[item.order];
-        const study = localized(item, language);
-        return (
-          <button
-            type="button"
-            key={item.slug}
-            data-sign={item.slug}
-            data-panel={item.panel}
-            aria-label={study.name + " · " + study.category}
-            onClick={() => enter(item.slug)}
-            style={
-              (shot.outside
-                ? {
-                    "--x": x + "%",
-                    "--y": y + "%",
-                    "--w": w + "%",
-                    "--entry-gap": door - y + "cqh",
-                    "--door": ((door - y) / w) * (674 / 1161) * 100 + "%",
-                  }
-                : positions[item.order]) as CSSProperties
-            }
-          >
-            {shot.outside ? (
+    <div
+      className="walk"
+      ref={road}
+      tabIndex={0}
+      aria-label={ar ? "المدينة" : "City"}
+      onWheel={dismiss}
+      onTouchMove={dismiss}
+      onKeyDown={(e) => {
+        if (e.altKey || e.metaKey || e.ctrlKey) return;
+        const d: Record<string, number> = {
+          ArrowUp: -95,
+          ArrowDown: 95,
+          PageDown: 510,
+          PageUp: -510,
+          Home: -1e6,
+          End: 1e6,
+        };
+        if (e.key in d) {
+          e.preventDefault();
+          dismiss();
+          road.current!.scrollBy({ top: d[e.key] });
+        }
+      }}
+      onPointerDownCapture={(e) => {
+        pointer.current = {
+          x: e.clientX,
+          y: e.clientY,
+          s: road.current!.scrollTop,
+          cancel: !e.isPrimary,
+        };
+      }}
+      onPointerMoveCapture={(e) => {
+        const a = pointer.current;
+        if (Math.hypot(a.x - e.clientX, a.y - e.clientY) > 9) a.cancel = true;
+      }}
+      onPointerCancelCapture={() => {
+        pointer.current.cancel = true;
+      }}
+    >
+      <div className="viewport">
+        <div className="panorama" />
+        <div className="space">
+          {[-1, 1].map((side) => (
+            <div
+              className="colonnade"
+              key={side}
+              data-kind="shop"
+              data-at={153}
+              data-side={side * 4.4}
+            />
+          ))}
+          <div className="endcap" data-kind="prop" data-side={0} data-at={160} />
+          {range(25, -8, 8).map((at) => (
+            <div key={at} className="ground" data-kind="floor" data-side={0} data-at={at}>
+              <svg viewBox="0 0 800 640" preserveAspectRatio="none">
+                <path d="M400 645 C400 465 337 400 400 318 S400 125 400 -4" />
+              </svg>
+            </div>
+          ))}
+          {range(7, 40, 8)
+            .concat([148, 156, 164, 172])
+            .map((at) => (
+              <div key={at} className="quay" data-kind="rail" data-side={-3.84} data-at={at} />
+            ))}
+          {plots.map(({ face, at, level, side, slug }) => {
+            const entry = slug ? bySlug(slug)?.entry : null;
+            const zone = zoneAt(at);
+            const board = (
               <>
-                <Mark entry={item} />
-                <span className="threshold" />
-                {item.slug === "circle-section" && (
-                  <span className="menu-board" aria-hidden="true">
-                    <img src={burger} draggable={false} alt="" />
-                    <img src={menu} draggable={false} alt="" />
-                  </span>
+                <img
+                  className="wall"
+                  draggable={false}
+                  data-src={facade(face)}
+                  alt=""
+                  onError={(e) => {
+                    e.currentTarget.hidden = true;
+                  }}
+                />
+                {entry && (
+                  <>
+                    <span className={"plaque " + entry.panel}>
+                      <img
+                        src={mark(entry.slug)}
+                        alt={entry.name}
+                        draggable={false}
+                        onError={(e) => {
+                          e.currentTarget.hidden = true;
+                          e.currentTarget.nextElementSibling!.removeAttribute("hidden");
+                        }}
+                      />
+                      <small hidden>{entry.name}</small>
+                    </span>
+                    {entry.slug === "sip" && (
+                      <img className="tin" src="/walk/can.webp" alt="" draggable={false} />
+                    )}
+                  </>
                 )}
               </>
-            ) : (
-              <span className="shop-ink">
-                <Mark entry={item} />
-              </span>
-            )}
-            {!shot.outside && (
-              <span className="placard" dir={language === "ar" ? "rtl" : "ltr"} aria-hidden="true">
-                <bdi>{study.name}</bdi>
-                <small>{study.category}</small>
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-type Props = {
-  active: boolean;
-  at: number;
-  entry?: Entry;
-  night: boolean;
-  enter: (slug: string) => void;
-  screen?: Screen;
-  open: () => void;
-};
-export function District({ active, at, entry, night, enter, screen, open }: Props) {
-  const { isArabic } = useLanguage();
-  const image = screen && getProjectImageMetadata(screen.image);
-  const [current, setCurrent] = useState(() => frame(entry ? entry.order + 1 : at, entry, night));
-  const [previous, setPrevious] = useState<Frame>();
-  const last = useRef(current);
-  const [ready, setReady] = useState(false);
-  const [failure, setFailure] = useState(false);
-  const [attempt, retry] = useState(0);
-  const [broken, setBroken] = useState("");
-  const [refresh, reload] = useState(0);
-  const [towards, aim] = useState("");
-  const origin = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const next = frame(entry ? entry.order + 1 : at, entry, night);
-    const from = last.current;
-    if (next.id === from.id && ready) {
-      aim("");
-      setFailure(false);
-      return;
-    }
-    let cancelled = false,
-      timer = 0;
-    let finish: (() => void) | undefined;
-    const entering = !!entry && !from.room;
-    const focus = !from.outside && next.outside && !entry && entrances[next.outside - 1];
-    const plane = origin.current;
-    const sign =
-      plane &&
-      focus &&
-      plane.querySelector<HTMLElement>('.active [data-sign="' + focus.slug + '"]');
-    if (sign && plane) {
-      const r = sign.getBoundingClientRect(),
-        p = plane.getBoundingClientRect();
-      plane.style.setProperty("--aim-x", ((r.left + r.width / 2 - p.left) / p.width) * 100 + "%");
-      plane.style.setProperty("--aim-y", ((r.top + r.height / 2 - p.top) / p.height) * 100 + "%");
-    }
-    const approachCity = sign && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    aim(approachCity ? "approach" : entering ? "cross" : "");
-    const show = (shot: Frame) => {
-      if (cancelled) return;
-      if (ready && shot.id !== last.current.id) setPrevious(last.current);
-      setCurrent(shot);
-      last.current = shot;
-    };
-    const prepare = async (shot: Frame) => {
-      const photo = new Image();
-      photo.src = preferredSource(shot.id);
-      await photo.decode();
-    };
-    setFailure(false);
-    async function move() {
-      const selected = prepare(next);
-      if (entering && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const street = frame(next.outside, undefined, night);
-        const approach = prepare(street).then(() => {
-          show(street);
-          return new Promise<void>((resolve) => {
-            if (cancelled) return resolve();
-            finish = resolve;
-            timer = window.setTimeout(resolve, from.outside === next.outside ? 500 : 800);
-          });
-        });
-        await Promise.all([approach, selected]);
-      } else if (approachCity) {
-        await Promise.all([
-          selected,
-          new Promise<void>((resolve) => {
-            finish = resolve;
-            timer = window.setTimeout(resolve, 550);
-          }),
-        ]);
-      } else await selected;
-      if (!cancelled) {
-        show(next);
-        setReady(true);
-        aim("");
-      }
-    }
-    // A stalled background must never hold the wheel or a project hostage.
-    // Let the visible image finish loading independently of the transition.
-    const fallback = () => {
-      if (cancelled) return;
-      show(next);
-      aim("");
-      setFailure(true);
-      cancelled = true;
-      clearTimeout(timer);
-      finish?.();
-    };
-    const deadline = window.setTimeout(fallback, 3000);
-    move()
-      .catch(fallback)
-      .finally(() => clearTimeout(deadline));
-    return () => {
-      cancelled = true;
-      clearTimeout(deadline);
-      clearTimeout(timer);
-      finish?.();
-    };
-  }, [at, entry, night, ready, attempt]);
-
-  useEffect(() => {
-    if (!previous) return;
-    const t = setTimeout(() => setPrevious(undefined), 1250);
-    return () => clearTimeout(t);
-  }, [previous]);
-
-  // Warm only the two adjacent streets and the room visible at this stop.
-  useEffect(() => {
-    if (
-      entry ||
-      !active ||
-      !ready ||
-      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
-    )
-      return;
-    const timer = setTimeout(() => {
-      const ids = [
-        frame(at + 1, undefined, night),
-        frame(at - 1, undefined, night),
-        frame(at, entrances[at - 1], night),
-      ];
-      for (const shot of ids) {
-        if (shot.outside < 0 || shot.outside > entrances.length || shot.id === current.id) continue;
-        const photo = new Image();
-        photo.fetchPriority = "low";
-        photo.src = preferredSource(shot.id);
-      }
-    }, 420);
-    return () => clearTimeout(timer);
-  }, [active, entry, night, ready, at, current.id]);
-
-  const entering = entry && current.room !== entry;
-  const transition =
-    previous?.outside === current.outside && previous.room === current.room
-      ? "light"
-      : current.room
-        ? "enter"
-        : previous?.room
-          ? "exit"
-          : previous && current.outside < previous.outside
-            ? "prev"
-            : "next";
-  return (
-    <>
-      <div
-        className="district"
-        ref={origin}
-        data-destination={towards}
-        style={{ "--entrance": (fascia[at - 1]?.[3] ?? 68) + "%" } as CSSProperties}
-        data-loading={!failure && (!ready || current.id !== frame(at, entry, night).id)}
-        data-status={failure ? "fallback" : ready ? "live" : "loading"}
-        data-travel={
-          entering ? "moving" : current.room ? "inside" : current.outside ? "facade" : "city"
-        }
-        data-approach={!!entering && previous?.outside !== current.outside}
-        data-transition={transition}
-      >
-        {[previous, current].map(
-          (shot, k) =>
-            shot && (
-              <div
-                key={shot.id + ":" + attempt}
-                data-frame={shot.id}
-                data-dark={shot.dark}
-                data-material={shot.room?.style}
-                style={
-                  shot.room
-                    ? ({
-                        "--glint": "#" + shot.room.accent.toString(16).padStart(6, "0"),
-                      } as CSSProperties)
-                    : undefined
-                }
-                className={"shot " + (k === 0 ? "outgoing" : "active")}
-                inert={k === 0 || !!entering || shot.outside !== at || !!shot.room !== !!entry}
-              >
-                {shot.room ? (
-                  <img
-                    className="chamber"
-                    src={source(shot.id)}
-                    onError={(e) => {
-                      e.currentTarget.dataset.failed = "";
-                    }}
-                    onLoad={(e) => {
-                      delete e.currentTarget.dataset.failed;
-                    }}
-                    alt=""
-                    draggable="false"
+            );
+            return (
+              <div key={face + at} style={{ display: "contents" }}>
+                {zone !== "waterfront" && !level && (
+                  <div
+                    data-kind="infill"
+                    data-at={at}
+                    data-side={side * 5.32}
+                    className={"infill " + zone}
                   />
-                ) : (
-                  <Street shot={shot} enter={enter} active={active && k === 1} />
                 )}
-                {!!shot.outside && <i className="raking-light" aria-hidden="true" />}
-                {!!shot.outside && <i className="caustic" aria-hidden="true" />}
+                <div
+                  key={face + at}
+                  data-at={at}
+                  data-side={side * (zone === "waterfront" ? 4.14 : 4.08)}
+                  data-level={level}
+                  data-kind="shop"
+                  className={"front " + zone + " " + face}
+                >
+                  {entry ? (
+                    <button
+                      data-door={entry.slug}
+                      aria-label={entry.name}
+                      onClick={(e) => {
+                        const a = pointer.current;
+                        if (e.detail && (a.cancel || Math.abs(road.current!.scrollTop - a.s) > 5))
+                          return;
+                        enter(entry.slug, e.currentTarget);
+                      }}
+                    >
+                      {board}
+                    </button>
+                  ) : (
+                    <div>{board}</div>
+                  )}
+                </div>
               </div>
-            ),
-        )}
-      </div>
-      {failure && (
-        <button
-          className="reload-scene"
-          onClick={() => {
-            setReady(false);
-            setFailure(false);
-            retry((n) => n + 1);
-          }}
-        >
-          {isArabic ? "إعادة تحميل المشهد" : "Retry scene"}
-        </button>
-      )}
-      {entry && current.room === entry && screen && (
-        <div className="exhibition" key={entry.slug}>
-          <div className="gallery-emblem" data-panel={entry.panel}>
-            <Mark entry={entry} />
-          </div>
-          {broken === screen.image ? (
-            <button
-              className="image-retry"
-              onClick={() => {
-                reload((n) => n + 1);
-                setBroken("");
-              }}
+            );
+          })}
+          {props.map(({ at, side, face }) => (
+            <div
+              className={"prop " + face}
+              key={at + "_" + side}
+              data-kind="prop"
+              data-at={at}
+              data-side={side}
+              aria-hidden
             >
-              {isArabic ? "إعادة تحميل الصورة" : "Retry image"}
-            </button>
-          ) : (
-            <button
-              className="jc-picture"
-              aria-label={isArabic ? "فتح الصورة" : "Open image"}
-              onClick={open}
-            >
-              <img
-                key={screen.image + refresh}
-                width={image?.width}
-                height={image?.height}
-                draggable="false"
-                alt={screen.title}
-                src={screen.image}
-                srcSet={image?.srcSet}
-                onError={(e) => {
-                  if (e.currentTarget.srcset) e.currentTarget.removeAttribute("srcset");
-                  else setBroken(screen.image);
-                }}
-                sizes={image?.srcSet ? "(orientation: portrait) 92vw, 70vw" : undefined}
-                fetchPriority="high"
-              />
-            </button>
-          )}
+              <img src={"/walk/" + face + ".webp"} alt="" draggable={false} />
+            </div>
+          ))}
         </div>
-      )}
-    </>
+        <div className="air">
+          <picture>
+            <source media="(orientation: portrait)" srcSet="/walk/tall.webp" />
+            <img src="/walk/sky.webp" alt="" fetchPriority="high" draggable={false} />
+          </picture>
+          <div className="sunshine" />
+          {districts.map((d) => (
+            <button key={d.key} className={"jump " + d.key} onClick={() => jump(d.at)}>
+              {d[language]}
+              <i />
+            </button>
+          ))}
+          <button className="descend" onClick={() => jump(0)}>
+            {ar ? "مرّر للتجوّل" : "Scroll to explore"}
+            <ChevronDown />
+          </button>
+        </div>
+        <div className="miles" dir="rtl">
+          {districts.map((d) => (
+            <button key={d.key} onClick={() => jump(d.at)}>
+              {d[language]}
+            </button>
+          ))}
+          <i />
+        </div>
+      </div>
+      <div aria-hidden style={{ height: (END - START) * stride }} />
+    </div>
   );
 }

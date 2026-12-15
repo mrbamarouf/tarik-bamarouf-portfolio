@@ -7,7 +7,7 @@ import { seafront } from "./atmosphere";
 import { prepareMark } from "./signage";
 import { buildWorld } from "./worlds";
 import { exhibition } from "./exhibition";
-import { stops, itinerary, look, through, type Pose } from "./route";
+import { stops, itinerary, look, through, type Pose } from "./legacy-route";
 import { neighborRadius, type SceneState } from "./collection";
 
 const { lerp, clamp, smoothstep } = T.MathUtils;

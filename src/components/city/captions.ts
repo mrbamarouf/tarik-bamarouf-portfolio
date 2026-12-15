@@ -26,8 +26,8 @@ const captions = {
     en: "I designed an events and exhibitions website that pairs each service with a look behind the scenes.",
   },
   sip: {
-    ar: "اخترت اسم العلامة وصمّمت هويتها، ثم طوّرت موقعًا يعرض المشروبات ونكهاتها.",
-    en: "I named the beverage brand, designed its identity and built a site to explore the range by flavour.",
+    ar: "اخترت اسم العلامة وصمّمت هويتها، ثم طوّرت موقعًا يعرض نكهات المشروبات الغازية وخط المنتجات الخالية من السكر.",
+    en: "I named this Saudi soft drink brand, designed its identity and built a website for its flavours and Zero range.",
   },
   "norx-paints": {
     ar: "طوّرت اسم العلامة وهويتها، وصمّمت موقعًا يعرض ألوان الدهانات في مساحات داخلية مختلفة.",
@@ -59,11 +59,11 @@ const captions = {
   },
   "bamarouf-studio": {
     ar: "صمّمت بوابة بثلاثة مداخل تجمع أعمال نور وطارق وخالد، ولكل منهم مساحة مستقلة.",
-    en: "I designed three entrances to the studio, each leading to a distinct portfolio for Noor, Tarik or Khalid.",
+    en: "I designed three entrances to the studio, each leading to a distinct portfolio for Noor, Tarik or Khaled.",
   },
   "khalid-bamarouf": {
     ar: "صمّمت موقعًا يعرض تخصّص خالد في هندسة الأنظمة والأتمتة، ويشرح خدماته وطريقة عمله.",
-    en: "I designed a website presenting Khalid’s work in systems engineering and automation, his services and his process.",
+    en: "I designed a website presenting Khaled’s work in systems engineering and automation, his services and his process.",
   },
   "noor-bamarouf": {
     ar: "صمّمت وطوّرت معرض أعمال نور بالعربية والإنجليزية، مع عرض تفاصيل مشاريع الهوية والتغليف والمطبوعات.",

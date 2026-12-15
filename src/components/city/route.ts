@@ -1,127 +1,120 @@
-import * as T from "three";
-import { entrances } from "./collection";
+import { entrances, type Entry } from "./collection";
 
-const shore = [
-  [-12, -26.65, 0.39],
-  [-4.2, -39.65, 0.6],
-  [5.8, -52.6, 0.63],
-  [17, -65.6, 0.66],
-  [28.4, -79.6, 0.71],
-];
-const streetEnd = 12;
-const arcade = [
-  [45, -99],
-  [43, -115],
-  [38, -123],
-];
-export const radius = Math.max(31, (entrances.length - streetEnd) * 3.95);
-export const square = { x: -70 - radius, z: -123 };
-const turn = Math.PI * 2;
-export const stops = entrances.map((entry, i) => {
-  const arc = 2.55 + (4.25 * (i - streetEnd)) / Math.max(1, entrances.length - streetEnd - 1);
-  const [x, z, yaw] =
-    shore[i] ??
-    (i < streetEnd
-      ? [25 - 15.5 * (i - shore.length), i % 2 ? -136 : -110, i % 2 ? 0 : Math.PI]
-      : [square.x + Math.sin(arc) * radius, square.z + Math.cos(arc) * radius, arc + Math.PI]);
-  function local(u: number, y: number, v: number) {
-    return new T.Vector3(
-      x + Math.cos(yaw) * u + Math.sin(yaw) * v,
-      y,
-      z - Math.sin(yaw) * u + Math.cos(yaw) * v,
-    );
-  }
+export const districts = [
+  { key: "al-balad", ar: "البلد", en: "Al Balad", at: 0 },
+  { key: "waterfront", ar: "ممشى البحر", en: "Waterfront", at: 42 },
+  { key: "towers", ar: "الأبراج", en: "Towers", at: 96 },
+] as const;
+export type Zone = (typeof districts)[number]["key"];
+export const START = -12,
+  END = 148;
+export const zoneAt = (s: number): Zone => (s < 42 ? "al-balad" : s < 95 ? "waterfront" : "towers");
+export const clamp = (x: number) => Math.max(0, Math.min(1, x));
+export const smooth = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x));
+// Metres along the waterfront. The route is independent of tenants, vacancies and filtering.
+export function center(s: number) {
+  return 0.85 * Math.sin(s * 0.093) + 0.8 * Math.sin(s * 0.043);
+}
+export const slope = (s: number) => (center(s + 0.01) - center(s - 0.01)) / 0.02;
+export function camera(s: number, w: number, h: number) {
+  const portrait = w < h,
+    phone = w < 600,
+    low = h < 520,
+    aspect = w / h;
+  const focal =
+    w *
+    (portrait ? (phone ? 0.755 : 0.8) : low ? 0.66 : aspect > 2 ? 0.61 : w < 1250 ? 0.742 : 0.7);
+  const ground = Math.max(s, 0);
+  const yaw = slope(ground);
+  const flight = smooth(-s / 12);
   return {
-    entry,
-    x,
-    z,
+    s: ground,
+    zone: zoneAt(ground),
+    x: center(ground),
     yaw,
-    local,
-    segment: i < shore.length ? "sea" : i < streetEnd ? "passage" : "court",
+    flight,
+    focal,
+    eye: (portrait ? (phone ? 2.78 : 2.42) : low ? 2.06 : 2.22) + flight * 8,
+    horizon: portrait ? (phone ? 0.56 : 0.55) : low ? 0.53 : 0.575,
+    height: portrait ? (phone ? 1.38 : 1.12) : 1,
+    inset: portrait ? 0.89 : 1,
   };
+}
+// The projection is evaluated at the actual scroll position. Positive depth is ahead.
+export function project(p: ReturnType<typeof camera>, at: number, side: number) {
+  const forward = at - p.s,
+    lateral = center(at) - p.x + side * p.inset;
+  const norm = Math.hypot(1, p.yaw);
+  return { depth: (forward + lateral * p.yaw) / norm, x: (lateral - forward * p.yaw) / norm };
+}
+export type Plot = {
+  at: number;
+  side: number;
+  face: string;
+  slug: string | null;
+  motif: string;
+  level: number;
+};
+function site(
+  at: number,
+  side: number,
+  face: string,
+  slug: string | null,
+  motif = "",
+  level = 0,
+): Plot {
+  return { at, side, face, slug, motif, level };
+}
+export const plots = [
+  site(8.5, 1, "atlas0", "circle-section", "grill"),
+  site(8.8, -1, "atlas1", "tarta-de-amor", "ribbon"),
+  site(17.3, -1, "atlas2", "opal-stones", "diamond"),
+  site(17, 1, "extra0", "couture-experience", "pleat"),
+  site(23.6, -1, "atlas3", null),
+
+  site(28.6, -1, "extra1", "norx-paints", "paint"),
+  site(29, 1, "extra2", "pakman", "fold"),
+  site(36, -1, "extra3", "noor-bamarouf", "print"),
+  site(52, 1, "marine0", "sip", "fizz"),
+  site(60.5, 1, "marine1", "giraffe-travel-tourism", "flight"),
+  site(69, 1, "marine2", "jorof", "spring"),
+  site(72, -1, "sail", null),
+  site(77.5, 1, "marine3", "lily-home-spa", "petal"),
+  site(86, 1, "e10-day", "pikmon-store", "deck"),
+  site(106, -1, "tower0", "ex-events-exhibitions", "beam"),
+  site(106.5, 1, "tower1", "first-advance", "rise"),
+  site(115, -1, "tower2", "mahn-platform", "connect"),
+  site(115.5, 1, "tower3", "osama-bin-mahfouz-law-firm", "column"),
+  site(124, -1, "tower4", "bamarouf-studio", "portal"),
+  site(124, -1, "tower8", null, "", 1),
+  site(124.5, 1, "tower5", "khalid-bamarouf", "signal"),
+  site(133, -1, "tower6", "double-act", "split"),
+  site(133.5, 1, "e18-day", "sultan-maarouf-law-office", "book"),
+  site(142, -1, "tower7", "bama-smart-solution", "pulse"),
+  site(142.5, 1, "tower8", "mohammed-bawazir-trading", "network"),
+];
+export type Tenant = Plot & { entry: Entry; zone: Zone };
+export const tenants: Tenant[] = plots.flatMap((plot) => {
+  if (!plot.slug) return [];
+  const entry = entrances.find((e) => e.slug === plot.slug);
+  if (!entry) throw Error("Missing project " + plot.slug);
+  return [{ ...plot, entry, zone: zoneAt(plot.at) }];
 });
-export type Stop = (typeof stops)[number];
-export type Pose = { eye: T.Vector3; yaw: number; horizon: number; fov: number; zoom: number };
-export const look = (p: Pose) =>
-  p.eye.clone().sub(new T.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw)).multiplyScalar(12));
-export function itinerary(aspect: number) {
-  const portrait = aspect < 0.86,
-    tablet = aspect >= 0.86 && aspect < 1.34;
-  const fov = (span: number) => T.MathUtils.radToDeg(2 * Math.atan(span / aspect));
-  const views: Pose[] = [
-    {
-      eye: portrait ? new T.Vector3(0.43, 8.7, 1.65) : new T.Vector3(0.4, 6.7, 0),
-      yaw: portrait ? -0.026 : -0.045,
-      horizon: portrait ? 0.541 : 0.567,
-      fov: portrait ? fov(0.714) : tablet ? fov(0.76) : Math.max(42, fov(0.8)),
-      zoom: 1,
-    },
-  ];
-  stops.forEach((stop, i) => {
-    if (i === shore.length)
-      arcade.forEach(([x, z], j) =>
-        views.push({
-          eye: new T.Vector3(x, 3.4, z),
-          yaw: 0.35 + 0.54 * j,
-          horizon: 0.63,
-          fov: portrait ? fov(0.59) : 58,
-          zoom: 1,
-        }),
-      );
-    const passage = stop.segment === "passage";
-    const depth = passage ? 14.4 : portrait ? 13.6 : 17.3;
-    const side = passage ? (i % 2 ? 3 : -3) : stop.segment === "sea" ? 1.34 : 3.4;
-    const yaw = stop.yaw + Math.atan2(side, depth);
-    views.push({
-      eye: stop.local(side, 4.1, depth),
-      yaw,
-      horizon: portrait ? 0.56 : 0.65,
-      fov: portrait ? fov(0.55) : tablet ? 59 : passage ? 54 : 49,
-      zoom: 1,
-    });
-  });
-  const curve = new T.CatmullRomCurve3(views.map((p) => p.eye));
-  return (progress: number): Pose => {
-    const t = progress + T.MathUtils.clamp(progress - shore.length, 0, 1) * arcade.length;
-    const i = Math.min(Math.floor(t), views.length - 2),
-      a = views[i],
-      b = views[i + 1];
-    const f = T.MathUtils.smoothstep(t - i, 0, 1);
-    const yawDelta = T.MathUtils.euclideanModulo(b.yaw - a.yaw + Math.PI, turn) - Math.PI;
-    return {
-      eye: curve.getPoint(t / (views.length - 1)),
-      yaw: a.yaw + f * yawDelta,
-      horizon: T.MathUtils.lerp(a.horizon, b.horizon, f),
-      fov: T.MathUtils.lerp(a.fov, b.fov, f),
-      zoom: a.zoom,
-    };
-  };
-}
-export function through(door: Stop, pose: Pose, t: number, aspect: number): Pose {
-  if (!t) return pose;
-  const f = T.MathUtils.smootherstep(t, 0, 1);
-  const inside = aspect < 0.9;
-  const endFov = inside
-    ? T.MathUtils.radToDeg(2 * Math.atan(0.62 / aspect))
-    : aspect < 1.35
-      ? 60
-      : 50;
-  const nodes = [
-    pose.eye,
-    door.local(0.5, 2.65, 6.25),
-    door.local(0, 2.48, 0.15),
-    door.local(0, 3, -3.2),
-  ];
-  const yawDelta = T.MathUtils.euclideanModulo(door.yaw - pose.yaw + Math.PI, turn) - Math.PI;
-  return {
-    eye: new T.CatmullRomCurve3(nodes).getPoint(f),
-    yaw: pose.yaw + yawDelta * T.MathUtils.smootherstep(f, 0, 0.62),
-    horizon: T.MathUtils.lerp(
-      pose.horizon,
-      inside ? 0.417 : 0.478,
-      T.MathUtils.smoothstep(f, 0, 0.55),
-    ),
-    fov: T.MathUtils.lerp(pose.fov, endFov, f),
-    zoom: 1 + 0.072 * Math.sin(Math.PI * f),
-  };
-}
+export const bySlug = (slug: string) => tenants.find((t) => t.slug === slug);
+export const facade = (face: string) =>
+  (face.startsWith("e1") ? "/district/" : "/walk/") + face + ".webp";
+export const mark = (slug: string) => "/district/marks/" + slug + ".webp";
+export const interior = (entry: Entry, night: boolean) =>
+  entry.slug === "sip"
+    ? "/walk/sip-backdrop.webp"
+    : "/district/i" + entry.order + (night ? "-night" : "") + ".webp";
+export type Visit = {
+  distance?: number;
+  yaw?: number;
+  filter?: Zone | "all";
+  top?: number;
+  focus?: string;
+  source?: string;
+  slide?: number;
+  overlay?: boolean;
+};

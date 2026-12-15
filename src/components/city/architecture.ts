@@ -2,7 +2,7 @@ import * as T from "three";
 import { boulder, edge, yachts } from "./waterfront";
 import { metric, brushed, enamelPlate } from "./surfaces";
 import { heritageDoor } from "./heritage";
-import { radius, square, stops } from "./route";
+import { radius, square, stops } from "./legacy-route";
 
 export function palette() {
   const loader = new T.TextureLoader();

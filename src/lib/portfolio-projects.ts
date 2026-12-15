@@ -92,7 +92,7 @@ export const portfolioProjects = [
     n: "07",
     t: "SIP",
     slug: "sip",
-    cat: "Saudi Beverage Brand",
+    cat: "Saudi Carbonated Soft Drinks",
     img: sipHero,
     year: "2026",
     disciplines: "Naming, Identity, Website",
@@ -189,7 +189,7 @@ export const portfolioProjects = [
   },
   {
     n: "16",
-    t: "KHALID BAMAROUF",
+    t: "KHALED BAMAROUF",
     slug: "khalid-bamarouf",
     cat: "AI Automation & Systems Engineering",
     img: khalidBamaroufHero,

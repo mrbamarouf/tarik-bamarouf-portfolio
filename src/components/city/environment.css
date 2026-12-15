@@ -264,7 +264,7 @@
   );
   animation: follow-spot 9s ease-in-out infinite alternate;
 }
-.shot[data-material="bottle"] {
+.shot[data-material="soda"] {
   --wall: 17%;
   --pace: 7s;
   --level: 35%;

@@ -1,4 +1,3 @@
-import { phoneFrame, tabletFrame } from "@/components/city/plots";
 import { jeddahSun } from "@/components/city/sun";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -176,7 +175,7 @@ function RootShell({ children }: { children: ReactNode }) {
 if(location.pathname==="/"&&!location.hash){
 if(performance.getEntriesByType("navigation")[0]?.type!=="back_forward"){
 document.documentElement.dataset.curtain="";setTimeout(()=>delete document.documentElement.dataset.curtain,4000)}
-const link=document.createElement("link");link.rel="preload";link.as="image";link.href="/district/"+(matchMedia("${phoneFrame}").matches?"coast":matchMedia("${tabletFrame}").matches?"bay":"sea")+(dark?"-night":"-day")+".webp";link.fetchPriority="high";document.head.appendChild(link)}})()`,
+const link=document.createElement("link");link.rel="preload";link.as="image";link.href=matchMedia("(orientation: portrait)").matches?"/walk/tall.webp":"/walk/sky.webp";link.fetchPriority="high";document.head.appendChild(link)}})()`,
           }}
         />
         <HeadContent />

@@ -1,0 +1,378 @@
+.showroom {
+  isolation: isolate;
+  background: var(--brand);
+  padding: var(--head) 5vw var(--bottom);
+  display: flex;
+  flex-direction: column;
+  outline: none !important;
+}
+.interior,
+.interior:after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--scene) center/cover;
+}
+.interior:after {
+  content: "";
+  background:
+    linear-gradient(#0e080994, transparent 32%, #080402a1),
+    linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--brand), transparent 22%) 77%);
+  z-index: 0;
+}
+.v2 .return {
+  align-self: flex-start;
+  text-shadow: 0 2px 6px #000;
+  font-size: clamp(14px, 1.19vw, 22px);
+}
+.installation {
+  display: flex;
+  align-items: center;
+  gap: 4vw;
+  justify-content: space-between;
+  flex: 1;
+  margin-block: 2vh;
+}
+.screen-area {
+  width: 63%;
+  min-width: 0;
+}
+.display {
+  touch-action: pan-y pinch-zoom;
+  transform: translateX(calc(var(--pull, 0) * 30px));
+  position: relative;
+  width: 100%;
+  display: grid;
+  place-items: center;
+}
+.v2 .zoom {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+  position: relative;
+}
+.zoom img {
+  display: block;
+  width: 100%;
+  max-height: 54dvh;
+  object-fit: contain;
+  box-shadow:
+    0 18px 50px #0006,
+    0 0 0 1px #ffffff42;
+  border-radius: 6px;
+  animation: develop 0.4s both;
+}
+@keyframes develop {
+  from {
+    opacity: 0.3;
+    transform: translateY(7px);
+  }
+}
+.zoom svg {
+  position: absolute;
+  bottom: 8px;
+  right: 9px;
+  background: #0008;
+  border-radius: 50%;
+  padding: 6px;
+  box-sizing: content-box;
+}
+.gallery,
+.thumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+}
+.gallery {
+  margin: 2.7vh auto 0;
+}
+.gallery > button {
+  min-width: 34px;
+}
+.thumbs {
+  overflow-x: auto;
+  justify-content: flex-start;
+  scrollbar-width: none;
+  padding: 4px;
+}
+.v2 .thumbs button {
+  flex: none;
+  flex-direction: column;
+  width: clamp(78px, 7.8vw, 172px);
+  font-size: 13px;
+  opacity: 0.76;
+  gap: 6px;
+}
+.thumbs button img {
+  width: 100%;
+  height: clamp(42px, 4vw, 86px);
+  object-fit: contain;
+  border-radius: 4px;
+}
+.thumbs button[aria-pressed="true"] {
+  opacity: 1;
+  color: var(--accent);
+}
+.thumbs button[aria-pressed="true"] img {
+  outline: 2px solid var(--accent);
+}
+.installation article {
+  width: 32%;
+  text-shadow: 0 1px 8px #100900;
+  line-height: 1.9;
+}
+.v2 .installation h1 {
+  font-size: clamp(23px, 2.2vw, 54px);
+  line-height: 1.22;
+  margin: 16px 0 8px;
+}
+.installation small {
+  font-size: clamp(13px, 1.02vw, 20px);
+  opacity: 0.9;
+}
+.brand {
+  display: inline-flex;
+  width: min(190px, 90%);
+  height: min(100px, 13dvh);
+  border-radius: 5px;
+}
+.brand.light {
+  background: #fff4e2ee;
+  padding: 12px;
+}
+.brand img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.installation p,
+.project-info p {
+  margin: 1.8vh 0;
+  font-size: clamp(16px, 1.28vw, 24px);
+  line-height: 1.95;
+}
+.v2 .about-project,
+.project-info a {
+  border-bottom: 1px solid var(--accent);
+  gap: 16px;
+}
+.project-info {
+  width: min(550px, 92vw);
+  background: var(--brand);
+  padding: clamp(20px, 4vw, 60px);
+}
+.project-info h2 {
+  font-size: 28px;
+}
+.project-info h3 {
+  color: var(--accent);
+}
+.project-info a {
+  margin-inline-end: 20px;
+}
+.flying {
+  position: fixed;
+  z-index: 9999;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 12px #0005);
+}
+.fizz .installation {
+  flex-direction: row-reverse;
+  align-self: flex-end;
+  width: 59%;
+  gap: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+}
+.fizz .interior {
+  background-position: 0 50%;
+}
+.fizz .interior:after {
+  background: linear-gradient(#07040388, transparent 25%, transparent);
+}
+.fizz article,
+.fizz .screen-area {
+  width: 100%;
+}
+.fizz article {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  justify-content: space-between;
+  margin-bottom: 2vh;
+}
+.fizz article p,
+.v2 .fizz h1 {
+  display: none;
+}
+.fizz .brand {
+  width: 84px;
+  height: 64px;
+}
+.fizz .brand img {
+  object-fit: contain;
+}
+.can-target {
+  position: absolute;
+  left: 9%;
+  top: 13%;
+  width: 29%;
+  height: 72%;
+}
+@media (orientation: portrait), (max-width: 760px) {
+  .showroom {
+    padding-inline: 5%;
+    display: block;
+  }
+  .showroom .interior {
+    position: fixed;
+  }
+  .installation,
+  .fizz .installation {
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+    margin: 4vh auto;
+  }
+  .screen-area,
+  .installation article {
+    width: 100%;
+  }
+  .installation article {
+    text-align: center;
+  }
+  .installation .brand {
+    height: 68px;
+    width: 136px;
+  }
+  .gallery,
+  .thumbs {
+    gap: 7px;
+  }
+  .v2 .thumbs button {
+    width: clamp(69px, 16vw, 115px);
+    font-size: 12px;
+  }
+  .fizz .interior {
+    background-image: url(/walk/sip-tall.webp);
+    background-position: center top;
+    background-size: 100% auto;
+  }
+  .fizz .installation {
+    margin-top: min(65vw, 34dvh);
+  }
+  .fizz article {
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+  .fizz .brand {
+    width: 52px;
+    height: 46px;
+  }
+  .can-target {
+    width: 44%;
+    left: 17%;
+    top: 5vw;
+    height: 61vw;
+  }
+  .fizz .thumbs button {
+    width: calc((100% - 28px) / 5);
+    font-size: 11px;
+  }
+  .fizz .gallery > button {
+    display: none;
+  }
+  .fizz .thumbs {
+    width: 100%;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .v2 .showroom {
+    padding-inline: 4vw;
+  }
+  .showroom .return {
+    font-size: 12px;
+    min-height: 30px;
+  }
+  .installation {
+    margin-block: 0;
+  }
+  .installation p {
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .v2 .installation h1 {
+    font-size: 19px;
+    margin: 6px auto;
+  }
+  .installation small {
+    font-size: 12px;
+  }
+  .installation .brand {
+    width: 92px;
+    height: 36px;
+  }
+  .v2 .about-project {
+    font-size: 13px;
+    min-height: 32px;
+  }
+  .fizz .brand {
+    display: none;
+  }
+  .fizz article {
+    margin-bottom: 0;
+  }
+  .zoom img {
+    max-height: 45dvh;
+  }
+  .gallery {
+    margin-top: 6px;
+  }
+}
+.fizz .interior {
+  background-color: #090502;
+  background-repeat: no-repeat;
+}
+.fizz .brand {
+  background: none;
+  padding: 0;
+}
+.grill .interior:after {
+  background: linear-gradient(90deg, #36160722 25%, #3e150ace 71%, #200900ef);
+}
+.grill .installation .brand {
+  background: #ffe8d0;
+}
+@media (orientation: portrait), (max-width: 760px) {
+  .fizz .installation {
+    flex-direction: column-reverse;
+    gap: 2px;
+  }
+  .fizz .brand {
+    width: 45px;
+  }
+  .fizz article {
+    justify-content: space-between;
+  }
+  .fizz .about-project {
+    font-size: 13px;
+  }
+  .fizz article small {
+    max-width: 37%;
+    line-height: 1.45;
+  }
+}
+.spritz {
+  position: fixed;
+  z-index: 10000;
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  border: 1px solid #ffcf7e;
+  box-shadow: 0 0 5px #ffce72;
+  pointer-events: none;
+}

@@ -2,7 +2,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { nameplate } from "./signage";
 import { kit, type Palette } from "./architecture";
-import type { Stop } from "./route";
+import type { Stop } from "./legacy-route";
 
 const both = [-1, 1];
 export function buildWorld(stop: Stop, m: Palette) {
@@ -428,7 +428,7 @@ export function buildWorld(stop: Stop, m: Palette) {
       for (let i = 0; i < 4; i++)
         box(0, 0.46 + i * 0.11, -10, 10 - i * 0.4, 0.115, 7 - i * 0.48, s, metal);
       break;
-    case "bottle":
+    case "soda":
       for (const q of both)
         for (let j = 0; j < 6; j++) {
           const z = 0.25 - j * 2.11,
@@ -754,7 +754,7 @@ export function buildWorld(stop: Stop, m: Palette) {
       glow(x, 3.8, 1.04, 1.28, 3.18);
     }
   }
-  const circular = ["fins", "prism", "orbit", "garden", "bottle"].includes(style);
+  const circular = ["fins", "prism", "orbit", "garden", "soda"].includes(style);
   const ratio = (stop.entry.crop[2] / stop.entry.crop[3]) * (stop.entry.crop[2] <= 1 ? 1.96 : 1);
   const markWidth = circular ? 3.76 : Math.min(5.56, ratio * 3.11);
   const surroundWidth = Math.max(3.24, markWidth + 1.19);
