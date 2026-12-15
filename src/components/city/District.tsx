@@ -1,3 +1,6 @@
+import burger from "@/assets/projects/circle-section/03-flavor-header-960.webp";
+import menu from "@/assets/projects/circle-section/04-menu-experience-960.webp";
+import { camera, phoneFrame, tabletFrame, fascia, signPosition, sites } from "./plots";
 import { Atmosphere } from "./Environment";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "@/lib/language";
@@ -15,66 +18,10 @@ function frame(outside: number, room: Entry | undefined, dark: boolean): Frame {
   return { id, outside, room, dark };
 }
 const source = (id: string) => "/district/" + id + ".webp";
-const narrow = "(max-aspect-ratio: 1/1)";
 function preferredSource(id: string) {
-  return source(
-    id.startsWith("sea-") && matchMedia(narrow).matches ? id.replace("sea-", "coast-") : id,
-  );
+  return source(id.startsWith("sea-") ? id.replace("sea-", camera() + "-") : id);
 }
-
-// Anchor coordinates are in the original photographs, independent of viewport.
-// [x, y, sign width, door center y] in percent of each exposure.
-const waterfront = {
-  "giraffe-travel-tourism": [
-    [67.2, 39.7, 4.28, 46.5],
-    [75.3, 55.4, 8.45, 57.9],
-  ],
-  "opal-stones": [
-    [22.4, 57.5, 5.72, 74.5],
-    [23.45, 64.88, 7.5, 71.5],
-  ],
-  "circle-section": [
-    [49.3, 61.1, 10.8, 74.1],
-    [53.8, 65.9, 16.4, 70.8],
-  ],
-  "first-advance": [
-    [69.9, 56.6, 7.1, 71],
-    [77.3, 64, 11.9, 69.8],
-  ],
-  "tarta-de-amor": [
-    [43.85, 37.5, 5.6, 45.4],
-    [48.5, 54, 9.5, 57.1],
-  ],
-  "couture-experience": [
-    [20.1, 33.4, 10.5, 42.4],
-    [19.6, 53.1, 15.7, 57.5],
-  ],
-} as const;
-const frontage = entrances.filter((e) => e.slug in waterfront);
-const fascia = [
-  [50, 32, 16, 74],
-  [50, 32, 24, 70],
-  [50, 32, 15, 71],
-  [50, 31, 14, 68],
-  [50, 60, 10, 75],
-  [50, 31, 10.5, 66],
-  [50, 34, 24, 71],
-  [50, 26, 11.5, 62],
-  [50, 38, 16, 72],
-  [50, 35, 17, 68],
-  [50, 35, 20, 68],
-  [50, 46, 11, 65],
-  [50, 24.5, 11, 63],
-  [50, 27, 10, 65],
-  [50, 34, 13, 69],
-  [50, 31, 12, 67],
-  [50, 37, 26, 70],
-  [50, 45.6, 10.2, 69],
-  [50, 34, 20, 65],
-  [50, 32, 11, 68],
-  [50, 41, 17, 70],
-  [50, 31, 25, 68],
-];
+const positions = entrances.map((item) => signPosition(item.slug as keyof typeof sites));
 
 function Street({
   shot,
@@ -85,13 +32,16 @@ function Street({
   shot: Frame;
   enter: (slug: string) => void;
 }) {
-  const stops = shot.outside ? [entrances[shot.outside - 1]] : frontage;
+  const stops = shot.outside ? [entrances[shot.outside - 1]] : entrances;
   const { language } = useLanguage();
   return (
     <div className={shot.outside ? "avenue" : "harbor"}>
       <picture>
         {!shot.outside && (
-          <source media={narrow} srcSet={source(shot.id.replace("sea-", "coast-"))} />
+          <>
+            <source media={phoneFrame} srcSet={source(shot.id.replace("sea-", "coast-"))} />
+            <source media={tabletFrame} srcSet={source(shot.id.replace("sea-", "bay-"))} />
+          </>
         )}
         <img
           className="exposure"
@@ -109,11 +59,7 @@ function Street({
       </picture>
       {!shot.outside && <Atmosphere place="harbor" active={active} />}
       {stops.map((item) => {
-        const anchors = waterfront[item.slug as keyof typeof waterfront];
-        const [x, y, w, door] = shot.outside
-          ? (fascia[item.order] ?? [50, 32, 15, 70])
-          : anchors[0];
-        const [left, top, width, bottom] = anchors?.[1] ?? [x, y, w, door];
+        const [x, y, w, door] = fascia[item.order];
         const study = localized(item, language);
         return (
           <button
@@ -124,25 +70,33 @@ function Street({
             aria-label={study.name + " · " + study.category}
             onClick={() => enter(item.slug)}
             style={
-              {
-                "--x": x + "%",
-                "--y": y + "%",
-                "--w": w + "%",
-                "--entry-gap": door - y + "cqh",
-                ...(!shot.outside
-                  ? {
-                      "--px": left + "%",
-                      "--py": top + "%",
-                      "--pw": width + "%",
-                      "--pdoor": ((((bottom - top) / width) * 1750) / 899) * 100 + "%",
-                    }
-                  : {}),
-                "--door": ((door - y) / w) * (shot.outside ? 674 / 1161 : 941 / 1672) * 100 + "%",
-              } as CSSProperties
+              (shot.outside
+                ? {
+                    "--x": x + "%",
+                    "--y": y + "%",
+                    "--w": w + "%",
+                    "--entry-gap": door - y + "cqh",
+                    "--door": ((door - y) / w) * (674 / 1161) * 100 + "%",
+                  }
+                : positions[item.order]) as CSSProperties
             }
           >
-            <Mark entry={item} />
-            <span className="threshold" />
+            {shot.outside ? (
+              <>
+                <Mark entry={item} />
+                <span className="threshold" />
+                {item.slug === "circle-section" && (
+                  <span className="menu-board" aria-hidden="true">
+                    <img src={burger} draggable={false} alt="" />
+                    <img src={menu} draggable={false} alt="" />
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="shop-ink">
+                <Mark entry={item} />
+              </span>
+            )}
             {!shot.outside && (
               <span className="placard" dir={language === "ar" ? "rtl" : "ltr"} aria-hidden="true">
                 <bdi>{study.name}</bdi>
@@ -234,7 +188,7 @@ export function District({ active, at, entry, night, enter, screen, open }: Prop
           selected,
           new Promise<void>((resolve) => {
             finish = resolve;
-            timer = window.setTimeout(resolve, 440);
+            timer = window.setTimeout(resolve, 550);
           }),
         ]);
       } else await selected;

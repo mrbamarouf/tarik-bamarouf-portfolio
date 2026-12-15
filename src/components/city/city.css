@@ -270,7 +270,6 @@
 .jc [data-sign][data-panel="light"]::before {
   background: radial-gradient(ellipse, #fff6dfee 20%, #ffeecdb3 41%, transparent 72%);
 }
-.jc .harbor [data-sign="first-advance"]::before,
 .jc [data-sign="giraffe-travel-tourism"]::before,
 .jc [data-sign="bama-smart-solution"]::before {
   inset: -20% -25%;
@@ -566,10 +565,6 @@
   font-size: clamp(14px, min(1.95cqw, 2.9cqh), 33px);
   line-height: 1.6;
 }
-.jc[data-night="false"] .jc-title {
-  color: #0a1c2b;
-  text-shadow: 0 1px 8px #f3faff69;
-}
 .jc .jc-shore,
 .jc .jc-gallery {
   bottom: var(--safe);
@@ -703,10 +698,6 @@ html[data-opening-dark] .jc[data-boot] .jc-title {
   top: 50%;
   transform: translate(-50%, -50%);
 }
-.jc .harbor {
-  aspect-ratio: 1672/941;
-  width: 100cqw;
-}
 .jc .avenue {
   aspect-ratio: 1161/674;
   width: max(100cqw, 172.26cqh);
@@ -720,38 +711,9 @@ html[data-opening-dark] .jc[data-boot] .jc-title {
   transform: translate(-50%, -50%);
   min-height: 19cqh;
 }
-.jc .harbor [data-sign] .threshold {
-  height: 74%;
-  min-width: 44px;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-.jc .harbor [data-sign]::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: max(100%, 44px);
-  height: max(44px, 100%);
-  transform: translate(-50%, -50%);
-}
-.jc .harbor [data-sign="giraffe-travel-tourism"] .brand-art {
-  transform: scale(1.22);
-}
-.jc .harbor [data-sign="couture-experience"] .brand-art {
-  transform: skewY(5deg);
-}
-.jc .harbor [data-sign="first-advance"] .brand-art {
-  transform: skewY(-5deg);
-}
-.jc .harbor [data-sign]:not([data-sign="first-advance"])::before,
 .jc
   .avenue
-  [data-sign]:is(
-    [data-sign="circle-section"],
-    [data-sign="tarta-de-amor"],
-    [data-sign="giraffe-travel-tourism"]
-  )::before {
+  [data-sign]:is([data-sign="tarta-de-amor"], [data-sign="giraffe-travel-tourism"])::before {
   opacity: 0.16;
 }
 .jc .avenue [data-sign="giraffe-travel-tourism"] .brand-art {
@@ -803,38 +765,7 @@ html[data-opening-dark] .jc[data-boot] .jc-title {
 .jc [data-sign]:is(:hover, :focus-visible) .threshold:after {
   background: radial-gradient(ellipse, #fff1bd5c, transparent 70%);
 }
-.jc .harbor [data-sign] .brand-art {
-  filter: drop-shadow(0 1px 1px #0004);
-}
-.jc .harbor [data-sign]:is(:hover, :focus-visible) .brand-art {
-  filter: drop-shadow(0 0 5px #fff9ca);
-}
-.jc .harbor [data-sign="opal-stones"] .brand-art {
-  filter: drop-shadow(0 0 3px #fff6dc9c);
-}
-@container journey (aspect-ratio < 1672/941) and (aspect-ratio > 1/1) {
-  .jc .harbor {
-    width: min(112cqw, 177.7cqh);
-    top: auto;
-    bottom: 0;
-    transform: translateX(-50%);
-  }
-  .jc .harbor .exposure {
-    mask-image: linear-gradient(transparent, #000 9%);
-  }
-}
 @container journey (aspect-ratio >= 2/1) {
-  .jc .harbor {
-    top: 49%;
-  }
-  .jc .jc-title,
-  .jc .jc-title[dir="rtl"] {
-    top: calc(var(--top) + 9cqh);
-  }
-  .jc .jc-title h1,
-  .jc .jc-title[dir="rtl"] h1 {
-    font-size: 6.5cqh;
-  }
   .jc .avenue {
     top: 52%;
   }
@@ -843,67 +774,21 @@ html[data-opening-dark] .jc[data-boot] .jc-title {
   .jc .avenue {
     width: min(100cqw, 252cqh);
   }
-
-  .jc .harbor {
-    top: 48%;
-    width: min(100cqw, 252cqh);
-  }
-}
-@container journey (aspect-ratio > 3/2) and (height>=550px) {
-  .jc .jc-title,
-  .jc .jc-title[dir="rtl"] {
-    top: calc(var(--top) + 8.35cqh);
-  }
-  .jc .jc-title h1,
-  .jc .jc-title[dir="rtl"] h1 {
-    font-size: min(4.65cqw, 6.9cqh);
-  }
-  .jc .jc-title p {
-    font-size: min(1.65cqw, 2.46cqh);
-    margin-top: 0.36cqh;
-  }
 }
 @container journey (aspect-ratio > 252/100) {
-  .jc .avenue .exposure,
-  .jc .harbor .exposure {
+  .jc .avenue .exposure {
     mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
   }
 }
 @container journey (aspect-ratio <= 1/1) {
-  .jc .harbor {
-    width: max(100cqw, 51.4cqh);
-    aspect-ratio: 899/1750;
-    top: 60%;
-    transform: translate(-50%, -60%);
-  }
   .jc .avenue [data-sign] .threshold {
     top: calc(50% + var(--entry-gap));
-  }
-  .jc .harbor [data-sign] {
-    left: var(--px);
-    top: var(--py);
-    width: var(--pw);
-    --door: var(--pdoor) !important;
-  }
-  .jc .jc-title,
-  .jc .jc-title[dir="rtl"] {
-    top: max(calc(var(--top) + 61px), 11cqh);
-  }
-  .jc .jc-title h1,
-  .jc .jc-title[dir="rtl"] h1 {
-    font-size: min(10.6cqw, 6.4cqh);
-  }
-  .jc .jc-title p {
-    font-size: clamp(15px, min(4.2cqw, 2.55cqh), 24px);
   }
   .jc .jc-header .identity {
     width: min(30cqw, 174px);
   }
   .jc .jc-header {
     gap: 1cqw;
-  }
-  .jc .jc-title[dir="rtl"] h1 {
-    line-height: 1.21;
   }
   .jc .jc-gallery .jc-slides {
     grid-column: 3;
@@ -923,18 +808,6 @@ html[data-opening-dark] .jc[data-boot] .jc-title {
   .jc .jc-count span {
     padding-left: 0.8em;
     margin-left: 0.1em;
-  }
-  .jc .jc-title p {
-    margin-top: 0.6cqh;
-  }
-  .jc .harbor [data-sign="couture-experience"] .brand-art {
-    transform: skewY(3deg);
-  }
-  .jc .harbor [data-sign="giraffe-travel-tourism"] .brand-art {
-    transform: scale(1.05);
-  }
-  .jc .harbor [data-sign="opal-stones"] .brand-art {
-    transform: scale(1.03);
   }
 }
 @container journey (width <= 570px) {
@@ -1022,18 +895,6 @@ html[data-opening-dark] .jc[data-boot] .jc-title {
   }
 }
 @container journey (height < 550px) and (aspect-ratio > 1/1) {
-  .jc .jc-title,
-  .jc .jc-title[dir="rtl"] {
-    top: max(45px, 11cqh);
-  }
-  .jc .jc-title h1,
-  .jc .jc-title[dir="rtl"] h1 {
-    font-size: min(5cqw, 6.1cqh);
-  }
-  .jc .jc-title p {
-    font-size: clamp(11px, 3.1cqh, 15px);
-    margin: 0;
-  }
   .jc .jc-header {
     top: env(safe-area-inset-top);
   }
@@ -1159,7 +1020,8 @@ html[data-opening-dark] .jc[data-boot] .jc-title {
 }
 @keyframes approach {
   to {
-    transform: translate(calc(50% - var(--aim-x)), calc(50% - var(--aim-y))) scale(2.5);
+    transform: translate(calc(50% - var(--aim-x)), calc(50% - var(--aim-y))) perspective(170cqh)
+      rotateX(-12deg) scale(3.1);
   }
 }
 @keyframes threshold {
@@ -1201,7 +1063,7 @@ html[data-opening-dark] .jc[data-boot] .jc-title {
   .district[data-destination="approach"] .active,
   .district:is([data-transition="next"], [data-transition="prev"]) .outgoing[data-frame^="sea"] {
     transform-origin: var(--aim-x) var(--aim-y);
-    animation: approach 0.76s cubic-bezier(0.55, 0.01, 0.41, 1) both;
+    animation: approach 0.94s cubic-bezier(0.55, 0.01, 0.41, 1) both;
   }
   .district[data-destination="cross"] .active,
   .district[data-transition="enter"] .outgoing[data-frame^="e"] {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { startTide } from "./tide";
 import "./environment.css";
 
-type Place = "coast" | "sea" | "terrace" | "pavilion" | "atelier" | "showroom";
+type Place = "bay" | "coast" | "sea" | "terrace" | "pavilion" | "atelier" | "showroom";
 const wind = "(prefers-reduced-motion: reduce)";
 
 // Only draw the animated regions of the photograph. Coordinates are in the
@@ -18,45 +18,51 @@ function startMotion(
   if (!ctx) return;
   const light = !!canvas.closest('[data-effects="light"]');
   const wide = place === "sea",
-    tall = place === "coast";
+    tall = place === "coast",
+    square = place === "bay";
   const w = (canvas.width = Math.min(source.naturalWidth, light ? 900 : 1680));
   const h = (canvas.height = Math.round((w * source.naturalHeight) / source.naturalWidth));
   const waves = wide
     ? [
-        [0.36, 0.99],
-        [0.72, 0.869],
-        [0.855, 0.817],
-        [0.93, 0.76],
-        [0.938, 0.684],
-        [1, 0.68],
+        [0.25, 1],
+        [0.48, 0.91],
+        [0.83, 0.89],
+        [0.94, 0.84],
+        [1, 0.84],
         [1, 1],
-        [0.36, 1],
       ]
     : tall
       ? [
-          [0.326, 0.86],
-          [0.82, 0.78],
-          [0.965, 0.735],
-          [1, 0.724],
+          [0.09, 1],
+          [0.32, 0.92],
+          [0.8, 0.889],
+          [1, 0.86],
           [1, 1],
-          [0.59, 1],
-          [0.388, 0.945],
         ]
-      : place === "pavilion"
+      : square
         ? [
-            [0.34, 0.66],
-            [1, 0.66],
-            [1, 0.76],
-            [0.34, 0.76],
+            [0.16, 1],
+            [0.3, 0.93],
+            [0.84, 0.82],
+            [0.85, 0.31],
+            [1, 0.31],
+            [1, 1],
           ]
-        : place === "terrace"
+        : place === "pavilion"
           ? [
-              [0, 0.58],
-              [1, 0.58],
-              [1, 0.694],
-              [0, 0.694],
+              [0.34, 0.66],
+              [1, 0.66],
+              [1, 0.76],
+              [0.34, 0.76],
             ]
-          : [];
+          : place === "terrace"
+            ? [
+                [0, 0.58],
+                [1, 0.58],
+                [1, 0.694],
+                [0, 0.694],
+              ]
+            : [];
   const ymin = Math.floor(Math.min(...waves.map((a) => a[1])) * h);
   const ymax = Math.ceil(Math.max(...waves.map((a) => a[1])) * h);
   const xmin = Math.floor(Math.min(...waves.map((a) => a[0])) * w);
@@ -65,29 +71,33 @@ function startMotion(
   mask.closePath();
   const foliage = wide
     ? [
-        [0, 0.078, 0.063, 0.244],
-        [0.27, 0.18, 0.335, 0.28],
-        [0.476, 0.214, 0.558, 0.303],
-        [0.765, 0.36, 0.824, 0.47],
+        [0.056, 0.59, 0.108, 0.68],
+        [0.368, 0.743, 0.409, 0.81],
+        [0.887, 0.7, 0.92, 0.79],
       ]
     : tall
       ? [
-          [0, 0.431, 0.09, 0.5],
-          [0.16, 0.46, 0.23, 0.507],
-          [0.523, 0.465, 0.642, 0.515],
-          [0.32, 0.584, 0.428, 0.624],
+          [0, 0.69, 0.075, 0.748],
+          [0.298, 0.76, 0.388, 0.81],
+          [0.58, 0.767, 0.67, 0.81],
         ]
-      : place === "pavilion"
+      : square
         ? [
-            [0.118, 0, 0.22, 0.268],
-            [0.236, 0, 0.321, 0.285],
-            [0.123, 0.33, 0.22, 0.64],
+            [0.11, 0.655, 0.182, 0.71],
+            [0.366, 0.735, 0.415, 0.796],
+            [0.795, 0.677, 0.838, 0.75],
           ]
-        : place === "atelier"
-          ? [[0.47, 0.016, 0.769, 0.59]]
-          : place === "showroom"
-            ? [[0, 0.025, 0.136, 0.51]]
-            : [];
+        : place === "pavilion"
+          ? [
+              [0.118, 0, 0.22, 0.268],
+              [0.236, 0, 0.321, 0.285],
+              [0.123, 0.33, 0.22, 0.64],
+            ]
+          : place === "atelier"
+            ? [[0.47, 0.016, 0.769, 0.59]]
+            : place === "showroom"
+              ? [[0, 0.025, 0.136, 0.51]]
+              : [];
   const parts = foliage.map(([l, t, r, b]) => ({
     x: l * w,
     y: t * h,
@@ -95,26 +105,16 @@ function startMotion(
     height: (b - t) * h,
   }));
   const boat = new Path2D();
-  for (const [x, y] of tall
-    ? [
-        [0.78, 0.82],
-        [0.884, 0.79],
-        [1, 0.771],
-        [1, 0.868],
-        [0.82, 0.84],
-      ]
-    : [
-        [0.902, 0.617],
-        [0.946, 0.588],
-        [1, 0.576],
-        [1, 0.68],
-        [0.917, 0.667],
-      ])
-    boat.lineTo(x * w, y * h);
-  boat.closePath();
+  const [bx, by, bw, bh] = tall
+    ? [0.78, 0.91, 0.15, 0.03]
+    : square
+      ? [0.78, 0.875, 0.12, 0.046]
+      : [0.86, 0.88, 0.08, 0.067];
+  boat.rect(bx * w, by * h, bw * w, bh * h);
   const sx = source.naturalWidth / w,
     sy = source.naturalHeight / h;
-  const tide = !light && (wide || tall) ? startTide(canvas, source, waves, restart) : undefined;
+  const tide =
+    !light && (wide || tall || square) ? startTide(canvas, source, waves, restart) : undefined;
   const stripe = light ? 5 : 3;
   let time = clock.current,
     prev = 0,
@@ -175,13 +175,13 @@ function startMotion(
       }
       ctx.restore();
     }
-    if (wide || tall) {
+    if (wide || tall || square) {
       ctx.save();
       ctx.clip(boat);
       const bob = Math.sin(time * 1.56) * h * 0.0016;
-      ctx.translate(0.921 * w, (tall ? 0.83 : 0.665) * h + bob);
+      ctx.translate(bx * w, by * h + bob);
       ctx.rotate(0.005 * Math.sin(time * 1.14));
-      ctx.drawImage(source, -w * 0.921, -h * (tall ? 0.83 : 0.665), w, h);
+      ctx.drawImage(source, -w * bx, -h * by, w, h);
       ctx.restore();
     }
   }
@@ -207,7 +207,13 @@ export function Atmosphere({ place, active }: { place: Place | "harbor"; active:
       stop = undefined;
       if (document.hidden || reduced.matches || !src.naturalWidth) return;
       const field =
-        place === "harbor" ? (src.naturalWidth < src.naturalHeight ? "coast" : "sea") : place;
+        place === "harbor"
+          ? src.naturalWidth === src.naturalHeight
+            ? "bay"
+            : src.naturalWidth < src.naturalHeight
+              ? "coast"
+              : "sea"
+          : place;
       stop = startMotion(canvas, src, field, clock, restart);
     };
     const stage = root.closest(".jc");

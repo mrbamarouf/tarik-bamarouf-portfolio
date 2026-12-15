@@ -1,3 +1,4 @@
+import { Opening } from "./Opening";
 import { preload } from "react-dom";
 import { useRouter, useLocation } from "@tanstack/react-router";
 import { useLayoutEffect, useCallback, useEffect, useRef, useState } from "react";
@@ -28,6 +29,7 @@ import { wheelGesture } from "./navigation";
 import { useStage } from "./useStage";
 import { INSTAGRAM_URL, TIKTOK_URL } from "@/lib/contact";
 import "./city.css";
+import "./aerial.css";
 
 const modes = [
   ["auto", Clock3, "تلقائي", "Auto"],
@@ -52,10 +54,7 @@ export function City() {
   const slug = pathname.split("/")[2] ?? "";
   const door = find(slug);
   const entry = entrances[door];
-  // Request the opening signs in the HTML, alongside the opening shot.
-  for (const stop of entry ? [entry] : entrances.slice(0, 3)) {
-    preload(stop.logo, { as: "image", fetchPriority: "high" });
-  }
+  if (entry) preload(entry.logo, { as: "image", fetchPriority: "high" });
   const inside = !!entry,
     view = inside && hash === "view";
   const panel = inside
@@ -79,6 +78,18 @@ export function City() {
   const [progress, setProgress] = useState(inside ? door + 1 : station(hash));
   const [mode, setMode] = useState<LightMode>("auto");
   const [night, setNight] = useState<boolean | undefined>();
+  // Consume the navigation marker once per document. No storage flag survives reload.
+  const [opening, setOpening] = useState<{ dark: boolean }>();
+  const finishOpening = useCallback(() => setOpening(undefined), []);
+  useLayoutEffect(() => {
+    if (!document.documentElement.hasAttribute("data-curtain")) return;
+    delete document.documentElement.dataset.curtain;
+    if (window.location.pathname === "/" && !window.location.hash)
+      setOpening({ dark: nightFor(initialMode()) });
+  }, []);
+  useLayoutEffect(() => {
+    if (pathname !== "/" || hash) finishOpening();
+  }, [pathname, hash, finishOpening]);
   const [menu, setMenu] = useState(false);
   const state = useRef({
     progress,
@@ -89,6 +100,7 @@ export function City() {
   const world = entry ?? (panel && background ? entrances[find(background)] : undefined);
   const stage = useStage();
   const wheel = useRef(wheelGesture());
+  const returnTo = useRef("");
   function home() {
     wheel.current = wheelGesture();
     setMenu(false);
@@ -96,9 +108,8 @@ export function City() {
     trigger.current = null;
     history.replace("/");
     history.flush();
-    requestAnimationFrame(() =>
-      stage.current?.querySelector<HTMLButtonElement>(".jc-home")?.focus({ preventScroll: true }),
-    );
+    if (!returnTo.current)
+      stage.current?.querySelector<HTMLButtonElement>(".jc-home")?.focus({ preventScroll: true });
   }
   const direction = ar ? "rtl" : "ltr";
   const copy = siteCopy[language];
@@ -133,6 +144,34 @@ export function City() {
     setProgress(p);
   }
   const at = Math.round(progress);
+  useEffect(() => {
+    if (at) {
+      returnTo.current = entrances[at - 1].slug;
+      return;
+    }
+    if (panel || !returnTo.current) return;
+    const scene = stage.current!;
+    const focus = () => {
+      const stop = scene.querySelector<HTMLButtonElement>(
+        '.active .harbor [data-sign="' + returnTo.current + '"]',
+      );
+      if (!stop) return false;
+      stop.focus({ preventScroll: true });
+      returnTo.current = "";
+      return true;
+    };
+    if (focus()) return;
+    const obs = new MutationObserver(() => {
+      if (focus()) obs.disconnect();
+    });
+    obs.observe(scene, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => obs.disconnect();
+  }, [at, panel, stage]);
   function face(id: string, replace = false) {
     const next = find(id) + 1;
     if (!next || inside || panel) return;
@@ -265,7 +304,7 @@ export function City() {
   }, [mode]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (view || e.defaultPrevented) return;
+      if (opening || view || e.defaultPrevented) return;
       if (e.key === "Escape") {
         if (menu) {
           setMenu(false);
@@ -346,244 +385,248 @@ export function City() {
     </div>
   );
   return (
-    <section
-      onClickCapture={(e) => {
-        const hit = (e.target as Element).closest("a,button");
-        if (!hit) return;
-        const whats = hit.matches('a[href^="https://wa.me/"]');
-        if (whats || hit.matches('[data-section="contact"],a[href^="mailto:"]'))
-          window.gtag?.("event", whats ? "whatsapp_click" : "contact_intent", {
-            project_id: entry?.slug ?? (at ? entrances[at - 1].slug : ""),
-            channel: whats ? "whatsapp" : hit.tagName === "A" ? "email" : "contact",
-          });
-      }}
-      className="jc"
-      ref={stage}
-      lang={language}
-      dir="ltr"
-      data-position={at}
-      data-boot={night === undefined ? "" : undefined}
-      data-night={!!night}
-      data-inside={inside}
-      data-exploring={at > 0}
-      data-slug={slug}
-      onWheel={(e) => {
-        if (panel || menu || view || stage.current?.querySelector("[data-dragging]")) return;
-        const d = wheel.current(e, e.timeStamp);
-        if (d) (inside ? step : shift)(d);
-      }}
-      aria-label={ar ? "مدينة المشاريع" : "Project city"}
-    >
-      <div inert={menu} className="jc-stage" {...swipe}>
-        <District
-          active={!panel && !view && !menu}
-          at={at}
-          entry={world}
-          night={!!night}
-          enter={at ? enter : (slug) => face(slug)}
-          screen={screens[i] ?? (world && imagesOf(world.study)[index])}
-          open={() => overlay("view")}
-        />
-      </div>
-      <header className="jc-header" dir="ltr">
-        <button
-          ref={burger}
-          className="jc-burger"
-          aria-label={ar ? "القائمة" : "Menu"}
-          aria-expanded={menu}
-          aria-controls="journey-menu"
-          onClick={() => setMenu(!menu)}
-        >
-          {menu ? <X /> : <Menu />}
-        </button>
-        {lighting}
-        <div className="jc-lang">
-          <button aria-pressed={ar} onClick={() => setLanguage("ar")} lang="ar">
-            AR
-          </button>
-          /
-          <button aria-pressed={!ar} onClick={() => setLanguage("en")} lang="en">
-            EN
-          </button>
-        </div>
-        <button className="jc-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
-          <Identity />
-        </button>
-      </header>
-      {menu && (
-        <>
-          <div
-            className="menu-scrim"
-            onClick={() => {
-              setMenu(false);
-              burger.current?.focus();
-            }}
+    <>
+      {opening && <Opening dark={opening.dark} finish={finishOpening} />}
+      <section
+        inert={!!opening}
+        onClickCapture={(e) => {
+          const hit = (e.target as Element).closest("a,button");
+          if (!hit) return;
+          const whats = hit.matches('a[href^="https://wa.me/"]');
+          if (whats || hit.matches('[data-section="contact"],a[href^="mailto:"]'))
+            window.gtag?.("event", whats ? "whatsapp_click" : "contact_intent", {
+              project_id: entry?.slug ?? (at ? entrances[at - 1].slug : ""),
+              channel: whats ? "whatsapp" : hit.tagName === "A" ? "email" : "contact",
+            });
+        }}
+        className="jc"
+        ref={stage}
+        lang={language}
+        dir="ltr"
+        data-position={at}
+        data-boot={night === undefined ? "" : undefined}
+        data-night={!!night}
+        data-inside={inside}
+        data-exploring={at > 0}
+        data-slug={slug}
+        onWheel={(e) => {
+          if (panel || menu || view || stage.current?.querySelector("[data-dragging]")) return;
+          const d = wheel.current(e, e.timeStamp);
+          if (d) (inside ? step : shift)(d);
+        }}
+        aria-label={ar ? "مدينة المشاريع" : "Project city"}
+      >
+        <div inert={menu} className="jc-stage" {...swipe}>
+          <District
+            active={!opening && !panel && !view && !menu}
+            at={at}
+            entry={world}
+            night={!!night}
+            enter={at ? enter : (slug) => face(slug)}
+            screen={screens[i] ?? (world && imagesOf(world.study)[index])}
+            open={() => overlay("view")}
           />
-          <nav
-            id="journey-menu"
-            className="jc-menu"
-            dir={direction}
-            aria-label={ar ? "التنقل" : "Navigation"}
+        </div>
+        <header className="jc-header" dir="ltr">
+          <button
+            ref={burger}
+            className="jc-burger"
+            aria-label={ar ? "القائمة" : "Menu"}
+            aria-expanded={menu}
+            aria-controls="journey-menu"
+            onClick={() => setMenu(!menu)}
           >
-            <button onClick={home}>{city}</button>
-            <button onClick={() => section("index")}>
-              {ar ? "فهرس المشاريع" : "Project index"}
+            {menu ? <X /> : <Menu />}
+          </button>
+          {lighting}
+          <div className="jc-lang">
+            <button aria-pressed={ar} onClick={() => setLanguage("ar")} lang="ar">
+              AR
             </button>
-            {nav}
-            <div>
-              <a href="https://bamaroufstudio.com/" target="_blank" rel="noreferrer">
-                BAMAROUF STUDIO
-              </a>
-              <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
-                Instagram
-              </a>
-              <a href={TIKTOK_URL} target="_blank" rel="noreferrer">
-                TikTok
-              </a>
+            /
+            <button aria-pressed={!ar} onClick={() => setLanguage("en")} lang="en">
+              EN
+            </button>
+          </div>
+          <button className="jc-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
+            <Identity />
+          </button>
+        </header>
+        {menu && (
+          <>
+            <div
+              className="menu-scrim"
+              onClick={() => {
+                setMenu(false);
+                burger.current?.focus();
+              }}
+            />
+            <nav
+              id="journey-menu"
+              className="jc-menu"
+              dir={direction}
+              aria-label={ar ? "التنقل" : "Navigation"}
+            >
+              <button onClick={home}>{city}</button>
+              <button onClick={() => section("index")}>
+                {ar ? "فهرس المشاريع" : "Project index"}
+              </button>
+              {nav}
+              <div>
+                <a href="https://bamaroufstudio.com/" target="_blank" rel="noreferrer">
+                  BAMAROUF STUDIO
+                </a>
+                <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
+                  Instagram
+                </a>
+                <a href={TIKTOK_URL} target="_blank" rel="noreferrer">
+                  TikTok
+                </a>
+              </div>
+            </nav>
+          </>
+        )}
+        {!inside ? (
+          <>
+            <div className="jc-title" dir={direction} aria-hidden={at > 0}>
+              <h1>
+                {ar ? (
+                  <>
+                    أبني تجارب
+                    <br />
+                    رقمية تُعاش.
+                  </>
+                ) : (
+                  <>
+                    I build digital
+                    <br />
+                    experiences.
+                  </>
+                )}
+              </h1>
+              <p>{ar ? "تصميم مواقع وتجربة مستخدم." : "Web design and user experience."}</p>
             </div>
-          </nav>
-        </>
-      )}
-      {!inside ? (
-        <>
-          <div className="jc-title" dir={direction} aria-hidden={at > 0}>
-            <h1>
-              {ar ? (
+            <nav
+              className="jc-shore"
+              aria-label={ar ? "استكشف المدينة" : "Explore the city"}
+              inert={menu}
+            >
+              {!at ? (
                 <>
-                  أبني تجارب
-                  <br />
-                  رقمية تُعاش.
+                  <button className="jc-directory" onClick={() => section("index")}>
+                    <Grid3X3 />
+                    {catalog}
+                  </button>
+                  <button className="choose" dir={direction} onClick={() => shift(1)}>
+                    {ar ? "اختر مبنى" : "Choose a building"}
+                  </button>
+                  <button className="jc-count" onClick={() => section("work")}>
+                    <Compass />
+                    <span dir={direction}>
+                      {entrances.length}
+                      {ar ? " مشروعًا" : " projects"}
+                    </span>
+                  </button>
                 </>
               ) : (
                 <>
-                  I build digital
-                  <br />
-                  experiences.
+                  <button className="to-city" onClick={home}>
+                    <Compass />
+                    {ar ? "نظرة عامة" : "Overview"}
+                  </button>
+                  <div className="jc-drag">
+                    <button
+                      aria-label={ar ? "المشروع السابق" : "Previous project"}
+                      onClick={() => shift(-1)}
+                    >
+                      <ArrowLeft />
+                    </button>
+                    <button onClick={() => section("index")} aria-label={catalog}>
+                      <span aria-live="polite">
+                        {digits(at)} / {digits(entrances.length)}
+                      </span>
+                    </button>
+                    <button
+                      aria-label={ar ? "المشروع التالي" : "Next project"}
+                      onClick={() => shift(1)}
+                    >
+                      <ArrowRight />
+                    </button>
+                  </div>
+                  <button className="jc-enter" onClick={() => enter(entrances[at - 1].slug)}>
+                    {go}
+                    <ArrowUpRight />
+                  </button>
                 </>
               )}
+            </nav>
+          </>
+        ) : (
+          <>
+            <h1 className="sr-only" dir="auto">
+              {study.name}
             </h1>
-            <p>{ar ? "تصميم مواقع وتجربة مستخدم." : "Web design and user experience."}</p>
-          </div>
-          <nav
-            className="jc-shore"
-            aria-label={ar ? "استكشف المدينة" : "Explore the city"}
-            inert={menu}
-          >
-            {!at ? (
-              <>
-                <button className="jc-directory" onClick={() => section("index")}>
-                  <Grid3X3 />
-                  {catalog}
-                </button>
-                <button className="choose" dir={direction} onClick={() => shift(1)}>
-                  {ar ? "اختر مبنى" : "Choose a building"}
-                </button>
-                <button className="jc-count" onClick={() => section("work")}>
-                  <Compass />
-                  <span dir={direction}>
-                    {entrances.length}
-                    {ar ? " مشروعًا" : " projects"}
-                  </span>
-                </button>
-              </>
-            ) : (
-              <>
-                <button className="to-city" onClick={home}>
-                  <Compass />
-                  {city}
-                </button>
-                <div className="jc-drag">
-                  <button
-                    aria-label={ar ? "المشروع السابق" : "Previous project"}
-                    onClick={() => shift(-1)}
-                  >
-                    <ArrowLeft />
-                  </button>
-                  <button onClick={() => section("index")} aria-label={catalog}>
-                    <span aria-live="polite">
-                      {digits(at)} / {digits(entrances.length)}
-                    </span>
-                  </button>
-                  <button
-                    aria-label={ar ? "المشروع التالي" : "Next project"}
-                    onClick={() => shift(1)}
-                  >
-                    <ArrowRight />
-                  </button>
-                </div>
-                <button className="jc-enter" onClick={() => enter(entrances[at - 1].slug)}>
-                  {go}
-                  <ArrowUpRight />
-                </button>
-              </>
-            )}
-          </nav>
-        </>
-      ) : (
-        <>
-          <h1 className="sr-only" dir="auto">
-            {study.name}
-          </h1>
-          <button className="jc-back" onClick={leave} inert={menu}>
-            <ArrowLeft />
-            {back}
-          </button>
-          <nav
-            className="jc-gallery"
-            inert={menu}
-            aria-label={ar ? "صور المشروع" : "Project images"}
-          >
-            <button className="jc-info" onClick={() => overlay("info")}>
-              {ar ? "عن المشروع" : "About project"}
+            <button className="jc-back" onClick={leave} inert={menu}>
+              <ArrowLeft />
+              {back}
             </button>
-            <button
-              className="jc-zoom"
-              aria-label={ar ? "تكبير الصورة" : "Full view"}
-              onClick={() => overlay("view")}
+            <nav
+              className="jc-gallery"
+              inert={menu}
+              aria-label={ar ? "صور المشروع" : "Project images"}
             >
-              <ZoomIn />
-            </button>
-            <div className="jc-slides">
-              <button aria-label={ar ? "السابقة" : "Previous"} onClick={() => step(-1)}>
-                <ArrowLeft />
+              <button className="jc-info" onClick={() => overlay("info")}>
+                {ar ? "عن المشروع" : "About project"}
               </button>
-              <span aria-live="polite" data-images={screens.length}>
-                {digits(i + 1)} / {digits(screens.length)}
-              </span>
-              <button aria-label={ar ? "التالية" : "Next"} onClick={() => step(1)}>
-                <ArrowRight />
+              <button
+                className="jc-zoom"
+                aria-label={ar ? "تكبير الصورة" : "Full view"}
+                onClick={() => overlay("view")}
+              >
+                <ZoomIn />
               </button>
-            </div>
-          </nav>
-        </>
-      )}
-      {panel && (
-        <StudioPanel
-          lighting={lighting}
-          currentImage={screens[i]?.image}
-          key={panel}
-          name={panel}
-          directory={hash === "index"}
-          contact={() => section("contact")}
-          entry={entry}
-          close={dismiss}
-          home={home}
-          at={at}
-          enter={enter}
-          nav={nav}
-          night={!!night}
-        />
-      )}
-      {view && (
-        <Viewer
-          contact={study.name}
-          home={home}
-          screens={screens}
-          index={i}
-          step={step}
-          close={close}
-        />
-      )}
-    </section>
+              <div className="jc-slides">
+                <button aria-label={ar ? "السابقة" : "Previous"} onClick={() => step(-1)}>
+                  <ArrowLeft />
+                </button>
+                <span aria-live="polite" data-images={screens.length}>
+                  {digits(i + 1)} / {digits(screens.length)}
+                </span>
+                <button aria-label={ar ? "التالية" : "Next"} onClick={() => step(1)}>
+                  <ArrowRight />
+                </button>
+              </div>
+            </nav>
+          </>
+        )}
+        {panel && (
+          <StudioPanel
+            lighting={lighting}
+            currentImage={screens[i]?.image}
+            key={panel}
+            name={panel}
+            directory={hash === "index"}
+            contact={() => section("contact")}
+            entry={entry}
+            close={dismiss}
+            home={home}
+            at={at}
+            enter={enter}
+            nav={nav}
+            night={!!night}
+          />
+        )}
+        {view && (
+          <Viewer
+            contact={study.name}
+            home={home}
+            screens={screens}
+            index={i}
+            step={step}
+            close={close}
+          />
+        )}
+      </section>
+    </>
   );
 }

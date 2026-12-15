@@ -4,7 +4,18 @@
 
 Updated 15 December 2026 on `preview/jeddah-first-advance-2027`. Only `tarik-bamarouf-portfolio-2027` is the release target. The official domain, main branch and original Vercel project are outside this release.
 
-## City, entrances and galleries · 15 December 2026
+## Aerial city and opening · 15 December 2026
+
+Production on the existing 2027 project is authorized. The recovery point is `cbc2bb590d52308896b073511a04965ddd617182` at `dpl_EPvjTyYYPT41cnk4SMjcoHCxVukX`, also preserved on the local branch `backup/portfolio-2027-pre-aerial-cbc2bb5`. The sections below this entry document earlier versions.
+
+- The overview contains 22 reachable buildings. The three wide, tablet and tall surveys share the same catalogue. Each has a matching day and night pair. The flight targets the selected building, with a separate facade, doorway and interior. Returning restores focus on the same sign. The city uses layered, pre-rendered architectural scenes with perspective transitions and animated water. Camera movement follows fixed paths.
+- The opening uses a projected architectural construction, floor and bay details, a shaded model and a moving material reveal into the finished waterfront. Its geometry interprets the supplied six reference stages. Wide day uses the fifth reference as the finish. The original signature closes the sequence. The document marker is consumed once on a fresh home visit. Reload plays it again. Skip, Escape, reduced motion, decode failure and a load deadline release the modal.
+- Circle Section uses the orange restaurant elevation from project history, the approved red mark and its own food and menu artwork. Other original project screenshots, external destinations, contact accounts and the signature remain in place. The gallery has 177 source positions, 175 unique after two identical pairs in Pakman and Noor Bamarouf. The Couture lettering still comes from the hero because there is no separate mark. Three projects supply an external site link.
+- Regenerate the inventory with `node scripts/project-inventory.mjs`. It records both names, camera plots, door geometry, materials, scene paths, logo crops and smaller sign derivatives, legacy slugs, contextual contact destinations and ordered checksums.
+- Local checks passed for TypeScript, scoped ESLint, whitespace, 16 Node tests, sitemap (26 URLs) and production build. Vite reports a 781 kB minified JS chunk (235 kB gzip). The 30-size Chrome matrix checked 720 layouts. WebKit covered nine sizes. Chrome tested 66 direct sign selections across three sizes, every gallery, failed assets and retries, search, interruption, keyboard, history, simulated solar boundaries, simulated insets, 200% browser magnification and enlarged article text. WhatsApp clicks were intercepted. No messages were sent.
+- In a local Chrome run the scene behind the opening was ready in about 0.65 s at 390 px and 0.90 s at 1366 px. With the full animation it became interactive after about 10 s. Skipping released the modal in about 11 ms. These are lab samples. Physical phones, iPads, native Safari and field percentiles remain unverified.
+
+## Earlier city, entrances and galleries · 15 December 2026
 
 The owner authorized Production on the 2027 project only. The rollback branch `backup/portfolio-2027-pre-journey-7db0b82` preserves the preceding release. Earlier review restrictions below describe historical releases.
 

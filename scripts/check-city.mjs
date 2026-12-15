@@ -143,7 +143,7 @@ test("the MBT sign retains the original embedded image at native resolution", ()
 });
 
 test("every district view, room, editorial scene and light exposure has its own WebP", () => {
-  const names = ["sea-day", "sea-night", "coast-day", "coast-night"];
+  const names = ["sea-day", "sea-night", "bay-day", "bay-night", "coast-day", "coast-night"];
   for (const [i, entry] of entrances.entries()) {
     assert.equal(entry.order, i);
     names.push("e" + i + "-day", "e" + i + "-night", "i" + i, "i" + i + "-night");
@@ -277,4 +277,28 @@ test("the release inventory matches every bilingual route, original mark and ord
   }
   assert.equal(count, inventory.displayImages);
   assert.equal(source, inventory.sourceImages);
+});
+
+test("all three camera surveys have separated hit areas and a corresponding door and logo", async () => {
+  const { sites, plates, footprint, fascia, signSrc } = await server.ssrLoadModule(
+    "/src/components/city/plots.ts",
+  );
+  assert.deepEqual(Object.keys(sites).sort(), entrances.map((e) => e.slug).sort());
+  for (const [cameraIndex, camera] of Object.keys(plates).entries()) {
+    const stops = [];
+    for (const e of entrances) {
+      const plot = sites[e.slug][cameraIndex];
+      const b = footprint(plot, camera);
+      assert(b.x > b.w / 2 && b.x + b.w / 2 < 1 && b.y > b.h / 2 && b.y + b.h / 2 < 1, e.slug);
+      assert(plot[4] > plot[1] && fascia[e.order][3] > fascia[e.order][1], e.slug);
+      for (const prior of stops)
+        assert(
+          Math.abs(prior.x - b.x) * 2 >= prior.w + b.w ||
+            Math.abs(prior.y - b.y) * 2 >= prior.h + b.h,
+          camera + " " + e.slug + " overlaps " + prior.slug,
+        );
+      stops.push({ ...b, slug: e.slug });
+      assert.equal(readFileSync("public" + signSrc(e.slug)).toString("ascii", 8, 12), "WEBP");
+    }
+  }
 });

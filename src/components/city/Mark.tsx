@@ -1,3 +1,4 @@
+import { signSrc } from "./plots";
 import { useEffect, useRef, useState } from "react";
 import type { Entry } from "./collection";
 
@@ -9,11 +10,16 @@ export function Mark({ entry }: { entry: Entry }) {
   useEffect(() => {
     const canvas = ref.current!;
     const image = new Image();
-    const fallback = () => setFailed(true);
+    let small = !!canvas.closest(".harbor,.quick-list");
+    const fallback = () => {
+      if (!small) return setFailed(true);
+      small = false;
+      image.src = entry.logo;
+    };
     image.onerror = fallback;
     image.onload = () => {
       setFailed(false);
-      const [x, y, w, h] = entry.crop;
+      const [x, y, w, h] = small ? [0, 0, 1, 1] : entry.crop;
       const dx = w <= 1 ? image.naturalWidth : 1,
         dy = h <= 1 ? image.naturalHeight : 1;
       // Only the single featured sign needs a large backing store on wide displays.
@@ -38,7 +44,7 @@ export function Mark({ entry }: { entry: Entry }) {
       }
     };
     const load = () => {
-      image.src = entry.logo;
+      image.src = small ? signSrc(entry.slug) : entry.logo;
     };
     let observer: IntersectionObserver | undefined;
     if (canvas.closest(".city-list,.quick-list") && "IntersectionObserver" in window) {

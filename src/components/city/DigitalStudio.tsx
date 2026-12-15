@@ -1,4 +1,4 @@
-import { getWhatsappHref } from "@/lib/contact";
+import { getWhatsappHref, WHATSAPP_NUMBER } from "@/lib/contact";
 import { useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -380,8 +380,32 @@ export function DigitalStudio({ kind, descriptions, enter }: Props) {
         >
           {ar ? (process ? "كل المراحل" : "كل الخدمات") : process ? "All steps" : "All services"} ↑
         </button>
-        <a className="inquiry" href={getWhatsappHref(language)} target="_blank" rel="noreferrer">
-          {ar ? "ناقش مشروعك معي" : "Discuss your project"}
+        <a
+          className="inquiry"
+          href={
+            process
+              ? getWhatsappHref(language)
+              : "https://wa.me/" +
+                WHATSAPP_NUMBER +
+                "?text=" +
+                encodeURIComponent(
+                  ar
+                    ? "السلام عليكم طارق، أرغب في طلب خدمة " + labels[step].t + "."
+                    : "Hi Tarik, I’m interested in your " +
+                        labels[step].t.toLowerCase() +
+                        " service.",
+                )
+          }
+          target="_blank"
+          rel="noreferrer"
+        >
+          {process
+            ? ar
+              ? "ناقش مشروعك معي"
+              : "Discuss your project"
+            : ar
+              ? "اطلب الخدمة"
+              : "Request this service"}
           <ArrowUpRight size={16} />
         </a>
         {example && (

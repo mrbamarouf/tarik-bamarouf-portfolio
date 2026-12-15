@@ -3,7 +3,7 @@ import { useLanguage, siteCopy } from "@/lib/language";
 import { getProjectImageMetadata, PROJECT_HERO_IMAGE_SIZES } from "@/lib/projectImages";
 import { BY_SLUG } from "@/lib/case-studies";
 const SITE_URL = "https://tarikbamarouf.com";
-const LEGACY_PROJECT_SLUGS: Record<string, string> = { "maison-elan": "couture-experience" };
+import { legacyProjects as LEGACY_PROJECT_SLUGS } from "@/components/city/plots";
 export const Route = createFileRoute("/work/$slug")({
   head: ({ params }) => {
     const canonicalSlug = LEGACY_PROJECT_SLUGS[params.slug] ?? params.slug;

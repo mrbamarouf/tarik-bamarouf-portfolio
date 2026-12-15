@@ -85,15 +85,15 @@ export function StudioPanel({
     ));
   const services = ar
     ? [
-        "أصمّم الموقع حول ما يميّز علامتك. في معرض المجوهرات مثلًا، أترك مساحة لتفاصيل القطعة وطريقة صنعها.",
-        "أرسم خطوات الطلب وأختبر وضوحها، من اختيار النكهة إلى مراجعة التفاصيل قبل الإرسال.",
-        "أرتّب الصور والنصوص لكل مقاس، وأختبر تصفّح القائمة باللمس وبالماوس.",
+        "تستلم تصميمًا لصفحات موقعك يعكس هوية علامتك. في معرض المجوهرات، تبرز تفاصيل كل قطعة وطريقة صنعها.",
+        "تستلم نموذجًا تفاعليًا يوضّح خطوات الطلب، من اختيار النكهة إلى مراجعة التفاصيل قبل الإرسال.",
+        "أصمّم نسخًا للجوال والتابلت والكمبيوتر، وأختبر تصفّح القائمة باللمس وبالماوس.",
         "أبرمج الواجهة وأختبر استجابتها، من تحميل صور المنتجات إلى تحديث الكمية عند الطلب.",
       ]
     : [
-        "I design around what makes your brand distinctive. In a jewellery gallery, I give each piece room to show its materials and craftsmanship.",
-        "I map the steps in an order and test each choice, from selecting a flavour to reviewing the details before sending.",
-        "I adapt the layout to each screen and check how visitors browse the menu by touch, mouse and keyboard.",
+        "You get page designs built around your brand. In a jewellery gallery, I give each piece room to show its materials and craftsmanship.",
+        "You get a prototype of the ordering process, from selecting a flavour to reviewing the details before sending.",
+        "I design layouts for phones, tablets and desktops and check how visitors browse the menu by touch, mouse and keyboard.",
         "I build and test the interface, from loading product images to updating the quantity in an order.",
       ];
   const process = ar
@@ -299,8 +299,8 @@ export function StudioPanel({
               <>
                 <p>
                   {ar
-                    ? "حدّثني عن مشروعك وجمهوره، وما تريد أن يفعله الزائر على موقعك."
-                    : "Tell me who your site is for and what you want visitors to do there."}
+                    ? "أنا طارق بامعروف. حدّثني عن مشروعك وجمهوره، وما تريد أن يفعله الزائر على موقعك."
+                    : "I’m Tarik Bamarouf. Tell me who your site is for and what you want visitors to do there."}
                 </p>
                 <div className="correspondence">
                   <a href={emailHref}>

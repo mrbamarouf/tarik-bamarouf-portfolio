@@ -13,6 +13,10 @@ try {
   const { entrances, imagesOf, localized } = await server.ssrLoadModule(
     "/src/components/city/collection.ts",
   );
+  const { sites, plates, fascia, legacyProjects, signSrc } = await server.ssrLoadModule(
+    "/src/components/city/plots.ts",
+  );
+  const { getWhatsappHref } = await server.ssrLoadModule("/src/lib/contact.ts");
   const file = (path) => decodeURIComponent(path.split("?")[0]).replace(/^\//, "");
   const sha = (src) =>
     createHash("sha256")
@@ -38,11 +42,30 @@ try {
       website: entry.study.url && entry.study.url !== "#" ? entry.study.url : null,
       logo: file(entry.logo),
       crop: entry.crop,
+      sign: file(signSrc(entry.slug)),
+      material: entry.style,
+      panel: entry.panel,
+      palette: [entry.primary, entry.stone, entry.accent].map(
+        (n) => "#" + n.toString(16).padStart(6, "0"),
+      ),
+      plots: sites[entry.slug],
+      entrance: fascia[entry.order],
+      scenes: [
+        "e" + entry.order + "-day",
+        "e" + entry.order + "-night",
+        "i" + entry.order,
+        "i" + entry.order + "-night",
+      ].map((s) => "district/" + s + ".webp"),
+      legacy: Object.keys(legacyProjects).filter((key) => legacyProjects[key] === entry.slug),
+      contact: Object.fromEntries(
+        ["en", "ar"].map((lang) => [lang, getWhatsappHref(lang, localized(entry, lang).name)]),
+      ),
       displayCount: seen.size,
       images,
     };
   });
   const report = {
+    plates,
     count: projects.length,
     sourceImages: projects.reduce((n, e) => n + e.images.length, 0),
     displayImages: projects.reduce((n, e) => n + e.displayCount, 0),

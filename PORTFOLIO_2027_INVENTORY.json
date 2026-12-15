@@ -1,4 +1,18 @@
 {
+  "plates": {
+    "sea": [
+      1672,
+      941
+    ],
+    "bay": [
+      1254,
+      1254
+    ],
+    "coast": [
+      898,
+      1751
+    ]
+  },
   "count": 22,
   "sourceImages": 177,
   "displayImages": 175,
@@ -19,6 +33,57 @@
         795,
         310
       ],
+      "sign": "district/marks/opal-stones.webp",
+      "material": "prism",
+      "panel": "dark",
+      "palette": [
+        "#101923",
+        "#ccc2b1",
+        "#cab18a"
+      ],
+      "plots": [
+        [
+          537,
+          725,
+          64,
+          42,
+          782,
+          190
+        ],
+        [
+          369,
+          925,
+          68,
+          52,
+          988,
+          183
+        ],
+        [
+          177,
+          1368,
+          78,
+          60,
+          1447,
+          209
+        ]
+      ],
+      "entrance": [
+        50,
+        32,
+        16,
+        74
+      ],
+      "scenes": [
+        "district/e0-day.webp",
+        "district/e0-night.webp",
+        "district/i0.webp",
+        "district/i0-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20OPAL%20STONES%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20OPAL%20STONES%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 9,
       "images": [
         {
@@ -84,6 +149,57 @@
         1382,
         526
       ],
+      "sign": "district/marks/circle-section.webp",
+      "material": "rotunda",
+      "panel": "light",
+      "palette": [
+        "#da4729",
+        "#fbcc8a",
+        "#662b21"
+      ],
+      "plots": [
+        [
+          806,
+          705,
+          113,
+          38,
+          770,
+          238
+        ],
+        [
+          626,
+          904,
+          105,
+          35,
+          984,
+          218
+        ],
+        [
+          461,
+          1342,
+          133,
+          43,
+          1432,
+          255
+        ]
+      ],
+      "entrance": [
+        50,
+        32,
+        24,
+        70
+      ],
+      "scenes": [
+        "district/e1-day.webp",
+        "district/e1-night.webp",
+        "district/i1.webp",
+        "district/i1-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20Circle%20Section%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20Circle%20Section%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 14,
       "images": [
         {
@@ -174,6 +290,57 @@
         910,
         557
       ],
+      "sign": "district/marks/first-advance.webp",
+      "material": "fins",
+      "panel": "light",
+      "palette": [
+        "#064835",
+        "#e1c69d",
+        "#c59348"
+      ],
+      "plots": [
+        [
+          1073,
+          703,
+          91,
+          57,
+          761,
+          180
+        ],
+        [
+          883,
+          924,
+          89,
+          54,
+          987,
+          174
+        ],
+        [
+          739,
+          1358,
+          94,
+          60,
+          1440,
+          189
+        ]
+      ],
+      "entrance": [
+        50,
+        32,
+        15,
+        71
+      ],
+      "scenes": [
+        "district/e2-day.webp",
+        "district/e2-night.webp",
+        "district/i2.webp",
+        "district/i2-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20First%20Advance%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20First%20Advance%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 9,
       "images": [
         {
@@ -239,6 +406,57 @@
         991,
         642
       ],
+      "sign": "district/marks/tarta-de-amor.webp",
+      "material": "ribbon",
+      "panel": "light",
+      "palette": [
+        "#995036",
+        "#f1bc9a",
+        "#ffcfa8"
+      ],
+      "plots": [
+        [
+          908,
+          561,
+          73,
+          34,
+          599,
+          155
+        ],
+        [
+          891,
+          625,
+          70,
+          34,
+          665,
+          130
+        ],
+        [
+          751,
+          1024,
+          77,
+          40,
+          1064,
+          154
+        ]
+      ],
+      "entrance": [
+        50,
+        31,
+        14,
+        68
+      ],
+      "scenes": [
+        "district/e3-day.webp",
+        "district/e3-night.webp",
+        "district/i3.webp",
+        "district/i3-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20Tarta%20De%20Amor%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20Tarta%20De%20Amor%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 7,
       "images": [
         {
@@ -294,6 +512,57 @@
         887,
         737
       ],
+      "sign": "district/marks/ex-events-exhibitions.webp",
+      "material": "stage",
+      "panel": "dark",
+      "palette": [
+        "#142233",
+        "#8e9eac",
+        "#e7ae70"
+      ],
+      "plots": [
+        [
+          1121,
+          560,
+          60,
+          41,
+          592,
+          190
+        ],
+        [
+          691,
+          763,
+          60,
+          44,
+          806,
+          150
+        ],
+        [
+          527,
+          1174,
+          69,
+          46,
+          1227,
+          165
+        ]
+      ],
+      "entrance": [
+        50,
+        60,
+        10,
+        75
+      ],
+      "scenes": [
+        "district/e4-day.webp",
+        "district/e4-night.webp",
+        "district/i4.webp",
+        "district/i4-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20EX%20Events%20%26%20Exhibitions%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20EX%20Events%20%26%20Exhibitions%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 10,
       "images": [
         {
@@ -364,6 +633,57 @@
         550,
         434
       ],
+      "sign": "district/marks/sip.webp",
+      "material": "bottle",
+      "panel": "dark",
+      "palette": [
+        "#17473d",
+        "#efad64",
+        "#a0c3a9"
+      ],
+      "plots": [
+        [
+          298,
+          745,
+          60,
+          42,
+          785,
+          177
+        ],
+        [
+          349,
+          777,
+          54,
+          39,
+          815,
+          141
+        ],
+        [
+          145,
+          1194,
+          57,
+          40,
+          1238,
+          152
+        ]
+      ],
+      "entrance": [
+        50,
+        31,
+        10.5,
+        66
+      ],
+      "scenes": [
+        "district/e5-day.webp",
+        "district/e5-night.webp",
+        "district/i5.webp",
+        "district/i5-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20SIP%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20SIP%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 5,
       "images": [
         {
@@ -409,6 +729,57 @@
         872,
         143
       ],
+      "sign": "district/marks/norx-paints.webp",
+      "material": "spectrum",
+      "panel": "dark",
+      "palette": [
+        "#283536",
+        "#dcc198",
+        "#cba253"
+      ],
+      "plots": [
+        [
+          258,
+          570,
+          106,
+          27,
+          608,
+          158
+        ],
+        [
+          350,
+          625,
+          100,
+          24,
+          664,
+          137
+        ],
+        [
+          150,
+          1028,
+          110,
+          26,
+          1071,
+          156
+        ]
+      ],
+      "entrance": [
+        50,
+        34,
+        24,
+        71
+      ],
+      "scenes": [
+        "district/e6-day.webp",
+        "district/e6-night.webp",
+        "district/i6.webp",
+        "district/i6-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20NOORIX%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20NOORIX%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 10,
       "images": [
         {
@@ -479,6 +850,57 @@
         748,
         747
       ],
+      "sign": "district/marks/lily-home-spa.webp",
+      "material": "garden",
+      "panel": "dark",
+      "palette": [
+        "#4c5550",
+        "#e4d1c1",
+        "#cfb082"
+      ],
+      "plots": [
+        [
+          693,
+          558,
+          43,
+          39,
+          597,
+          123
+        ],
+        [
+          709,
+          618,
+          42,
+          39,
+          661,
+          105
+        ],
+        [
+          551,
+          1020,
+          47,
+          42,
+          1064,
+          111
+        ]
+      ],
+      "entrance": [
+        50,
+        26,
+        11.5,
+        62
+      ],
+      "scenes": [
+        "district/e7-day.webp",
+        "district/e7-night.webp",
+        "district/i7.webp",
+        "district/i7-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20Lilly%20Breeze%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20Lilly%20Breeze%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 8,
       "images": [
         {
@@ -539,6 +961,57 @@
         933,
         399
       ],
+      "sign": "district/marks/jorof.webp",
+      "material": "cliff",
+      "panel": "light",
+      "palette": [
+        "#12445b",
+        "#dfc595",
+        "#9aa99c"
+      ],
+      "plots": [
+        [
+          497,
+          572,
+          73,
+          29,
+          605,
+          142
+        ],
+        [
+          536,
+          627,
+          68,
+          29,
+          667,
+          125
+        ],
+        [
+          352,
+          1031,
+          78,
+          31,
+          1071,
+          133
+        ]
+      ],
+      "entrance": [
+        50,
+        38,
+        16,
+        72
+      ],
+      "scenes": [
+        "district/e8-day.webp",
+        "district/e8-night.webp",
+        "district/i8.webp",
+        "district/i8-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20JOROF%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20JOROF%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 8,
       "images": [
         {
@@ -599,6 +1072,57 @@
         1329,
         323
       ],
+      "sign": "district/marks/pakman.webp",
+      "material": "fold",
+      "panel": "light",
+      "palette": [
+        "#56595e",
+        "#cdc6b8",
+        "#dd8e37"
+      ],
+      "plots": [
+        [
+          1341,
+          428,
+          100,
+          27,
+          466,
+          165
+        ],
+        [
+          891,
+          495,
+          93,
+          25,
+          537,
+          135
+        ],
+        [
+          764,
+          884,
+          105,
+          27,
+          932,
+          153
+        ]
+      ],
+      "entrance": [
+        50,
+        35,
+        17,
+        68
+      ],
+      "scenes": [
+        "district/e9-day.webp",
+        "district/e9-night.webp",
+        "district/i9.webp",
+        "district/i9-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20Pakman%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20Pakman%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 9,
       "images": [
         {
@@ -669,6 +1193,57 @@
         4082,
         1169
       ],
+      "sign": "district/marks/pikmon-store.webp",
+      "material": "orbit",
+      "panel": "dark",
+      "palette": [
+        "#193b72",
+        "#ea4641",
+        "#ffd449"
+      ],
+      "plots": [
+        [
+          1131,
+          428,
+          93,
+          26,
+          465,
+          139
+        ],
+        [
+          713,
+          497,
+          86,
+          24,
+          534,
+          126
+        ],
+        [
+          556,
+          887,
+          95,
+          24,
+          926,
+          135
+        ]
+      ],
+      "entrance": [
+        50,
+        35,
+        20,
+        68
+      ],
+      "scenes": [
+        "district/e10-day.webp",
+        "district/e10-night.webp",
+        "district/i10.webp",
+        "district/i10-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20Pok%C3%A9mon%20SA%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20Pok%C3%A9mon%20SA%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 11,
       "images": [
         {
@@ -744,6 +1319,57 @@
         624,
         482
       ],
+      "sign": "district/marks/mahn-platform.webp",
+      "material": "bridge",
+      "panel": "dark",
+      "palette": [
+        "#303c54",
+        "#dcc097",
+        "#daa349"
+      ],
+      "plots": [
+        [
+          1251,
+          295,
+          72,
+          42,
+          332,
+          178
+        ],
+        [
+          554,
+          371,
+          67,
+          40,
+          399,
+          135
+        ],
+        [
+          375,
+          760,
+          66,
+          37,
+          791,
+          154
+        ]
+      ],
+      "entrance": [
+        50,
+        46,
+        11,
+        65
+      ],
+      "scenes": [
+        "district/e11-day.webp",
+        "district/e11-night.webp",
+        "district/i11.webp",
+        "district/i11-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20Mihn%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20Mihn%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 6,
       "images": [
         {
@@ -794,6 +1420,57 @@
         1756,
         1753
       ],
+      "sign": "district/marks/osama-bin-mahfouz-law-firm.webp",
+      "material": "court",
+      "panel": "dark",
+      "palette": [
+        "#27272e",
+        "#cbad78",
+        "#9c7848"
+      ],
+      "plots": [
+        [
+          298,
+          421,
+          43,
+          38,
+          473,
+          145
+        ],
+        [
+          883,
+          348,
+          44,
+          39,
+          387,
+          113
+        ],
+        [
+          752,
+          732,
+          47,
+          44,
+          784,
+          130
+        ]
+      ],
+      "entrance": [
+        50,
+        24.5,
+        11,
+        63
+      ],
+      "scenes": [
+        "district/e12-day.webp",
+        "district/e12-night.webp",
+        "district/i12.webp",
+        "district/i12-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20Osama%20Bin%20Ahmed%20Bin%20Mahfouz%20Law%20Firm%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20Osama%20Bin%20Ahmed%20Bin%20Mahfouz%20Law%20Firm%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 6,
       "images": [
         {
@@ -844,6 +1521,57 @@
         700,
         905
       ],
+      "sign": "district/marks/bamarouf-studio.webp",
+      "material": "studio",
+      "panel": "dark",
+      "palette": [
+        "#302822",
+        "#bfa481",
+        "#ffce91"
+      ],
+      "plots": [
+        [
+          503,
+          423,
+          43,
+          42,
+          467,
+          123
+        ],
+        [
+          729,
+          349,
+          39,
+          41,
+          390,
+          102
+        ],
+        [
+          576,
+          731,
+          43,
+          44,
+          780,
+          111
+        ]
+      ],
+      "entrance": [
+        50,
+        27,
+        10,
+        65
+      ],
+      "scenes": [
+        "district/e13-day.webp",
+        "district/e13-night.webp",
+        "district/i13.webp",
+        "district/i13-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20BAMAROUF%20STUDIO%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20BAMAROUF%20STUDIO%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 8,
       "images": [
         {
@@ -904,6 +1632,57 @@
         170,
         279
       ],
+      "sign": "district/marks/khalid-bamarouf.webp",
+      "material": "shutter",
+      "panel": "dark",
+      "palette": [
+        "#202020",
+        "#948878",
+        "#d9a050"
+      ],
+      "plots": [
+        [
+          715,
+          440,
+          34,
+          43,
+          474,
+          146
+        ],
+        [
+          359,
+          501,
+          35,
+          43,
+          535,
+          141
+        ],
+        [
+          151,
+          897,
+          40,
+          45,
+          932,
+          155
+        ]
+      ],
+      "entrance": [
+        50,
+        34,
+        13,
+        69
+      ],
+      "scenes": [
+        "district/e14-day.webp",
+        "district/e14-night.webp",
+        "district/i14.webp",
+        "district/i14-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20KHALID%20BAMAROUF%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20KHALID%20BAMAROUF%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 7,
       "images": [
         {
@@ -959,6 +1738,57 @@
         270,
         328
       ],
+      "sign": "district/marks/noor-bamarouf.webp",
+      "material": "canopy",
+      "panel": "dark",
+      "palette": [
+        "#784c50",
+        "#efcaba",
+        "#d3988e"
+      ],
+      "plots": [
+        [
+          922,
+          423,
+          43,
+          45,
+          468,
+          134
+        ],
+        [
+          536,
+          493,
+          44,
+          42,
+          532,
+          123
+        ],
+        [
+          353,
+          882,
+          44,
+          43,
+          932,
+          136
+        ]
+      ],
+      "entrance": [
+        50,
+        31,
+        12,
+        67
+      ],
+      "scenes": [
+        "district/e15-day.webp",
+        "district/e15-night.webp",
+        "district/i15.webp",
+        "district/i15-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20NOOR%20BAMAROUF%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20NOOR%20BAMAROUF%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 6,
       "images": [
         {
@@ -1014,6 +1844,57 @@
         1445,
         278
       ],
+      "sign": "district/marks/double-act.webp",
+      "material": "twin",
+      "panel": "dark",
+      "palette": [
+        "#1d1727",
+        "#c99954",
+        "#d98f38"
+      ],
+      "plots": [
+        [
+          594,
+          290,
+          116,
+          30,
+          328,
+          170
+        ],
+        [
+          625,
+          219,
+          107,
+          27,
+          257,
+          134
+        ],
+        [
+          454,
+          602,
+          107,
+          29,
+          635,
+          154
+        ]
+      ],
+      "entrance": [
+        50,
+        37,
+        26,
+        70
+      ],
+      "scenes": [
+        "district/e16-day.webp",
+        "district/e16-night.webp",
+        "district/i16.webp",
+        "district/i16-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20DOUBLE%20ACT%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20DOUBLE%20ACT%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 5,
       "images": [
         {
@@ -1059,6 +1940,57 @@
         1022,
         1185
       ],
+      "sign": "district/marks/giraffe-travel-tourism.webp",
+      "material": "terminal",
+      "panel": "light",
+      "palette": [
+        "#195572",
+        "#dec89d",
+        "#db9d3e"
+      ],
+      "plots": [
+        [
+          1374,
+          565,
+          65,
+          55,
+          601,
+          187
+        ],
+        [
+          882,
+          777,
+          59,
+          52,
+          817,
+          168
+        ],
+        [
+          750,
+          1191,
+          68,
+          60,
+          1232,
+          185
+        ]
+      ],
+      "entrance": [
+        50,
+        45.6,
+        10.2,
+        69
+      ],
+      "scenes": [
+        "district/e17-day.webp",
+        "district/e17-night.webp",
+        "district/i17.webp",
+        "district/i17-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20GIRAFFE%20TRAVEL%20%26%20TOURISM%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20GIRAFFE%20TRAVEL%20%26%20TOURISM%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 10,
       "images": [
         {
@@ -1129,6 +2061,57 @@
         1650,
         715
       ],
+      "sign": "district/marks/sultan-maarouf-law-office.webp",
+      "material": "library",
+      "panel": "dark",
+      "palette": [
+        "#0b313a",
+        "#b69c78",
+        "#b98950"
+      ],
+      "plots": [
+        [
+          1023,
+          277,
+          67,
+          33,
+          327,
+          145
+        ],
+        [
+          365,
+          363,
+          60,
+          30,
+          399,
+          120
+        ],
+        [
+          159,
+          750,
+          68,
+          30,
+          790,
+          140
+        ]
+      ],
+      "entrance": [
+        50,
+        34,
+        20,
+        65
+      ],
+      "scenes": [
+        "district/e18-day.webp",
+        "district/e18-night.webp",
+        "district/i18.webp",
+        "district/i18-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20Sultan%20Maarouf%20Law%20Office%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20Sultan%20Maarouf%20Law%20Office%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 6,
       "images": [
         {
@@ -1179,6 +2162,57 @@
         1127,
         935
       ],
+      "sign": "district/marks/bama-smart-solution.webp",
+      "material": "circuit",
+      "panel": "light",
+      "palette": [
+        "#0c2345",
+        "#6695ba",
+        "#2fb7fc"
+      ],
+      "plots": [
+        [
+          814,
+          289,
+          55,
+          42,
+          329,
+          156
+        ],
+        [
+          788,
+          219,
+          48,
+          39,
+          259,
+          112
+        ],
+        [
+          650,
+          599,
+          56,
+          42,
+          636,
+          135
+        ]
+      ],
+      "entrance": [
+        50,
+        32,
+        11,
+        68
+      ],
+      "scenes": [
+        "district/e19-day.webp",
+        "district/e19-night.webp",
+        "district/i19.webp",
+        "district/i19-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20BAMA%20Smart%20Solution%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20BAMA%20Smart%20Solution%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 5,
       "images": [
         {
@@ -1224,6 +2258,57 @@
         550,
         202
       ],
+      "sign": "district/marks/mohammed-bawazir-trading.webp",
+      "material": "exchange",
+      "panel": "light",
+      "palette": [
+        "#0a4e40",
+        "#e3ddcb",
+        "#99b9a8"
+      ],
+      "plots": [
+        [
+          382,
+          295,
+          94,
+          34,
+          330,
+          157
+        ],
+        [
+          447,
+          221,
+          85,
+          30,
+          258,
+          135
+        ],
+        [
+          244,
+          600,
+          100,
+          36,
+          638,
+          147
+        ]
+      ],
+      "entrance": [
+        50,
+        41,
+        17,
+        70
+      ],
+      "scenes": [
+        "district/e20-day.webp",
+        "district/e20-night.webp",
+        "district/i20.webp",
+        "district/i20-night.webp"
+      ],
+      "legacy": [],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20Mohammed%20Bawazir%20Trading%20Company%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%B4%D8%B1%D9%83%D8%A9%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D8%A7%D9%88%D8%B2%D9%8A%D8%B1%20%D9%84%D9%84%D8%AA%D8%AC%D8%A7%D8%B1%D8%A9%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 6,
       "images": [
         {
@@ -1274,6 +2359,59 @@
         0.31,
         0.18
       ],
+      "sign": "district/marks/couture-experience.webp",
+      "material": "atelier",
+      "panel": "dark",
+      "palette": [
+        "#211e1c",
+        "#beaa92",
+        "#ad854f"
+      ],
+      "plots": [
+        [
+          1331,
+          697,
+          104,
+          36,
+          742,
+          171
+        ],
+        [
+          514,
+          769,
+          87,
+          38,
+          816,
+          127
+        ],
+        [
+          332,
+          1185,
+          98,
+          44,
+          1230,
+          139
+        ]
+      ],
+      "entrance": [
+        50,
+        31,
+        25,
+        68
+      ],
+      "scenes": [
+        "district/e21-day.webp",
+        "district/e21-night.webp",
+        "district/i21.webp",
+        "district/i21-night.webp"
+      ],
+      "legacy": [
+        "maison-elan"
+      ],
+      "contact": {
+        "en": "https://wa.me/966503938398?text=Hi%20Tarik%2C%20I%20saw%20your%20work%20on%20Couture%20Experience%20and%20would%20like%20to%20discuss%20my%20project.",
+        "ar": "https://wa.me/966503938398?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D8%B7%D8%A7%D8%B1%D9%82%D8%8C%20%D8%A3%D8%B9%D8%AC%D8%A8%D9%86%D9%8A%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20Couture%20Experience%20%D9%88%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D9%85%D9%86%D8%A7%D9%82%D8%B4%D8%A9%20%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%20%D9%85%D8%B9%D9%83."
+      },
       "displayCount": 10,
       "images": [
         {
