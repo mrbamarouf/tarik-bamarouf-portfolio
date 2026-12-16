@@ -75,7 +75,11 @@ export function detailing(
           // Instance colour indexes the carved bay, not its paint.
           vec3 patina=diffuseColor.rgb;
           float bulbs=smoothstep(.31,.97,patina.r)*smoothstep(.07,.38,patina.r-patina.b);
-          diffuseColor.rgb *= .79;
+          // Recess under the carved frame and its projecting top sill.
+          vec2 panel=(fract(vMapUv*vec2(3.,2.))-vec2(.182,.16))/vec2(.638,.774);
+          vec2 jamb=min(panel,1.-panel);
+          diffuseColor.rgb *= .81*(.73+.27*smoothstep(.0,.078,min(jamb.x,jamb.y)))
+                                  *(.88+.12*smoothstep(.0,.14,1.-panel.y));
         `,
         )
         .replace(
@@ -161,6 +165,10 @@ export function detailing(
           `
           float rim=1.-abs(dot(normalize(vViewPosition),normal));
           float shade=mix(.49,1.,smoothstep(.0,.2,1.-local.y));
+          vec2 reveal=min(local,1.-local);
+          float rimWidth=max(.01,length(fwidth(paneCoord)));
+          float frame=smoothstep(.0,.057+rimWidth,min(reveal.x,reveal.y));
+          shade*=mix(1.,.73+.27*frame,1.-smoothstep(.03,.3,rimWidth));
           float quiet=.38+.62*smoothstep(.12,.58,pane);
           float inside=mix(.32,.64,uNight)*(1.-rim*rim*.74);
           outgoingLight *= mix(.93,.65,uNight);
@@ -172,7 +180,7 @@ export function detailing(
   };
   // Polished low-iron glass. Keep the room legible at eye level then pick up
   // more of the reflected environment as the viewer passes the window.
-  m.glass.opacity = 0.048;
+  m.glass.opacity = 0.072;
   m.glass.roughness = 0.056;
   m.glass.metalness = 0.76;
   m.glass.onBeforeCompile = (shader) => {
@@ -180,7 +188,10 @@ export function detailing(
       "#include <opaque_fragment>",
       `
       float grazing = 1.-abs(dot(normalize(vViewPosition),normal));
-      diffuseColor.a = min(.37, opacity+.35*pow(grazing,2.3));
+      // Low-iron, double-surface reflection at glancing angles.
+      float f=.04+.96*pow(grazing,5.);
+      diffuseColor.a=min(.43,opacity+.20*grazing*grazing+.34*f);
+      outgoingLight+=vec3(.095,.125,.145)*f;
       #include <opaque_fragment>
     `,
     );
@@ -214,6 +225,7 @@ export function detailing(
       float fill=exp(-pow(cone/(.125+drop*.5),2.))*exp(-drop*2.);
       float sheen=abs(dot(normal,normalize(vViewPosition)));
       float grain=fract(sin(dot(floor(vPanel.xy*85.),vec2(21.34,42.38)))*8545.32);
+      grain=mix(grain,.5,smoothstep(.004,.017,length(fwidth(vPanel.xy))));
       vec3 paint=diffuseColor.rgb*(.49+.25*drop+.031*grain);
       outgoingLight = paint + min(outgoingLight*.24,diffuseColor.rgb*.39+.014)
         + fill*vec3(1.,.71,.4)*(.066+diffuseColor.rgb*.41)*(.33+uNight)

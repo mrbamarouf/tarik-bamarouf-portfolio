@@ -27,14 +27,16 @@ export function metric(material: T.MeshStandardMaterial, meters: number, street:
       "#include <roughnessmap_fragment>",
       `
       vec3 arm=texture2D(roughnessMap,vRoughnessMapUv).rgb;
-      diffuseColor.rgb *= mix(.54,1.,arm.r);
+      diffuseColor.rgb *= mix(.43,1.,arm.r);
       float roughnessFactor=roughness*max(.36,arm.g);
       ${
         street
           ? `
         float mottle=texture2D(map,vMapUv*.16).r;
         diffuseColor.rgb*=.77+.46*mottle;
-        roughnessFactor*=.63+mottle*.3;
+        float grout=1.-smoothstep(.46,.72,arm.r);
+        roughnessFactor=mix(roughnessFactor*(.54+mottle*.33),.86,grout*.71);
+        diffuseColor.rgb*=1.-.14*grout;
       `
           : ""
       }

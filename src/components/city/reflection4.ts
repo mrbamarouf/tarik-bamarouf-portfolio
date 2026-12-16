@@ -15,6 +15,8 @@ export function polish(
     generateMipmaps: false,
   });
   const mirror = new T.PerspectiveCamera();
+  // The polished stone cannot resolve minute fittings or the back of the
+  // metal lettering. Omit only that layer from the reflected pass.
   const capture = new T.Matrix4();
   const floor = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const plane = new T.Plane();
@@ -62,7 +64,7 @@ export function polish(
           float wear = smoothstep(.045, .30, diffuseColor.r);
           float gloss = wear * (1. - smoothstep(.48, .82, roughnessFactor));
           st += slope.xz * vec2(.15, .68);
-          vec2 smear = vec2(.0015, .008 + .026 * roughnessFactor);
+          vec2 smear = vec2(.001, .004 + .019 * roughnessFactor);
           vec3 image = texture2D(stoneImage, st).rgb * .44
                      + texture2D(stoneImage, st + smear).rgb * .28
                      + texture2D(stoneImage, st - smear).rgb * .28;
@@ -81,9 +83,10 @@ export function polish(
   let textureCount = 0;
   let aspect = 0;
   let field = 0;
+  let lastCapture = 0;
 
   function update(lens: T.PerspectiveCamera, night: boolean) {
-    strength.value = (night ? 1 : 0.46) * (1 - T.MathUtils.smoothstep(lens.position.y, 3.4, 5));
+    strength.value = (night ? 1 : 0.58) * (1 - T.MathUtils.smoothstep(lens.position.y, 3.4, 5));
     if (strength.value === 0) return;
     if (
       night === lastNight &&
@@ -95,12 +98,23 @@ export function polish(
     )
       return;
 
+    const now = performance.now();
+    if (
+      night === lastNight &&
+      aspect === lens.aspect &&
+      field === lens.fov &&
+      now - lastCapture < (limited ? 75 : 54) &&
+      eye.distanceToSquared(lens.position) < 24 &&
+      Math.abs(attitude.dot(lens.quaternion)) > 0.978
+    )
+      return;
+    lastCapture = now;
     eye.copy(lens.position);
     attitude.copy(lens.quaternion);
     aspect = lens.aspect;
     field = lens.fov;
     lastNight = night;
-    const side = limited ? 208 : 352;
+    const side = limited ? 384 : 640;
     target.setSize(
       Math.max(1, Math.round(side * Math.min(aspect, 1))),
       Math.max(1, Math.round((side * 0.52) / Math.max(aspect, 1))),
@@ -137,11 +151,11 @@ export function polish(
 
     const former = renderer.getRenderTarget();
     const shadow = renderer.shadowMap;
-    const enabled = shadow.enabled;
+    const pending = shadow.needsUpdate;
     const visible = pavement.visible;
     try {
       pavement.visible = false;
-      shadow.enabled = false;
+      shadow.needsUpdate = false;
       renderer.setRenderTarget(target);
       renderer.state.buffers.depth.setMask(true);
       if (!renderer.autoClear) renderer.clear();
@@ -149,7 +163,7 @@ export function polish(
       textureCount = renderer.info.memory.textures;
     } finally {
       renderer.setRenderTarget(former);
-      shadow.enabled = enabled;
+      shadow.needsUpdate = pending;
       pavement.visible = visible;
     }
   }

@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef } from "react";
 import signature from "@/assets/signature.webp";
 import { formatLocalizedNumber } from "@/lib/language";
 import { Identity } from "./Identity";
+import plans from "./streetMaps.json";
 import { tenants } from "./route";
 
 // In the signature's own 1008 × 433 coordinate system. These strokes reveal
@@ -135,10 +136,8 @@ export function Overture({ ar, dismiss, signed }: IntroProps) {
       </svg>
       {/* These eager requests share the image cache with Three's TextureLoader. */}
       <div hidden aria-hidden="true">
-        <img src="/walk/v5/dining.webp" crossOrigin="anonymous" decoding="async" alt="" />
-        {tenants.slice(0, 2).map(({ entry }) => (
-          <img key={entry.slug} src={entry.logo} crossOrigin="anonymous" decoding="async" alt="" />
-        ))}
+        <img src={plans.marks} crossOrigin="anonymous" decoding="async" alt="" />
+        <img src={plans.windows} crossOrigin="anonymous" decoding="async" alt="" />
       </div>
       <button onClick={dismiss}>{ar ? "تخطي" : "Skip"}</button>
     </div>

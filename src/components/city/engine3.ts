@@ -9,7 +9,9 @@ import { buildShop } from "./facades3";
 import { makeSign } from "./signage5";
 import { roomUrl } from "./exposures5";
 import { frontage } from "./lens3";
-import { tenants, mark, type camera } from "./route";
+import plans from "./streetMaps.json";
+import { residency } from "./streetDetail";
+import { tenants, type camera } from "./route";
 
 export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty: () => void) {
   const renderer = new T.WebGLRenderer({
@@ -22,6 +24,7 @@ export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty:
   const touch = matchMedia("(pointer: coarse)").matches;
   const scene = new T.Scene(),
     lens = new T.PerspectiveCamera(56, 1, 0.075, 520);
+  lens.layers.enable(1);
   const { sky, env } = createCoast(scene);
   // A fresh street needs its shared finishes and HDR lighting before reveal.
   // Streaming other blocks later must never put the curtain back.
@@ -43,6 +46,54 @@ export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty:
     () => wake(),
     finishes,
   );
+  const cache = residency(renderer, finishes, limited || touch, () => wake());
+  const controller = new AbortController();
+  finishes.itemStart(plans.metal);
+  async function metal() {
+    try {
+      const response = await fetch(plans.metal, { signal: controller.signal });
+      if (!response.ok) throw Error("Missing relief");
+      const packed =
+        response.body && typeof DecompressionStream !== "undefined"
+          ? new Uint8Array(
+              await new Response(
+                response.body.pipeThrough(new DecompressionStream("gzip")),
+              ).arrayBuffer(),
+            )
+          : (await import("three/examples/jsm/libs/fflate.module.js")).gunzipSync(
+              new Uint8Array(await response.arrayBuffer()),
+            );
+      const expected = Object.values(plans.bays).reduce((sum, bay) => sum + bay.count * 20, 0);
+      if (packed.length !== expected) throw Error("Incomplete relief");
+      const data = new ArrayBuffer(packed.length);
+      const bytes = new Uint8Array(data);
+      // Inverse of the offline lane packing, once before the first frame.
+      for (const { offset, count } of Object.values(plans.bays)) {
+        let at = offset;
+        for (const [stride, size] of [
+          [6, count * 6],
+          [3, count * 3],
+          [3, count * 3],
+          [24, count * 8],
+        ]) {
+          const base = at;
+          for (let i = 0; i < stride; i++) {
+            let prev = 0;
+            for (let j = i; j < size; j += stride) bytes[base + j] = prev += packed[at++];
+          }
+        }
+      }
+      if (stopped) return;
+      for (const store of stores) {
+        store.relief(data);
+        store.shop.group.updateMatrixWorld(true);
+      }
+    } catch {
+      if (!stopped) finishes.itemError(plans.metal);
+    } finally {
+      finishes.itemEnd(plans.metal);
+    }
+  }
   const street = new T.Group();
   scene.add(street);
   addStreet(street, m);
@@ -58,7 +109,8 @@ export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty:
   sun.castShadow = renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  sun.shadow.mapSize.setScalar(touch || limited ? 1024 : 2048);
+  sun.shadow.mapSize.setScalar(limited ? 1024 : touch ? 1536 : 2048);
+  sun.shadow.radius = 1.45;
   Object.assign(sun.shadow.camera, {
     left: -24,
     right: 24,
@@ -70,7 +122,7 @@ export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty:
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.normalBias = 0.033;
   sun.shadow.bias = -0.00015;
-  const loader = new T.TextureLoader();
+
   let stopped = false,
     shadowAt = Infinity,
     prevLight: boolean | undefined;
@@ -78,7 +130,7 @@ export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty:
     if (!stopped) dirty();
   };
   new HDRLoader(finishes).load(
-    "/materials/venice_sunset-hdri.hdr",
+    plans.sky,
     (tex) => {
       if (stopped) {
         tex.dispose();
@@ -91,120 +143,39 @@ export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty:
     undefined,
     wake,
   );
-  // A single canvas projection drives both the lit signs and their hit regions.
-  const anisotropy = Math.min(12, renderer.capabilities.getMaxAnisotropy());
-  // Neighbouring tenants share GPU storage. Release each atlas after the
-  // final dependent entrance leaves the preload range, even on fast jumps.
-  const rooms = new Map<
-    string,
-    { map: T.Texture; refs: number; ready: boolean; failed: boolean }
-  >();
-  function rent(url: string) {
-    let source = rooms.get(url);
-    if (!source) {
-      const map = new T.Texture();
-      map.colorSpace = T.SRGBColorSpace;
-      map.anisotropy = anisotropy;
-      source = { map, refs: 0, ready: false, failed: false };
-      rooms.set(url, source);
-    }
-    return source;
-  }
+
+  void metal();
   const stores = tenants.map((plot) => {
     const { entry, at, side } = plot;
     const pos = frontage(at, side);
-    const url = roomUrl(entry);
-    const atlas = rent(url);
-    const secondary = new T.Texture();
-    secondary.colorSpace = T.SRGBColorSpace;
-    secondary.anisotropy = anisotropy;
-    const shop = buildShop(plot, m, atlas.map, env.night, secondary);
-    const sideBay = shop.group.getObjectByName("window:" + entry.slug);
-    let detail = "";
-    const recess = shop.group.getObjectByName("recess:" + entry.slug)!;
+    const maps = cache.address(entry.slug, entry.order, roomUrl(entry), at);
+    const shop = buildShop(plot, m, maps.recess.base, env.night, maps.side.base, finishes);
+    const room = shop.group.getObjectByName("recess:" + entry.slug) as T.Mesh<
+      T.BufferGeometry,
+      T.MeshBasicMaterial
+    >;
+    maps.recess.bind(room.material);
+    maps.side.bind(shop.bayMat);
     shop.group.position.set(pos.x, 0, pos.z);
     shop.group.rotation.y = pos.rotation;
     scene.add(shop.group);
-    const { sign, install, loadArtwork } = makeSign(shop, entry, env.night);
+    const { sign, relief } = makeSign(shop, entry, env.night, maps.front, maps.stock);
     shop.group.updateMatrixWorld(true);
     const button = stage.querySelector<HTMLButtonElement>('[data-door="' + entry.slug + '"]')!;
     const plaque = button.querySelector<HTMLElement>(".plaque")!;
-    let fitted = false,
-      occupied = false;
-    function load(night: boolean) {
-      const angle = "/district/i" + entry.order + (night ? "-night" : "") + ".webp";
-      if (sideBay && detail !== angle) {
-        detail = angle;
-        loader.load(angle, (texture) => {
-          if (!stopped && detail === angle) {
-            secondary.dispose();
-            secondary.image = texture.image;
-            secondary.needsUpdate = true;
-            sideBay.visible = true;
-            wake();
-          }
-          texture.dispose();
-        });
-      }
-      if (!fitted) {
-        fitted = true;
-        const use = (tex: T.Texture, original: boolean) => {
-          if (stopped) {
-            tex.dispose();
-            return;
-          }
-          install(tex, original, touch ? 1152 : 1536, anisotropy);
-          wake();
-        };
-        loadArtwork(loader, touch ? 1152 : 1536, use, () => {
-          if (!stopped) loader.load(mark(entry.slug), (t) => use(t, false));
-        });
-      }
-      if (!occupied) {
-        occupied = true;
-        if (++atlas.refs === 1) {
-          // Load only once per shared GPU map. A late response may be used
-          // again after a reverse jump, provided at least one door needs it.
-          loader.load(
-            url,
-            (texture) => {
-              if (atlas.refs && !stopped && !atlas.ready) {
-                atlas.map.image = texture.image;
-                atlas.map.needsUpdate = true;
-                atlas.ready = true;
-                wake();
-              }
-              texture.dispose();
-            },
-            undefined,
-            () => {
-              atlas.failed = true;
-              wake();
-            },
-          );
-        }
-      }
-      recess.visible = atlas.ready;
-    }
-    function release() {
-      if (!occupied) return;
-      occupied = false;
-      recess.visible = false;
-      if (sideBay) {
-        detail = "";
-        sideBay.visible = false;
-        secondary.dispose();
-        secondary.image = null;
-      }
-      if (--atlas.refs === 0) {
-        atlas.map.dispose();
-        atlas.map.image = null;
-        atlas.ready = false;
-      }
-    }
     const spill = new T.Vector3(0, 3.54, 2.19).applyMatrix4(shop.group.matrixWorld);
-    return { at, shop, sign, button, plaque, load, release, spill, recess, sideBay };
+    return { at, shop, sign, button, plaque, maps, relief, spill };
   });
+  let compiling = false,
+    prepared = false;
+  let lastFrame = 0,
+    previousS = NaN,
+    velocity = 0,
+    pressure = 0,
+    scaleFactor = 1;
+  let settle = 0;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const pixels = limited ? 3.15e6 : touch ? 5.2e6 : 3840 * 2160;
   let width = 0,
     height = 0;
   const a = new T.Vector3(),
@@ -214,13 +185,43 @@ export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty:
   function render(p: ReturnType<typeof camera>, w: number, h: number, night: boolean) {
     if (stopped || !w || !h) return;
     if (missingFinish) throw Error("City material unavailable");
+    const now = performance.now(),
+      elapsed = now - lastFrame;
+    const delta = p.s - previousS;
+    const moving = Number.isFinite(delta) && delta !== 0;
+    velocity =
+      moving && elapsed < 110 && Math.abs(delta) < 14
+        ? 0.64 * velocity + (0.36 * delta * 1000) / Math.max(8, elapsed)
+        : 0;
+    if (moving && prepared && elapsed < 110) {
+      // A missed vsync is not a reason to resize the swapchain. Only act
+      // after sustained pressure, and recover full resolution when settled.
+      pressure = T.MathUtils.clamp(pressure + (elapsed > 23 ? 1 : -0.48), 0, 18);
+      if (pressure >= 9 && scaleFactor === 1) {
+        scaleFactor = 0.85;
+        width = 0;
+      }
+    }
+    if (moving && scaleFactor < 1) {
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        pressure = 0;
+        scaleFactor = 1;
+        width = 0;
+        wake();
+      }, 380);
+    }
+    lastFrame = now;
+    previousS = p.s;
     if (width !== w || height !== h) {
       width = w;
       height = h;
-      renderer.setPixelRatio(
-        Math.min(devicePixelRatio, touch ? 2.5 : 2, Math.sqrt((limited ? 2.1e6 : 4.6e6) / (w * h))),
+      const dpr = Math.min(
+        Math.max(devicePixelRatio, limited ? 1 : 1.18),
+        3,
+        Math.sqrt(pixels / (w * h)),
       );
-      renderer.setSize(w, h, false);
+      renderer.setDrawingBufferSize(w, h, dpr * scaleFactor);
       lens.aspect = w / h;
       lens.fov = (2 * Math.atan(h / (2 * p.focal)) * 180) / Math.PI;
       lens.updateProjectionMatrix();
@@ -229,9 +230,7 @@ export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty:
     lens.rotation.set(p.pitch, -p.yaw, 0, "YXZ");
     lens.updateMatrixWorld();
     sky.position.copy(lens.position);
-    env.time.value = matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 0
-      : performance.now() / 1000;
+    env.time.value = reduced.matches ? 0 : performance.now() / 1000;
     if (prevLight !== night) {
       prevLight = night;
       env.night.value = night ? 1 : 0;
@@ -241,12 +240,40 @@ export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty:
       sun.intensity = night ? 0.59 : 2.73;
       m.blossom.color.setHex(night ? 0xccbaba : 0xfffcf6);
       fog.color.setHex(night ? 0x223454 : 0xbacada);
-      fog.density = night ? 0.0066 : 0.0058;
+      fog.density = night ? 0.0059 : 0.0051;
       scene.environmentIntensity = night ? 0.32 : 0.7;
       m.aura.opacity = night ? 0.69 : 0.18;
       m.contact.opacity = night ? 0.92 : 0.75;
       shadowAt = Infinity;
     }
+    cache.begin();
+    for (const store of stores) store.maps.update(p.s, velocity, night, now);
+    if (!lit || !prepared) {
+      if (lit && !compiling) {
+        compiling = true;
+        // The geometry is rigid. Freeze its transforms once and warm every
+        // material, including the districts outside the first frustum.
+        street.updateMatrixWorld(true);
+        for (const group of [street, ...stores.map((s) => s.shop.group)]) {
+          group.traverse((o) => {
+            o.matrixAutoUpdate = false;
+            o.matrixWorldAutoUpdate = false;
+          });
+        }
+        void renderer.compileAsync(scene, lens).then(
+          () => {
+            prepared = true;
+            wake();
+          },
+          () => {
+            missingFinish = true;
+            wake();
+          },
+        );
+      }
+      return;
+    }
+    cache.flush();
     const fx = Math.sin(p.yaw),
       fz = -Math.cos(p.yaw);
     // The light stays at each entrance as the viewer passes. Fade only
@@ -266,11 +293,10 @@ export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty:
       sun.position.copy(sun.target.position).add(new T.Vector3(-47, 30, -23));
       renderer.shadowMap.needsUpdate = true;
     }
-    for (const { at, shop, sign, button, plaque, load, release } of stores) {
+    for (const { at, shop, sign, button, plaque } of stores) {
       const gap = at - p.s;
       shop.group.visible = gap > -12 && gap < (at >= 240 ? 185 : 104);
-      if (gap > -13 && gap < 58) load(night);
-      else if (gap < -36 || gap > 85) release();
+
       if (gap < 1 || gap > 26 || p.s < -0.5) {
         button.hidden = true;
         continue;
@@ -296,11 +322,11 @@ export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty:
       const bh = Math.max(46, scale * (pos.y + rise));
       const top = y - rise * scale;
       button.style.cssText =
-        "left:" +
+        "left:0;top:0;transform:translate3d(" +
         (x - bw * 0.5) +
-        "px;top:" +
+        "px," +
         top +
-        "px;width:" +
+        "px,0);width:" +
         bw +
         "px;height:" +
         bh +
@@ -336,21 +362,13 @@ export function createWalk(canvas: HTMLCanvasElement, stage: HTMLElement, dirty:
     }
     stone.update(lens, night);
     renderer.render(scene, lens);
-    if (
-      !canvas.dataset.fitted &&
-      lit &&
-      stores.every(
-        ({ at, sign, recess, sideBay }) =>
-          at < p.s - 3 ||
-          at > p.s + 26 ||
-          (sign.visible && recess.visible && (!sideBay || sideBay.visible)),
-      )
-    ) {
-      canvas.dataset.fitted = "true";
-    }
+    if (!canvas.dataset.fitted) canvas.dataset.fitted = "true";
   }
   function destroy() {
     stopped = true;
+    window.clearTimeout(settle);
+    controller.abort();
+    cache.dispose();
     delete canvas.dataset.fitted;
     stone.dispose();
     const resources = new Set<{ dispose(): void }>();

@@ -40,7 +40,17 @@ function getBuildVersion() {
 const buildVersion = getBuildVersion();
 const config = JSON.parse(await readFile(configPath, "utf8"));
 const routes = Array.isArray(config.routes) ? config.routes : [];
-const headerRoutes = [sitemapHeadersRoute, buildVersionHeadersRoute];
+const headerRoutes = [
+  sitemapHeadersRoute,
+  buildVersionHeadersRoute,
+  { src: "/walk/baked/(.*)", headers: { "cache-control": "public, max-age=31536000, immutable" } },
+  {
+    src: "/(district|materials|walk/v[0-9]+)/(.*)",
+    headers: {
+      "cache-control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
+    },
+  },
+];
 const headerRouteSources = new Set(headerRoutes.map((route) => route.src));
 const routesWithoutManagedHeaders = routes.filter((route) => !headerRouteSources.has(route?.src));
 const filesystemIndex = routesWithoutManagedHeaders.findIndex(

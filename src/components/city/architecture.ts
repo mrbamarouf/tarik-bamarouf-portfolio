@@ -1,3 +1,4 @@
+import plans from "./streetMaps.json";
 import * as T from "three";
 import { boulder, edge, yachts } from "./waterfront";
 import { metric, brushed, enamelPlate } from "./surfaces";
@@ -8,16 +9,14 @@ export function palette(onTexture?: () => void, compactMaps = false, manager?: T
   const loader = new T.TextureLoader(manager);
   function finish(base: string, strength: number, span = 2.4) {
     function layer(suffix: string) {
+      const id = base + "-" + suffix;
+      const packed = (plans.materials as Record<string, string>)[id];
       const t = loader.load(
-        (compactMaps ? "/walk/v3/finish/" : "/materials/") +
-          base +
-          "-" +
-          suffix +
-          (compactMaps ? ".webp" : ".jpg"),
+        compactMaps ? (packed ?? "/walk/v3/finish/" + id + ".webp") : "/materials/" + id + ".jpg",
         onTexture,
       );
       t.wrapS = t.wrapT = T.RepeatWrapping;
-      t.anisotropy = 4;
+      t.anisotropy = base === "pavement_02" ? 12 : 8;
       if (suffix === "Diffuse") t.colorSpace = T.SRGBColorSpace;
       return t;
     }
@@ -33,10 +32,10 @@ export function palette(onTexture?: () => void, compactMaps = false, manager?: T
     );
   }
   const limestone = finish("stone_wall_03", 0.51, 3.3),
-    wood = finish("wood_table_001", 0.36),
+    wood = finish("wood_table_001", 0.72),
     marble = finish("marble_01", 0.27, 3.7),
     stucco = finish("plastered_wall_02", 0.39, 3.8),
-    pavement = finish("pavement_02", 0.42, 3.8);
+    pavement = finish("pavement_02", 0.56, 3.8);
   marble.roughness = 0.48;
   const mirror = new T.MeshStandardMaterial({ metalness: 0.71, roughness: 0.11 });
   const warm = new T.MeshBasicMaterial({ color: 0xffd99c });
@@ -186,10 +185,25 @@ export function kit(scene: T.Group, m: Palette) {
   }
 
   // Each arching frond has a midrib and a tapered comb of individually cut leaflets.
-  const leaves = new T.BufferGeometry();
-  const blades: number[] = [],
-    hues: number[] = [];
+  // Spatial batches let the shadow and reflection cameras reject whole
+  // groves without dropping individual fronds from a visible tree.
+  const patches = new Map<number, { blades: number[]; hues: number[] }>();
+  const foliage = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+  foliage.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+      float transmission=pow(1.-abs(dot(normalize(vViewPosition), normalize(vNormal))),2.);
+      outgoingLight+=diffuseColor.rgb*vec3(.16,.24,.09)*(.4+transmission);
+      #include <opaque_fragment>
+    `,
+    );
+  };
   function leaf(a: number[], b: number[], c: number[], color: T.Color) {
+    const key = Math.floor(a[2] / 28);
+    let patch = patches.get(key);
+    if (!patch) patches.set(key, (patch = { blades: [], hues: [] }));
+    const { blades, hues } = patch;
     blades.push(...a, ...b, ...c);
     for (let i = 0; i < 3; i++) hues.push(color.r, color.g, color.b);
   }
@@ -489,14 +503,19 @@ export function kit(scene: T.Group, m: Palette) {
   }
 
   function finish() {
-    if (blades.length) {
+    for (const { blades, hues } of patches.values()) {
+      const leaves = new T.BufferGeometry();
       leaves.setAttribute("position", new T.Float32BufferAttribute(blades, 3));
-      leaves.setAttribute("color", new T.Float32BufferAttribute(hues, 3));
-      leaves.computeVertexNormals();
-      const crown = new T.Mesh(
-        leaves,
-        new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
+      leaves.setAttribute(
+        "color",
+        new T.BufferAttribute(
+          Uint8Array.from(hues, (x) => Math.min(255, Math.round(x * 255))),
+          3,
+          true,
+        ),
       );
+      leaves.computeVertexNormals();
+      const crown = new T.Mesh(leaves, foliage);
       crown.castShadow = true;
       scene.add(crown);
     }
@@ -508,6 +527,9 @@ export function kit(scene: T.Group, m: Palette) {
       });
       mesh.castShadow = mat instanceof T.MeshStandardMaterial && !mat.transparent && geo !== plane;
       mesh.receiveShadow = mesh.castShadow || mat instanceof T.MeshLambertMaterial;
+      // Tiny cylindrical trims and the lamp flares are below the
+      // reflection pass resolution. Keep them on the primary camera.
+      if ("curtain" in m && (geo === cylinder || mat === aura)) mesh.layers.set(1);
       scene.add(mesh);
     }
   }

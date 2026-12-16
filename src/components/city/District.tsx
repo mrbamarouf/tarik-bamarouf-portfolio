@@ -89,9 +89,8 @@ export function District({ language, visit, live, active, tracing, night, dismis
           s >= 0 && node.dataset.zone === p.zone ? "location" : "false",
         ),
       );
-      // Fetch Three immediately, but keep shader compilation and geometry
-      // construction off the critical path of the hand-written signature.
-      if (!engine && boot && !status.current.tracing) {
+      // The existing overture can overlap decoding and shader warm-up.
+      if (!engine && boot) {
         try {
           engine = boot(canvas, stage, queue);
           queue();

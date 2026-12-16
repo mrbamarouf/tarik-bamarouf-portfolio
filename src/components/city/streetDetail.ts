@@ -1,0 +1,240 @@
+import * as T from "three";
+import plans from "./streetMaps.json";
+
+type Surface = T.MeshBasicMaterial | T.MeshStandardMaterial;
+export type Tile = ReturnType<typeof tile>;
+
+// A permanent, guttered mip chain covers *every* address, including both
+// exposures of the corner windows. Detail maps can be evicted independently.
+function tile(base: T.Texture, rect: number[]) {
+  const box = { value: new T.Vector4().fromArray(rect) };
+  const detail = { value: base };
+  const mix = { value: 0 };
+  function bind(mat: Surface) {
+    const inject = mat.onBeforeCompile;
+    const key = mat.customProgramCacheKey();
+    mat.customProgramCacheKey = () => key + "-resident-2";
+    mat.onBeforeCompile = (s, gl) => {
+      inject.call(mat, s, gl);
+      Object.assign(s.uniforms, { uRegion: box, uDetail: detail, uBlend: mix });
+      s.fragmentShader = s.fragmentShader
+        .replace(
+          "#include <map_pars_fragment>",
+          `
+      #include <map_pars_fragment>
+      uniform vec4 uRegion;
+      uniform sampler2D uDetail;
+      uniform float uBlend;
+      vec4 detailSample(vec2 uv, float bias) {
+        if(uBlend>=1.)return texture2D(uDetail,uv,bias);
+        vec4 coarse=texture2D(map,uRegion.xy+uv*uRegion.zw,bias);
+        if(uBlend<=0.)return coarse;
+        return mix(coarse,texture2D(uDetail,uv,bias),uBlend);
+      }
+    `,
+        )
+        .replace("#include <map_fragment>", "diffuseColor *= detailSample(vMapUv,0.);");
+    };
+  }
+  return {
+    base,
+    bind,
+    select(rect: number[]) {
+      box.value.fromArray(rect);
+      detail.value = base;
+      mix.value = 0;
+    },
+    show(texture: T.Texture | undefined, amount: number) {
+      detail.value = amount > 0 && texture ? texture : base;
+      mix.value = amount;
+    },
+  };
+}
+
+export function residency(
+  renderer: T.WebGLRenderer,
+  manager: T.LoadingManager,
+  limited: boolean,
+  wake: () => void,
+) {
+  const load = new T.TextureLoader(manager);
+  const marks = load.load(plans.marks),
+    windows = load.load(plans.windows);
+  const filter = renderer.capabilities.getMaxAnisotropy();
+  function settings(t: T.Texture, logo: boolean) {
+    t.anisotropy = logo ? filter : Math.min(filter, 8);
+    t.colorSpace = logo ? T.NoColorSpace : T.SRGBColorSpace;
+    t.premultiplyAlpha = logo;
+  }
+  settings(marks, true);
+  settings(windows, false);
+  type Page = {
+    url: string;
+    logo: boolean;
+    texture?: T.Texture;
+    loading?: boolean;
+    retry?: number;
+    priority: number;
+    last: number;
+    start?: number;
+    bytes: number;
+  };
+  const pages = new Map<string, Page>();
+  let busy = 0,
+    stopped = false,
+    frame = 0,
+    bytes = 0;
+  const queue: Page[] = [];
+  const loader = new T.TextureLoader();
+  const allowance = (limited ? 56 : 108) * 1024 * 1024;
+  function fetchNext() {
+    if (stopped) return;
+    while (busy < (limited ? 2 : 3)) {
+      let best: Page | undefined;
+      for (const p of pages.values()) {
+        if (p.loading || p.texture || p.priority === Infinity || (p.retry ?? 0) > performance.now())
+          continue;
+        if (!best || p.priority < best.priority) best = p;
+      }
+      if (!best) return;
+      const page = best;
+      busy++;
+      page.loading = true;
+      loader.load(
+        page.url,
+        (t) => {
+          busy--;
+          if (stopped) {
+            t.dispose();
+            return;
+          }
+          settings(t, page.logo);
+          page.texture = t;
+          queue.push(page);
+          wake();
+        },
+        undefined,
+        () => {
+          busy--;
+          page.loading = false;
+          page.retry = performance.now() + 5000;
+          fetchNext();
+        },
+      );
+    }
+  }
+  function request(
+    target: Tile,
+    url: string,
+    priority: number,
+    now: number,
+    logo = false,
+    weight = 1,
+  ) {
+    let page = pages.get(url);
+    if (!page) {
+      page = { url, logo, priority: Infinity, last: 0, bytes: 0 };
+      pages.set(url, page);
+    }
+    page.priority = Math.min(page.priority, priority);
+    if (priority !== Infinity) page.last = frame;
+    if (page.start === undefined || !page.texture) {
+      target.show(undefined, 0);
+      return;
+    }
+    const amount = T.MathUtils.smoothstep(now - page.start, 0, 200);
+    target.show(page.texture, amount * weight);
+    if (amount < 1 && priority !== Infinity) wake();
+  }
+  function address(slug: string, order: number, room: string, at: number) {
+    const stock = plans.bays[slug as keyof typeof plans.bays];
+    const front = tile(marks, stock.rect),
+      recess = tile(windows, stock.room),
+      side = tile(windows, stock.day);
+    let dark = false;
+    return {
+      front,
+      recess,
+      side,
+      stock,
+      update(s: number, velocity: number, night: boolean, now: number) {
+        if (night !== dark) {
+          dark = night;
+          side.select(night ? stock.night : stock.day);
+        }
+        // Prioritise the current camera after a jump. Short, continuous sweeps
+        // can look further ahead without starving the closest address.
+        const gap = at - s;
+        const predicted = Math.min(48, Math.max(-34, velocity * 0.44));
+        const cost = Math.min(Math.abs(gap - 6), Math.abs(gap - predicted - 6) + 13);
+        request(
+          front,
+          limited ? stock.compact : stock.face,
+          cost < 48 ? cost : Infinity,
+          now,
+          true,
+        );
+        request(
+          recess,
+          room,
+          cost < 36 ? cost + 5 : Infinity,
+          now,
+          false,
+          1 - T.MathUtils.smoothstep(Math.abs(gap - 6), 23, 36),
+        );
+        if (slug !== "ex-events-exhibitions")
+          request(
+            side,
+            "/district/i" + order + (night ? "-night" : "") + ".webp",
+            cost < 25 ? cost + 14 : Infinity,
+            now,
+            false,
+            1 - T.MathUtils.smoothstep(Math.abs(gap - 6), 16, 25),
+          );
+      },
+    };
+  }
+  return {
+    address,
+    begin() {
+      frame++;
+      for (const p of pages.values()) p.priority = Infinity;
+    },
+    flush() {
+      // Upload at most one mip chain per frame. Keep the entire small set of
+      // sign masters resident for reverse travel; expire only remote interiors.
+      if (queue.length) {
+        queue.sort((a, b) => b.priority - a.priority);
+        const page = queue.pop()!,
+          t = page.texture!;
+        const img = t.image as HTMLImageElement;
+        renderer.initTexture(t);
+        page.start = performance.now();
+        page.loading = false;
+        if (!page.logo) {
+          page.bytes = (img.width * img.height * 16) / 3;
+          bytes += page.bytes;
+        }
+        wake();
+      }
+      if (bytes > allowance) {
+        for (const p of [...pages.values()].sort((a, b) => a.last - b.last)) {
+          if (bytes <= allowance) break;
+          if (!p.bytes || frame - p.last < 3) continue;
+          p.texture?.dispose();
+          p.texture = undefined;
+          p.start = undefined;
+          bytes -= p.bytes;
+          p.bytes = 0;
+        }
+      }
+      fetchNext();
+    },
+    dispose() {
+      stopped = true;
+      for (const p of pages.values()) p.texture?.dispose();
+      pages.clear();
+      queue.length = 0;
+    },
+  };
+}

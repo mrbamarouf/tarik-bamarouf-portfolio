@@ -1,3 +1,4 @@
+import { signSize } from "./signSize";
 import { upperStoreys } from "./upper5";
 import { dressRoom } from "./rooms5";
 import { venueExterior } from "./venue5";
@@ -41,6 +42,7 @@ export function buildShop(
   room: T.Texture,
   night: { value: number },
   secondary: T.Texture,
+  manager: T.LoadingManager,
 ) {
   const group = new T.Group();
   const tools = kit(group, m);
@@ -60,22 +62,8 @@ export function buildShop(
   ];
   const trim = balad ? m.wood : m.metal;
   const h = zone === "towers" ? 3.58 : 3.33;
-  // Fit the entire lockup including fine lettering without stretching it.
-  const tall = [
-    "tarta-de-amor",
-    "opal-stones",
-    "lily-home-spa",
-    "bama-smart-solution",
-    "khalid-bamarouf",
-    "noor-bamarouf",
-    "pikmon-store",
-    "pakman",
-    "bamarouf-studio",
-    "couture-experience",
-  ].includes(id);
-  const lintel =
-      zone === "venue" ? 3.99 : id === "giraffe-travel-tourism" ? 3.45 : tall ? 2.7 : 2.34,
-    top = h + lintel;
+  const { lintel, logoWidth, logoHeight } = signSize(id, zone);
+  const top = h + lintel;
   const D = 6.35,
     R = 4.15,
     edge = sea ? -1.03 : 0;
@@ -102,7 +90,6 @@ export function buildShop(
   // and deep jambs. Its second line of sight uses a separate, tighter angle.
   const corner = new T.Group();
   corner.name = "window:" + id;
-  corner.visible = false;
   if (zone !== "venue") group.add(corner);
   const bayMat = new T.MeshBasicMaterial({ map: secondary, toneMapped: false, color: 0xe3dcd8 });
   const shell = balad ? m.stucco : m.marble;
@@ -227,7 +214,10 @@ export function buildShop(
     if (door) {
       box(x, 0.23, p, w, 0.12, 0.095, brass, m.metal, yaw);
       box(x, 2.8, p, w, 0.085, 0.105, frame, trim, yaw);
-      box(entry + Math.sign(x - entry) * 0.138, 1.34, p + 0.09, 0.042, 0.91, 0.06, brass, m.metal);
+      const grip = entry + Math.sign(x - entry) * 0.138;
+      put(cylinder, m.metal, brass, grip, 1.34, p + 0.09, 0.052, 0.91, 0.052);
+      for (const y of [1.015, 1.76])
+        put(cylinder, m.metal, brass, grip, y, p + 0.02, 0.089, 0.023, 0.089, Math.PI / 2);
     } else {
       const sill = balad ? 0.235 : 0.19;
       box(x, sill / 2, p, w, sill, 0.19, frame, trim, yaw);
@@ -291,7 +281,7 @@ export function buildShop(
     for (const y of [0.21, 0.56]) put(cylinder, m.metal, brass, x, y, -0.85, 0.799, 0.023, 0.799);
     put(cylinder, m.metal, brass, x, 0.61, -0.85, 0.81, 0.048, 0.81);
     put(cylinder, m.enamel, 0xffce84, x, 0.594, -0.85, 0.802, 0.016, 0.802);
-    const map = new T.TextureLoader().load("/walk/can.webp");
+    const map = new T.TextureLoader(manager).load("/walk/can.webp");
     map.colorSpace = T.SRGBColorSpace;
     map.anisotropy = 4;
     can = new T.Mesh(
@@ -335,9 +325,10 @@ export function buildShop(
   return {
     group,
     anchor: new T.Vector3(0, h + lintel / 2 + (zone === "venue" ? 0.16 : 0), front + 0.056),
-    logoWidth: zone === "venue" ? 6.9 : sea ? 5.62 : 6.22,
-    logoHeight: lintel - (zone === "venue" ? 1.08 : id === "giraffe-travel-tourism" ? 0.48 : 0.36),
-    fascia,
+    logoWidth,
+    logoHeight,
     can,
+    bayMat,
+    fascia,
   };
 }

@@ -1,4 +1,5 @@
 // node --test scripts/check-city.mjs
+import { gunzipSync } from "node:zlib";
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -408,4 +409,32 @@ test("the auditorium is an independent stop and every tenant has a distinct full
   const firstTower = tenants.findIndex((t) => t.zone === "towers");
   assert.equal(tenants[firstTower - 1].slug, "ex-events-exhibitions");
   assert.equal(tenants[firstTower].slug, "first-advance");
+});
+
+test("the first rendered street has both exposures, signage and complete metal geometry for each door", () => {
+  const plan = JSON.parse(readFileSync("src/components/city/streetMaps.json", "utf8"));
+  assert.deepEqual(Object.keys(plan.bays).sort(), entrances.map((e) => e.slug).sort());
+  const checked = new Map();
+  function asset(url) {
+    if (!checked.has(url)) {
+      const data = readFileSync("public" + url);
+      const hash = createHash("sha256").update(data).digest("hex").slice(0, 12);
+      assert.equal(url.split(".")[0].slice(-12), hash, url);
+      checked.set(url, data);
+    }
+    return checked.get(url);
+  }
+  for (const url of [plan.marks, plan.windows, plan.sky, ...Object.values(plan.materials)])
+    asset(url);
+  let end = 0;
+  for (const bay of Object.values(plan.bays)) {
+    for (const url of [bay.face, bay.compact]) asset(url);
+    for (const [x, y, w, h] of [bay.rect, bay.room, bay.day, bay.night]) {
+      assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1 && y + h <= 1);
+    }
+    assert.equal(bay.offset, end);
+    assert.ok(bay.count > 0 && bay.count <= 65536);
+    end += bay.count * 20;
+  }
+  assert.equal(gunzipSync(asset(plan.metal)).length, end);
 });

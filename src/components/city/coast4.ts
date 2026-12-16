@@ -56,7 +56,7 @@ function waveTile() {
   texture.magFilter = T.LinearFilter;
   texture.minFilter = T.LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
-  texture.anisotropy = 2;
+  texture.anisotropy = 4;
   texture.needsUpdate = true;
   return texture;
 }
@@ -162,7 +162,8 @@ const seaShader = /* glsl */ `
     vec2 chop = texture2D(field,turn*p*vec2(.063,.124)+time*vec2(.017,.029)+swell*.022).rg-.5;
     vec2 ripple = texture2D(field,p*vec2(.255,.167)+time*vec2(-.053,.021)+chop*.015).rg-.5;
     // Keep a little capillary detail beneath the highly anisotropic grazing footprint.
-    vec2 capillary = texture2D(field,p*vec2(.42,.39)+time*vec2(-.011,.008),-3.).rg-.5;
+    vec2 capillary = texture2D(field,p*vec2(.42,.39)+time*vec2(-.011,.008),-1.).rg-.5;
+    capillary*=1.-smoothstep(16.,78.,d);
     vec2 slope = .16*swell + .26*(chop*turn) + .16*ripple + .11*capillary;
     vec3 normal = normalize(vec3(slope.x,1.,slope.y));
     vec3 reflected = reflect(dir,normal);
@@ -176,7 +177,8 @@ const seaShader = /* glsl */ `
     vec3 color = mix(deep,sky,fresnel*(.21+.74*occlusion));
     float angular = length(reflected-normalize(sun));
     float glare = exp(-angular*13.)*.9 + exp(-angular*65.)*9.;
-    color += (1.-night)*vec3(1.,.81,.50)*glare*occlusion;
+    float sparkle=1.-smoothstep(.009,.026+min(.04,fwidth(angular)),angular);
+    color += (1.-night)*vec3(1.,.81,.50)*(glare+.67*sparkle)*occlusion;
     float angle = atan(-ray.x,-ray.y) + dot(slope,ray.yx)*.34;
     float glitter = smoothstep(-.115,.093,reflected.y) * (1.-smoothstep(.21,.6,reflected.y));
     vec2 drift = normalize(ray+vec2(ray.y,-ray.x)*dot(slope,ray.yx)*.57);
