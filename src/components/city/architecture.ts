@@ -16,7 +16,10 @@ export function palette(onTexture?: () => void, compactMaps = false, manager?: T
         onTexture,
       );
       t.wrapS = t.wrapT = T.RepeatWrapping;
-      t.anisotropy = base === "pavement_02" ? 12 : 8;
+      // Keep the grazing-angle colour samples for fine grain and grout.
+      // Normal and packed roughness/occlusion maps integrate over the pixel
+      // footprint. Sampling all three at 12x saturates HiDPI fill bandwidth.
+      t.anisotropy = suffix === "Diffuse" ? (base === "pavement_02" ? 12 : 8) : 2;
       if (suffix === "Diffuse") t.colorSpace = T.SRGBColorSpace;
       return t;
     }
