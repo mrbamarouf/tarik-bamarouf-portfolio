@@ -4,11 +4,18 @@ import { metric, brushed, enamelPlate } from "./surfaces";
 import { heritageDoor } from "./heritage";
 import { radius, square, stops } from "./legacy-route";
 
-export function palette() {
-  const loader = new T.TextureLoader();
+export function palette(onTexture?: () => void, compactMaps = false, manager?: T.LoadingManager) {
+  const loader = new T.TextureLoader(manager);
   function finish(base: string, strength: number, span = 2.4) {
     function layer(suffix: string) {
-      const t = loader.load("/materials/" + base + "-" + suffix + ".jpg");
+      const t = loader.load(
+        (compactMaps ? "/walk/v3/finish/" : "/materials/") +
+          base +
+          "-" +
+          suffix +
+          (compactMaps ? ".webp" : ".jpg"),
+        onTexture,
+      );
       t.wrapS = t.wrapT = T.RepeatWrapping;
       t.anisotropy = 4;
       if (suffix === "Diffuse") t.colorSpace = T.SRGBColorSpace;
@@ -190,100 +197,176 @@ export function kit(scene: T.Group, m: Palette) {
   function shadow(x: number, z: number, w: number, d: number, y = 0.021) {
     put(plane, contact, 0xffffff, x, y, z, w, d, 1, -Math.PI / 2);
   }
-  // Folded, tapered leaves keep a broken silhouette even at the door.
+  // Tufts of arching strap leaves grow from irregular clumps. Younger central
+  // leaves stay upright while longer, older ones droop over the rim.
   function shrub(x: number, z: number, y: number, r: number, phase: number) {
-    for (let j = 0; j < 13; j++) {
-      const a = j * 2.4 + phase,
+    const offset = Math.sin(x * 7.91 + z * 11.9 + phase * 2.2);
+    for (let j = 0; j < 24; j++) {
+      const a = j * 2.4 + phase + offset,
         u = Math.sin(a),
         v = Math.cos(a);
-      const span = r * (0.32 + 0.46 * Math.sin(j * 15 + phase) ** 2);
-      const rise = r * (1.36 - span / r) * (0.84 + 0.33 * Math.cos(j) ** 2);
-      const stem = [x, y, z],
-        center = [x + span * u * 0.51, y + rise * 0.81, z + span * v * 0.51];
-      const tip = [x + span * u, y + rise, z + span * v];
-      const col = new T.Color([0x344d20, 0x607534, 0x6a7929, 0x8f9e47][j % 4]);
-      for (const side of [-1, 1]) {
-        const blade = [
-          center[0] + side * v * r * 0.115,
-          center[1] - r * 0.082,
-          center[2] - side * u * r * 0.115,
-        ];
-        leaf(stem, blade, center, col);
-        leaf(center, blade, tip, col.clone().multiplyScalar(1.25));
-      }
+      const age = Math.sqrt((j + 1) / 24);
+      const span = r * age * (0.54 + 0.32 * Math.sin(j * 17 + offset) ** 2);
+      const rise = r * (1.42 - 0.65 * age) * (0.8 + 0.48 * Math.sin(a * 3.38) ** 2);
+      const tipHeight = rise * (1.04 - 0.61 * age ** 3);
+      const half = r * (0.024 + 0.019 * Math.cos(phase + j) ** 2);
+      const stem = [x + u * span * 0.14, y, z + v * span * 0.14];
+      const edge = (side: number) => [
+        x + span * u * 0.53 + half * v * side,
+        y + rise * 0.72 + half * side,
+        z + span * v * 0.53 - half * u * side,
+      ];
+      const tip = [x + span * u + r * 0.12, y + tipHeight, z + span * v];
+      const col = new T.Color([0x29422f, 0x566a35, 0x374c23, 0x708045, 0x757a42][j % 5]);
+      const l = edge(-1),
+        b = edge(1);
+      leaf(stem, l, b, col);
+      leaf(l, b, tip, col.multiplyScalar(1.42));
     }
   }
+  // A tapered, leaning stem with staggered cut leaf bases. Mesh and material
+  // are shared by all palms in a district, including the fibrous crown flare.
+  function palmStem() {
+    const segments = 16,
+      rows = 58;
+    const bark = new T.CylinderGeometry(1, 1, 1, segments, rows, true);
+    const pos = bark.getAttribute("position"),
+      uv = bark.getAttribute("uv");
+    const colors = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const row = Math.floor(i / (segments + 1)),
+        j = (i % (segments + 1)) % segments;
+      const t = 1 - row / rows;
+      const rough = Math.sin(j * 396.25 + row * 34.65);
+      const lip = (row + j) % 2;
+      const crown = T.MathUtils.smoothstep(t, 0.76, 0.975);
+      const radius =
+        0.028 +
+        0.015 * (1 - t) ** 8 +
+        0.012 * crown +
+        (0.0036 + 0.002 * crown) * lip +
+        rough * 0.0018;
+      const a = (j / segments) * Math.PI * 2 + t * 0.94 + 0.067 * rough;
+      const py = t + Math.sin(j * 18.451 + row * 31.4) * 0.004;
+      pos.setXYZ(
+        i,
+        radius * Math.sin(a) + 0.043 * t + 0.017 * Math.sin(t * Math.PI),
+        py,
+        radius * Math.cos(a),
+      );
+      uv.setXY(i, uv.getX(i), py * 3.7);
+      const shade = (0.65 + 0.29 * lip + 0.15 * rough) * (1 - 0.36 * crown);
+      colors.set([shade, shade * 0.83, shade * 0.69], 3 * i);
+    }
+    bark.setAttribute("color", new T.BufferAttribute(colors, 3));
+    const faceted = bark.toNonIndexed();
+    faceted.computeVertexNormals();
+    bark.dispose();
+    const fiber = new T.MeshStandardMaterial({
+      map: m.limestone.map,
+      normalMap: m.limestone.normalMap,
+      normalScale: new T.Vector2(0.64, 0.64),
+      roughness: 0.96,
+      vertexColors: true,
+    });
+    return { faceted, fiber };
+  }
+  let stem: ReturnType<typeof palmStem> | undefined;
   function palm(x: number, z: number, h: number) {
     shadow(x - h * 0.3, z, h * 1.27, h * 0.57);
     shadow(x, z, h * 0.96, h * 0.9);
-    const base = h * 0.021;
-    put(cylinder, wood, 0xe8ac72, x, h * 0.49, z, base, h, base);
-    for (let j = 0; j < 11; j++) {
-      const dx = Math.sin(j * 2.4) * base,
-        dz = Math.cos(j * 2.4) * base;
-      put(
-        sphere,
-        plaster,
-        0x776031,
-        x + dx,
-        h - base * 1.62,
-        z + dz,
-        base * 0.68,
-        base * 1.93,
-        base * 0.63,
-        dx * 3,
-        j,
-        dz * 2,
+    stem ??= palmStem();
+    const yaw = rand() * Math.PI * 2;
+    put(stem.faceted, stem.fiber, 0xbeb3aa, x, 0, z, h, h, h, 0, yaw);
+    const cx = x + h * 0.043 * Math.cos(yaw),
+      cz = z - h * 0.043 * Math.sin(yaw);
+    for (let i = 0; i < 47; i++) {
+      const a = i * 2.4 + yaw,
+        u = Math.sin(a),
+        v = Math.cos(a);
+      const y = h * (0.88 + (0.122 * i) / 47);
+      const knot = (radius: number, rise: number, side = 0) => [
+        cx + h * (u * radius + v * side),
+        y + h * rise,
+        cz + h * (v * radius - u * side),
+      ];
+      const left = knot(0.046, 0.014, -0.014),
+        right = knot(0.046, 0.014, 0.014);
+      const col = new T.Color([0x674228, 0x975d38, 0x5a422f][i % 3]);
+      leaf(knot(0.03, -0.026), left, right, col);
+      leaf(
+        left,
+        knot(0.051 + rand() * 0.014, 0.026 + rand() * 0.013),
+        right,
+        col.multiplyScalar(0.69),
       );
     }
-    for (let i = 0; i < 27; i++)
-      put(
-        cylinder,
-        plaster,
-        i % 3 ? 0x694021 : 0x754e2d,
-        x,
-        h * (0.04 + i * 0.035),
-        z,
-        base * 1.09,
-        h * 0.008,
-        base * 1.09,
-        (i % 2 ? 1 : -1) * 0.16,
-      );
-    for (let i = 0; i < 18; i++) {
-      const angle = i * 2.4 + rand() * 0.36 + x * 0.72,
-        len = h * (0.26 + rand() * 0.19),
-        up = 0.37 + (i % 5) * 0.29;
-      const dx = Math.sin(angle),
-        dz = Math.cos(angle);
-      const pos = (t: number, k = 0, fall = 0) => [
-        x + dx * len * t + dz * k,
-        h + len * (up * t - 1.08 * t * t) - fall,
-        z + dz * len * t - dx * k,
-      ];
-      const color = new T.Color([0x516320, 0x405e22, 0x778932, 0x94a343, 0x345b21][i % 5]);
-      for (let j = 0; j < 6; j++) beam(pos(j / 6), pos((j + 1) / 6), h * 0.005, 0x586126, plaster);
-      for (let j = 0; j < 27; j++) {
-        const t = 0.065 + j * 0.034;
-        for (const sign of [-1, 1]) {
-          const len0 = Math.pow(Math.sin(t * 3.14), 0.65) * len * (0.078 + rand() * 0.068);
-          const tip = pos(t + 0.096, len0 * sign, len0 * (0.52 + rand() * 0.75));
-          const mid = pos(t + 0.057, len0 * sign * 0.74, len0 * 0.24);
-          const hue = color.clone().multiplyScalar(0.67 + rand() * 0.56);
-          leaf(pos(t), mid, pos(t + 0.051), hue);
-          leaf(pos(t + 0.051), mid, tip, hue);
+    // Older, low fronds bend back down. New leaves fan upward from a tighter
+    // core. The rib tapers and each leaflet twists away from its neighbour.
+    for (let i = 0; i < 26; i++) {
+      const age = (i + 0.5) / 26;
+      const a = i * 2.39996 + rand() * 0.27 + yaw;
+      const dx = Math.sin(a),
+        dz = Math.cos(a);
+      const span = h * (0.26 + 0.25 * Math.sin(age * Math.PI) + 0.055 * rand());
+      const rise = h * (0.71 - 0.56 * age + 0.1 * rand());
+      const drop = h * (0.41 + 0.1 * rand());
+      const drift = (rand() - 0.5) * h * 0.13;
+      const pos = (t: number, across = 0, fall = 0) => {
+        const d = span * t;
+        const k = across + drift * t * t;
+        return [
+          cx + dx * d + dz * k,
+          h * (1.012 - age * 0.05) + rise * t - drop * t * t - fall,
+          cz + dz * d - dx * k,
+        ];
+      };
+      const col = new T.Color([0x344a30, 0x617346, 0x415832, 0x738045, 0x3d563b][i % 5]);
+      if (age > 0.88) col.lerp(new T.Color(0x877039), 0.53);
+      // The rachis is a tapered ribbon integral to the leaf mesh. Using
+      // one strip also avoids hundreds of tiny overlapping boxes per palm.
+      const spine = (t: number, side: number) =>
+        pos(t, side * h * (0.0048 - 0.0042 * t), side * h * 0.0011);
+      for (let j = 0; j < 7; j++) {
+        const a = j / 7,
+          b = (j + 1) / 7;
+        const v = new T.Color(j < 2 ? 0x786338 : 0x57632e);
+        leaf(spine(a, -1), spine(a, 1), spine(b, -1), v);
+        leaf(spine(b, -1), spine(a, 1), spine(b, 1), v);
+      }
+      for (let j = 0; j < 32; j++) {
+        for (const side of [-1, 1]) {
+          const t = 0.061 + j * 0.028 + rand() * 0.012;
+          const len = h * (0.053 + 0.048 * rand()) * Math.pow(Math.sin(t * Math.PI), 0.54);
+          const lean = 0.065 + rand() * 0.089;
+          const fall = 0.44 + rand() * 0.67;
+          const tip = pos(t + lean, len * side, len * fall);
+          const mid = pos(t + lean * 0.55, len * side * 0.61, len * (fall * 0.36 + rand() * 0.08));
+          const edge = pos(
+            t + lean * 0.55 + 0.022 + rand() * 0.011,
+            len * side * 0.61,
+            len * (fall * 0.36 + 0.074),
+          );
+          const hue = col.clone().multiplyScalar((0.54 + rand() * 0.7) * (0.61 + 0.55 * t));
+          const root = pos(t);
+          leaf(root, mid, edge, hue);
+          leaf(edge, mid, tip, hue.multiplyScalar(1.28));
         }
       }
     }
-    put(cylinder, m.marble, 0xd1ba97, x, 0.17, z, h * 0.25, 0.33, h * 0.25);
-    put(cylinder, m.marble, 0xf6e3c4, x, 0.36, z, h * 0.254, 0.067, h * 0.254);
-    put(cylinder, metal, 0x8c6846, x, 0.074, z, h * 0.253, 0.04, h * 0.253);
-    put(cylinder, plaster, 0x617b29, x, 0.38, z, h * 0.227, 0.07, h * 0.227);
-    for (let k = 0; k < 21; k++) {
-      const u = x + Math.sin(k * 2.4) * h * 0.159,
-        v = z + Math.cos(k * 2.4) * h * 0.159;
-      shrub(u, v, 0.39, h * (0.055 + rand() * 0.036), k * 1.75);
-      if (k % 3 === 1)
-        put(sphere, plaster, k % 4 ? 0xdd4075 : 0xffc777, u, 0.71, v, 0.065, 0.088, 0.065);
+    put(cylinder, metal, 0x4f483f, x, 0.041, z, h * 0.221, 0.08, h * 0.221);
+    put(cylinder, m.marble, 0xae9e87, x, 0.197, z, h * 0.235, 0.257, h * 0.235);
+    put(cylinder, m.marble, 0xe5d7bb, x, 0.36, z, h * 0.24, 0.067, h * 0.24);
+    put(cylinder, metal, 0x75614f, x, 0.311, z, h * 0.236, 0.026, h * 0.236);
+    put(cylinder, m.limestone, 0x423127, x, 0.38, z, h * 0.218, 0.058, h * 0.218);
+    shadow(x, z, h * 0.52, h * 0.52, 0.412);
+    for (let k = 0; k < 32; k++) {
+      const a = k * 2.39996 + yaw,
+        r = h * (0.045 + 0.134 * Math.sqrt((k + 0.5) / 32));
+      const u = x + Math.sin(a) * r,
+        v = z + Math.cos(a) * r;
+      const extent = h * (0.052 + rand() * 0.037) * (1.24 - (0.57 * k) / 32);
+      shrub(u, v, 0.399, extent, k * 1.75);
     }
   }
   // Historic limestone houses and projecting timber lattice windows
@@ -424,7 +507,7 @@ export function kit(scene: T.Group, m: Palette) {
         mesh.setColorAt(i, color);
       });
       mesh.castShadow = mat instanceof T.MeshStandardMaterial && !mat.transparent && geo !== plane;
-      mesh.receiveShadow = mesh.castShadow;
+      mesh.receiveShadow = mesh.castShadow || mat instanceof T.MeshLambertMaterial;
       scene.add(mesh);
     }
   }

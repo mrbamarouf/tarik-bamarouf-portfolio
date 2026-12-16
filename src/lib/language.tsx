@@ -2,7 +2,7 @@ import {
   createContext,
   isValidElement,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -73,7 +73,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const direction = language === "ar" ? "rtl" : "ltr";
     document.documentElement.lang = language;
     document.documentElement.dir = direction;
@@ -81,7 +81,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     document.body.dir = direction;
   }, [language]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     try {
       if (window.localStorage.getItem(LANGUAGE_STORAGE_KEY) === "ar") setLanguageState("ar");
     } catch {

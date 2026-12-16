@@ -1,3 +1,12 @@
+# Jeddah V6 • preview/jeddah-v6-review
+
+The dedicated 2027 review branch starts at e5a0c72. The previous V2 history below is archival. Only a locally audited prebuilt Preview is in scope. No Git push, Vercel upload, production promotion, settings change or domain operation.
+
+- Verified all four patch hashes from Jeddah-V6.zip and applied From-V2.patch. The standalone HTML, reduced-size galleries and bundled documents are outside this tree. Use the original portfolio sources for all 22 projects and the three public document exports.
+- Street at eye level from 0 to 343 m, including EX Events as the last waterfront entrance. Signed opening and finale, 22 showrooms, full-size viewer and the V6 studio pages. Keep the original entrance animation. No second logo when leaving a project for the city. Restore the last rendered position even if the inert street received residual scrolling.
+- Delay presentation of a new canvas until shared finishes, HDR and the nearby signs, room maps and windows are available. Keep the menu usable, provide the accessible directory on error or after the 8.5 second grace period. Resolve the stored language and URL fragment before showing the initial client page.
+- Rebuilds are NOT approved upload packages. Public PNG and JPEG exports require lossless removal of ancillary metadata, visual and pixel comparison, and a fresh privacy audit. Only use the separately verified, fingerprinted output. A new build invalidates this check. No deployment until Tarik signals approval.
+
 # Jeddah V2 • preview/jeddah-v2-walk
 
 Branch isolated at edfc03b. Never deploy to production. The previous preview/jeddah-first-advance-2027 branch serves 2027 production. Keep main, both production sites and domains unchanged.

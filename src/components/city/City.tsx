@@ -1,9 +1,10 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Clock3, Sun, Moon, Menu, X } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { Identity } from "./Identity";
 import { District } from "./District";
+import { Overture } from "./Reel";
 import { sections } from "./route";
 import { Directory, Pages, Process } from "./Pages";
 import { crossing, remember } from "./crossing";
@@ -14,7 +15,10 @@ import "./city.css";
 import "./walk.css";
 import "./showroom.css";
 import "./pages.css";
+import "./viewer6.css";
 
+// One opening per document, including direct loads without the shell curtain.
+let entered = false;
 const modes = [
   ["auto", Clock3, "تلقائي", "Auto"],
   ["day", Sun, "نهار", "Day"],
@@ -26,6 +30,7 @@ export function City() {
     loc = useLocation();
   const [ready, mount] = useState(false),
     [opening, show] = useState(false),
+    [drawn, ink] = useState(false),
     [mode, choose] = useState<LightMode>("auto"),
     [night, light] = useState(false),
     [menu, toggle] = useState(false);
@@ -45,6 +50,9 @@ export function City() {
     home = page === "/",
     work = page === "/work";
   const visit: Visit = ready ? { ...(loc.state as Visit) } : {};
+  const anchor = home ? hash : visit.source?.split("#")[1] || "";
+  const dismiss = useCallback(() => show(false), []);
+  const signed = useCallback(() => ink(true), []);
   if (hash.startsWith("door-") && visit.distance == null)
     visit.distance = (bySlug(hash.slice(5))?.at ?? 8) - 8;
   useLayoutEffect(() => {
@@ -52,15 +60,16 @@ export function City() {
     const m = initialMode();
     choose(m);
     light(nightFor(m));
-    if (document.documentElement.hasAttribute("data-curtain")) {
-      delete document.documentElement.dataset.curtain;
-      if (
-        window.location.pathname === "/" &&
-        !window.location.hash &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches
-      )
-        show(true);
-    }
+    delete document.documentElement.dataset.curtain;
+    delete document.documentElement.dataset.resolving;
+    if (
+      !entered &&
+      window.location.pathname === "/" &&
+      !window.location.hash &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      show(true);
+    entered = true;
   }, []);
   useEffect(() => {
     const refresh = () => light(nightFor(mode));
@@ -73,16 +82,13 @@ export function City() {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [mode]);
-  useEffect(() => {
-    if (!opening) return;
-    const id = setTimeout(() => show(false), 2500);
-    return () => clearTimeout(id);
-  }, [opening]);
   useLayoutEffect(() => {
     toggle(false);
     if (path !== "/" || hash) show(false);
     const current = brand?.entry.slug || "";
-    if (current !== previous.current) crossing(shell.current!, previous.current, current);
+    if (current !== previous.current) {
+      crossing(shell.current!, previous.current, current);
+    }
     previous.current = current;
   }, [path, hash, brand]);
   useEffect(() => {
@@ -90,7 +96,11 @@ export function City() {
     else dialog.current?.close();
   }, [menu]);
   const save = (extra: Visit = {}) => {
-    const state = { ...history.location.state, ...(home || work ? live.current : {}), ...extra };
+    const state = {
+      ...history.location.state,
+      ...(home || work ? live.current : {}),
+      ...extra,
+    };
     history.replace(history.location.href, state);
     history.flush();
   };
@@ -98,15 +108,25 @@ export function City() {
     toggle(false);
     show(false);
     if (url === loc.href) {
-      if (home) shell.current?.querySelector(".walk")?.scrollTo({ top: 0, behavior: "smooth" });
+      if (home)
+        shell.current?.querySelector(".walk")?.scrollTo({
+          top: 0,
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
       return;
     }
     save({ focus });
-    history.push(url, { source: loc.href, distance: home ? live.current.distance : undefined });
+    history.push(url, {
+      source: loc.href,
+      distance: home ? (live.current.distance ?? visit.distance) : undefined,
+    });
     history.flush();
   }
   function layer(name: string) {
-    history.push(path + "#" + name, { ...history.location.state, overlay: true });
+    history.push(path + "#" + name, {
+      ...history.location.state,
+      overlay: true,
+    });
     history.flush();
   }
   function back() {
@@ -170,8 +190,16 @@ export function City() {
       lang={language}
       data-ready={ready}
       data-page={page}
+      data-opening={opening}
       data-dark={night}
+      onTouchStartCapture={opening ? dismiss : undefined}
       onClickCapture={(e) => {
+        if (opening) {
+          dismiss();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         const link = (e.target as Element).closest("a");
         if (link?.href.startsWith("https://wa.me/") || link?.href.startsWith("mailto:"))
           window.gtag?.(
@@ -181,18 +209,20 @@ export function City() {
           );
       }}
     >
-      {home ? (
+      {(home || (brand && visit.source?.split("#")[0] === "/")) && (
         <District
-          key={ready ? hash : "initial"}
+          active={home}
+          tracing={opening && !drawn}
+          key={ready ? (anchor.startsWith("door-") ? anchor : "walk") : "initial"}
           language={language}
+          night={night}
           visit={visit}
           live={live}
-          dismiss={() => {
-            if (opening) show(false);
-          }}
+          dismiss={dismiss}
           enter={enter}
         />
-      ) : work ? (
+      )}
+      {home ? null : work ? (
         <Directory key={String(ready)} live={live} visit={visit} enter={enter} />
       ) : brand ? (
         <Showroom
@@ -279,15 +309,7 @@ export function City() {
           </div>
         </div>
       </dialog>
-      {opening && (
-        <div className="overture">
-          <Identity />
-          <svg viewBox="0 0 1000 480" preserveAspectRatio="none">
-            <path d="M619 179 Q710 199 542 264 T353 496" />
-          </svg>
-          <button onClick={() => show(false)}>{ar ? "تخطي" : "Skip"}</button>
-        </div>
-      )}
+      {opening && <Overture ar={ar} dismiss={dismiss} signed={signed} />}
     </section>
   );
 }

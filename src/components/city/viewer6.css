@@ -1,0 +1,127 @@
+/* The dialog owns its own signature and controls while the image is enlarged. */
+.jc.v2:has(.fa-view[open]) > .mast {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Keep both arrow centres independent of artwork dimensions and caption length.
+   Preserve the viewport-segment sizing from city.css on split-screen devices. */
+.jc .fa-view[open] {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  overflow: hidden;
+  container-type: size;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: clamp(48px, 12%, 66px) minmax(0, 1fr) clamp(60px, 15%, 80px);
+}
+.jc .fa-view :is(header, footer) {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 6px;
+  padding: 0 clamp(6px, 2cqw, 48px);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.jc .fa-view header {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+}
+.jc .fa-view header > button:first-child,
+.jc .fa-view footer > button {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #fff6e138;
+  background: #fff6e109;
+}
+.jc .fa-view header > button:first-child {
+  justify-self: start;
+}
+.jc .fa-view header div {
+  justify-self: end;
+}
+.jc .fa-view header div button {
+  width: 44px;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.jc .fa-view header div button:nth-child(2) {
+  width: 80px;
+}
+.jc .fa-view header .signed-home {
+  justify-self: center;
+  max-width: 100%;
+}
+.jc .fa-view header .signed-home .identity {
+  max-width: 100%;
+  width: clamp(76px, 17cqw, 142px);
+  max-height: 44px;
+}
+
+.jc .fa-view footer span {
+  min-width: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content);
+  grid-template-rows: 22px;
+  padding-bottom: 36px;
+  justify-content: center;
+  align-items: center;
+  gap: 0 6px;
+  white-space: nowrap;
+}
+.jc .fa-view footer bdi {
+  font-family: Arial, "Noto Sans Arabic", sans-serif;
+  line-height: 18px;
+  /* Leave room for the Arabic font's tall marks without moving the rail. */
+  padding-block: 5px;
+  margin-block: -5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jc .fa-view .viewer-contact {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  width: max-content;
+  margin: auto;
+}
+@container (min-height: 520px) {
+  .jc .fa-view footer span {
+    grid-template-rows: 36px;
+  }
+  .jc .fa-view footer bdi {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* A foldable can expose a much narrower pane than the full viewport. */
+@container (min-width: 550px) {
+  .jc .fa-view header {
+    grid-template-columns: 1fr auto 1fr;
+  }
+}
+@container (max-width: 365px) {
+  .jc .fa-view header div button:nth-child(2) {
+    width: 48px;
+    font-size: 13px;
+  }
+  .jc .fa-view header div button:nth-child(2) svg {
+    display: none;
+  }
+  .jc .fa-view footer span {
+    font-size: 12px;
+  }
+}
+@container (max-width: 310px) {
+  .jc .fa-view footer,
+  .jc .fa-view footer span {
+    column-gap: 3px;
+  }
+}

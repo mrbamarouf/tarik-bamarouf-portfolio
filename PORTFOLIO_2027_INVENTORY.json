@@ -1,10 +1,15 @@
 {
   "artwork": [
-    "walk/sky.webp",
-    "walk/tall.webp",
-    "walk/street.webp",
-    "walk/coast.webp",
-    "walk/gate.webp"
+    "walk/v3/about.webp",
+    "walk/v3/contact.webp",
+    "walk/v3/idea.webp",
+    "walk/v3/planning.webp",
+    "walk/v3/design.webp",
+    "walk/v3/launch.webp",
+    "walk/v3/site.webp",
+    "walk/v3/shop.webp",
+    "walk/v3/identity.webp",
+    "walk/v3/strategy.webp"
   ],
   "count": 22,
   "sourceImages": 177,
@@ -36,14 +41,12 @@
       ],
       "walk": {
         "zone": "al-balad",
-        "at": 17.3,
+        "at": 42,
         "side": -1,
         "motif": "diamond"
       },
       "scenes": [
-        "walk/atlas2.webp",
-        "district/i0.webp",
-        "district/i0-night.webp"
+        "walk/v5/dining.webp"
       ],
       "legacy": [],
       "contact": {
@@ -125,14 +128,12 @@
       ],
       "walk": {
         "zone": "al-balad",
-        "at": 8.5,
+        "at": 12,
         "side": 1,
         "motif": "grill"
       },
       "scenes": [
-        "walk/atlas0.webp",
-        "district/i1.webp",
-        "district/i1-night.webp"
+        "walk/v5/dining.webp"
       ],
       "legacy": [],
       "contact": {
@@ -239,14 +240,12 @@
       ],
       "walk": {
         "zone": "towers",
-        "at": 106.5,
+        "at": 262,
         "side": 1,
         "motif": "rise"
       },
       "scenes": [
-        "walk/tower1.webp",
-        "district/i2.webp",
-        "district/i2-night.webp"
+        "walk/v5/counsel.webp"
       ],
       "legacy": [],
       "contact": {
@@ -328,14 +327,12 @@
       ],
       "walk": {
         "zone": "al-balad",
-        "at": 8.8,
+        "at": 22,
         "side": -1,
         "motif": "ribbon"
       },
       "scenes": [
-        "walk/atlas1.webp",
-        "district/i3.webp",
-        "district/i3-night.webp"
+        "walk/v5/dining.webp"
       ],
       "legacy": [],
       "contact": {
@@ -406,15 +403,13 @@
         "#e7ae70"
       ],
       "walk": {
-        "zone": "towers",
-        "at": 106,
+        "zone": "waterfront",
+        "at": 252,
         "side": -1,
         "motif": "beam"
       },
       "scenes": [
-        "walk/tower0.webp",
-        "district/i4.webp",
-        "district/i4-night.webp"
+        "walk/v5/auditorium.webp"
       ],
       "legacy": [],
       "contact": {
@@ -501,12 +496,12 @@
       ],
       "walk": {
         "zone": "waterfront",
-        "at": 52,
+        "at": 140,
         "side": 1,
         "motif": "fizz"
       },
       "scenes": [
-        "walk/marine0.webp",
+        "walk/v5/coast.webp",
         "walk/sip-backdrop.webp",
         "walk/sip-tall.webp"
       ],
@@ -570,14 +565,12 @@
       ],
       "walk": {
         "zone": "al-balad",
-        "at": 28.6,
+        "at": 102,
         "side": -1,
         "motif": "paint"
       },
       "scenes": [
-        "walk/extra1.webp",
-        "district/i6.webp",
-        "district/i6-night.webp"
+        "walk/v5/retail.webp"
       ],
       "legacy": [],
       "contact": {
@@ -664,14 +657,12 @@
       ],
       "walk": {
         "zone": "waterfront",
-        "at": 77.5,
+        "at": 180,
         "side": 1,
         "motif": "petal"
       },
       "scenes": [
-        "walk/marine3.webp",
-        "district/i7.webp",
-        "district/i7-night.webp"
+        "walk/v5/retail.webp"
       ],
       "legacy": [],
       "contact": {
@@ -748,14 +739,12 @@
       ],
       "walk": {
         "zone": "waterfront",
-        "at": 69,
+        "at": 160,
         "side": 1,
         "motif": "spring"
       },
       "scenes": [
-        "walk/marine2.webp",
-        "district/i8.webp",
-        "district/i8-night.webp"
+        "walk/v5/coast.webp"
       ],
       "legacy": [],
       "contact": {
@@ -832,14 +821,12 @@
       ],
       "walk": {
         "zone": "al-balad",
-        "at": 29,
+        "at": 92,
         "side": 1,
         "motif": "fold"
       },
       "scenes": [
-        "walk/extra2.webp",
-        "district/i9.webp",
-        "district/i9-night.webp"
+        "walk/v5/atelier.webp"
       ],
       "legacy": [],
       "contact": {
@@ -926,14 +913,12 @@
       ],
       "walk": {
         "zone": "waterfront",
-        "at": 86,
+        "at": 220,
         "side": 1,
         "motif": "deck"
       },
       "scenes": [
-        "district/e10-day.webp",
-        "district/i10.webp",
-        "district/i10-night.webp"
+        "walk/v5/retail.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1025,14 +1010,12 @@
       ],
       "walk": {
         "zone": "towers",
-        "at": 115,
+        "at": 294,
         "side": -1,
         "motif": "connect"
       },
       "scenes": [
-        "walk/tower2.webp",
-        "district/i11.webp",
-        "district/i11-night.webp"
+        "walk/v5/systems.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1099,14 +1082,12 @@
       ],
       "walk": {
         "zone": "towers",
-        "at": 115.5,
-        "side": 1,
+        "at": 273,
+        "side": -1,
         "motif": "column"
       },
       "scenes": [
-        "walk/tower3.webp",
-        "district/i12.webp",
-        "district/i12-night.webp"
+        "walk/v5/counsel.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1173,14 +1154,12 @@
       ],
       "walk": {
         "zone": "towers",
-        "at": 124,
-        "side": -1,
+        "at": 325,
+        "side": 1,
         "motif": "portal"
       },
       "scenes": [
-        "walk/tower4.webp",
-        "district/i13.webp",
-        "district/i13-night.webp"
+        "walk/v5/corporate.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1257,14 +1236,12 @@
       ],
       "walk": {
         "zone": "towers",
-        "at": 124.5,
-        "side": 1,
+        "at": 315,
+        "side": -1,
         "motif": "signal"
       },
       "scenes": [
-        "walk/tower5.webp",
-        "district/i14.webp",
-        "district/i14-night.webp"
+        "walk/v5/systems.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1336,14 +1313,12 @@
       ],
       "walk": {
         "zone": "al-balad",
-        "at": 36,
+        "at": 82,
         "side": -1,
         "motif": "print"
       },
       "scenes": [
-        "walk/extra3.webp",
-        "district/i15.webp",
-        "district/i15-night.webp"
+        "walk/v5/atelier.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1415,14 +1390,12 @@
       ],
       "walk": {
         "zone": "towers",
-        "at": 133,
+        "at": 336,
         "side": -1,
         "motif": "split"
       },
       "scenes": [
-        "walk/tower6.webp",
-        "district/i16.webp",
-        "district/i16-night.webp"
+        "walk/v5/corporate.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1484,14 +1457,12 @@
       ],
       "walk": {
         "zone": "waterfront",
-        "at": 60.5,
+        "at": 200,
         "side": 1,
         "motif": "flight"
       },
       "scenes": [
-        "walk/marine1.webp",
-        "district/i17.webp",
-        "district/i17-night.webp"
+        "walk/v5/coast.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1578,14 +1549,12 @@
       ],
       "walk": {
         "zone": "towers",
-        "at": 133.5,
+        "at": 283,
         "side": 1,
         "motif": "book"
       },
       "scenes": [
-        "district/e18-day.webp",
-        "district/i18.webp",
-        "district/i18-night.webp"
+        "walk/v5/counsel.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1652,14 +1621,12 @@
       ],
       "walk": {
         "zone": "towers",
-        "at": 142,
-        "side": -1,
+        "at": 304,
+        "side": 1,
         "motif": "pulse"
       },
       "scenes": [
-        "walk/tower7.webp",
-        "district/i19.webp",
-        "district/i19-night.webp"
+        "walk/v5/systems.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1721,14 +1688,12 @@
       ],
       "walk": {
         "zone": "towers",
-        "at": 142.5,
+        "at": 346.5,
         "side": 1,
         "motif": "network"
       },
       "scenes": [
-        "walk/tower8.webp",
-        "district/i20.webp",
-        "district/i20-night.webp"
+        "walk/v5/corporate.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1795,14 +1760,12 @@
       ],
       "walk": {
         "zone": "al-balad",
-        "at": 17,
+        "at": 52,
         "side": 1,
         "motif": "pleat"
       },
       "scenes": [
-        "walk/extra0.webp",
-        "district/i21.webp",
-        "district/i21-night.webp"
+        "walk/v5/atelier.webp"
       ],
       "legacy": [
         "maison-elan"

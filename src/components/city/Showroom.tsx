@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, ArrowRight, ZoomIn, ArrowUpRight, X } from "lucide-react";
+import { exposure } from "./exposures5";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowLeft, ArrowRight, ZoomIn, Plus, X } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { getProjectImageMetadata } from "@/lib/projectImages";
 import { getWhatsappHref } from "@/lib/contact";
 import { remember } from "./crossing";
-import { END, mark, interior, type Tenant, type Visit } from "./route";
+import { END, districts, mark, interior, type Tenant, type Visit } from "./route";
 import { localized, imagesOf } from "./collection";
 import { galleryCaption } from "./captions";
 import { Viewer } from "./Viewer";
@@ -22,6 +23,7 @@ type Props = {
   home: () => void;
 };
 export function Showroom({ tenant, visit, night, hash, layer, save, back, home }: Props) {
+  const space = exposure(tenant.entry);
   const { entry, motif } = tenant,
     { language, isArabic: ar } = useLanguage();
   const study = localized(entry, language),
@@ -36,6 +38,8 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
     room = useRef<HTMLDivElement>(null);
   const at = (index + n) % n;
   const screen = screens[at];
+  const metadata = getProjectImageMetadata(screen.image);
+  const [previews, setPreviews] = useState<Set<number>>(() => new Set());
   const select = (i: number) => {
     fail(false);
     set((i + n) % n);
@@ -46,25 +50,22 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
   const labels = ar
     ? ["الرئيسية", "النكهات", "بدون سكر", "قصة العلامة", "المنتجات"]
     : ["Home", "Flavours", "Zero", "Brand story", "Products"];
-  const source = visit.source?.startsWith("/work")
-    ? "work"
-    : visit.source?.startsWith("/about")
-      ? "services"
-      : visit.source
-        ? "city"
-        : "work";
-  const name =
-    source === "work"
+  const district = districts.find(({ key }) => key === tenant.zone)!;
+  const name = visit.source?.startsWith("/about")
+    ? ar
+      ? "العودة إلى الخدمات"
+      : "Back to services"
+    : !visit.source || visit.source.startsWith("/work")
       ? ar
         ? "العودة إلى الأعمال"
         : "Back to work"
-      : source === "services"
+      : entry.slug === "ex-events-exhibitions"
         ? ar
-          ? "العودة إلى الخدمات"
-          : "Back to services"
+          ? "العودة إلى المدينة"
+          : "Back to the city"
         : ar
-          ? "العودة إلى الممشى"
-          : "Back to the walk";
+          ? "العودة إلى " + district.ar
+          : "Back to " + district.en;
   const url = study.url && study.url !== "#" ? study.url : undefined;
   useLayoutEffect(() => {
     if (import.meta.env.DEV)
@@ -86,6 +87,30 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
         strip.getBoundingClientRect().left -
         (strip.clientWidth - thumb.clientWidth) / 2;
   }, [at]);
+  // A browser's native lazy-loading margin can include the whole horizontal strip.
+  // Mount only thumbnails within one thumbnail of it, then keep them during this visit.
+  useEffect(() => {
+    const strip = tray.current!;
+    if (typeof IntersectionObserver === "undefined") {
+      setPreviews(new Set(Array.from({ length: n }, (_, i) => i)));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((item) => item.isIntersecting);
+        if (!visible.length) return;
+        visible.forEach(({ target }) => observer.unobserve(target));
+        setPreviews((current) => {
+          const next = new Set(current);
+          visible.forEach(({ target }) => next.add(Number(target.getAttribute("data-slide"))));
+          return next;
+        });
+      },
+      { root: strip, rootMargin: "0px 96px" },
+    );
+    Array.from(strip.children).forEach((button) => observer.observe(button));
+    return () => observer.disconnect();
+  }, [n]);
   useLayoutEffect(() => {
     if (hash === "info") info.current?.showModal();
     else info.current?.close();
@@ -96,8 +121,14 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
   };
   const css = {
     "--brand": "#" + entry.primary.toString(16).padStart(6, "0"),
+    "--stone": "#" + entry.stone.toString(16).padStart(6, "0"),
     "--accent": "#" + entry.accent.toString(16).padStart(6, "0"),
-    "--scene": "url(" + interior(entry, night) + ")",
+    "--scene": "url(" + (!sip && space ? space.image : interior(entry, night)) + ")",
+    "--exposure": space ? "url(" + space.image + ")" : undefined,
+    "--room-center": space?.center,
+    "--room-proportion": space ? space.width / space.height : 1,
+    "--room-scale": space ? space.width / space.visible : 1,
+    "--image-ratio": metadata ? metadata.width / metadata.height : undefined,
   } as CSSProperties;
   return (
     <div
@@ -113,11 +144,16 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
         }
       }}
     >
-      <div className="interior">{sip && <div className="can-target" />}</div>
-      <button className="return" onClick={back}>
-        <ArrowLeft />
-        {name}
-      </button>
+      <div className="interior" aria-hidden="true">
+        {space && !sip && <div className="room-photo" />}
+        {sip && <div className="can-target" />}
+      </div>
+      <div className="room-actions">
+        <button className="return" onClick={back}>
+          <ArrowLeft />
+          {name}
+        </button>
+      </div>
       <div className="installation">
         <div className="screen-area">
           <div
@@ -139,9 +175,13 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
                 <img
                   alt={sip ? labels[at] : screen.title}
                   key={screen.image}
+                  width={metadata?.width}
+                  height={metadata?.height}
+                  decoding="async"
+                  fetchPriority="high"
+                  sizes="(orientation: portrait) 90vw, 58vw"
+                  srcSet={metadata?.srcSet}
                   src={screen.image}
-                  srcSet={getProjectImageMetadata(screen.image)?.srcSet}
-                  sizes="(max-width:760px) 96vw, 62vw"
                   draggable={false}
                   onError={(e) => {
                     if (e.currentTarget.srcset) e.currentTarget.removeAttribute("srcset");
@@ -152,7 +192,7 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
               </button>
             )}
           </div>
-          <div className="gallery">
+          <div className="gallery" role="group" aria-label={ar ? "صور المشروع" : "Project gallery"}>
             <button aria-label={ar ? "السابق" : "Previous"} onClick={() => step(-1)}>
               <ArrowLeft />
             </button>
@@ -160,17 +200,25 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
               {screens.map((s, i) => (
                 <button
                   key={s.image}
+                  data-slide={i}
                   onClick={() => select(i)}
                   aria-pressed={i === at}
                   aria-label={sip ? labels[i] : s.title}
                 >
-                  <img
-                    loading="lazy"
-                    src={s.image}
-                    srcSet={getProjectImageMetadata(s.image)?.srcSet}
-                    sizes="140px"
-                    alt=""
-                  />
+                  <span className="thumbnail" aria-hidden="true">
+                    {(i === at || previews.has(i)) && (
+                      <img
+                        loading="lazy"
+                        decoding="async"
+                        fetchPriority="low"
+                        sizes="(orientation: portrait) 16vw, 8vw"
+                        srcSet={getProjectImageMetadata(s.image)?.srcSet}
+                        src={s.image}
+                        alt=""
+                        onError={(e) => e.currentTarget.removeAttribute("srcset")}
+                      />
+                    )}
+                  </span>
                   {sip && labels[i]}
                 </button>
               ))}
@@ -187,8 +235,8 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
           <h1>{study.name}</h1>
           <small>{sip ? study.category : study.details.industry}</small>
           <p>{galleryCaption(study, language)}</p>
-          <button className="about-project" onClick={() => open("info")}>
-            {ar ? "عن المشروع" : "Project details"} <ArrowUpRight />
+          <button className="about-project" aria-haspopup="dialog" onClick={() => open("info")}>
+            {ar ? "عن المشروع" : "Project details"} <Plus size={18} aria-hidden="true" />
           </button>
         </article>
       </div>
@@ -196,6 +244,7 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
         ref={info}
         dir={ar ? "rtl" : "ltr"}
         className="project-info"
+        aria-labelledby="project-name"
         onCancel={(e) => {
           e.preventDefault();
           back();
@@ -204,17 +253,17 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
         <button onClick={back} aria-label={ar ? "إغلاق" : "Close"}>
           <X />
         </button>
-        <h2>{study.name}</h2>
+        <h2 id="project-name">{study.name}</h2>
         <p>{galleryCaption(study, language)}</p>
         <h3>{ar ? "الأعمال المنفذة" : "Scope of work"}</h3>
         <p>{study.details.services}</p>
         {url && (
           <a href={url} target="_blank" rel="noreferrer">
-            {ar ? "زيارة الموقع" : "Visit website"} <ArrowUpRight />
+            {ar ? "زيارة الموقع" : "Visit website"}
           </a>
         )}
         <a href={getWhatsappHref(language, study.name)} target="_blank" rel="noreferrer">
-          {ar ? "ناقش مشروعك معي" : "Discuss your project"} <ArrowUpRight />
+          {ar ? "ناقش مشروعك معي" : "Discuss your project"}
         </a>
       </dialog>
       {hash === "view" && (

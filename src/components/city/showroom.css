@@ -1,147 +1,257 @@
 .showroom {
+  --ink: color-mix(in srgb, var(--brand), #020204 64%);
+  --paper: color-mix(in srgb, var(--stone) 15%, white);
+  --glint: color-mix(in srgb, var(--accent), white 43%);
+
+  --screen-height: max(132px, min(61dvh, 39vw, calc(100dvh - var(--head) - 166px - var(--bottom))));
+  --rail: clamp(56px, 8.8dvh, 94px);
+  --gutter: max(var(--rim), 4.4vw);
+  --actions: clamp(50px, 6.6dvh, 68px);
   isolation: isolate;
-  background: var(--brand);
-  padding: var(--head) 5vw var(--bottom);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  color: var(--paper);
+  background: var(--ink);
+  padding-top: var(--head);
   outline: none !important;
 }
-.interior,
-.interior:after {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--scene) center/cover;
+/* Header, return button and scrollable content each have their own row. */
+.jc.v2[data-page="project"] .mast .identity {
+  max-height: calc(var(--head) - var(--top) - 4px);
+  object-position: left center;
 }
-.interior:after {
-  content: "";
-  background:
-    linear-gradient(#0e080994, transparent 32%, #080402a1),
-    linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--brand), transparent 22%) 77%);
-  z-index: 0;
+.jc.v2[data-page="project"] .utilities button {
+  min-width: 44px;
 }
-.v2 .return {
-  align-self: flex-start;
-  text-shadow: 0 2px 6px #000;
-  font-size: clamp(14px, 1.19vw, 22px);
-}
-.installation {
+.room-actions {
   display: flex;
   align-items: center;
-  gap: 4vw;
-  justify-content: space-between;
+  flex: 0 0 var(--actions);
+  padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0
+    max(var(--gutter), env(safe-area-inset-left));
+}
+.v2 .return {
+  text-shadow: 0 2px 4px #000;
+  font-size: clamp(14px, 1.12vw, 20px);
+  gap: 10px;
+}
+.v2 .return svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.installation {
   flex: 1;
-  margin-block: 2vh;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 63%);
+  column-gap: 4%;
+  padding: 0 max(var(--gutter), env(safe-area-inset-right)) var(--bottom)
+    max(var(--gutter), env(safe-area-inset-left));
+}
+.installation::-webkit-scrollbar,
+.thumbs::-webkit-scrollbar {
+  display: none;
+}
+.installation article {
+  min-width: 0;
+  grid-row: 1;
+  grid-column: 1;
+  align-self: center;
+  text-shadow: 0 1px 6px #0009;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  padding-block: 8px 20px;
 }
 .screen-area {
-  width: 63%;
   min-width: 0;
+  grid-row: 1;
+  grid-column: 2;
+  align-self: start;
+  padding-top: max(
+    0px,
+    calc(
+      (
+          100dvh - var(--head) - var(--actions) - var(--screen-height) - var(--rail) -
+            var(--bottom) - 24px
+        ) *
+        0.38
+    )
+  );
+}
+.interior,
+.interior::after {
+  position: absolute;
+  inset: 0;
+}
+.interior {
+  z-index: -1;
+  background: var(--scene) center / cover no-repeat;
+  pointer-events: none;
+}
+
+.interior::after {
+  content: "";
+  background:
+    linear-gradient(180deg, #060708b5, transparent 34%, #03040572 98%),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ink) 94%, transparent),
+      color-mix(in srgb, var(--ink) 75%, transparent) 33%,
+      transparent 75%
+    );
 }
 .display {
   touch-action: pan-y pinch-zoom;
   transform: translateX(calc(var(--pull, 0) * 30px));
-  position: relative;
   width: 100%;
+  height: var(--screen-height);
+  grid-template-rows: minmax(0, 1fr);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
 }
+/* The screenshot itself sets the edge. Never crop the work to a device frame. */
 .v2 .zoom {
   display: block;
-  width: 100%;
-  cursor: zoom-in;
   position: relative;
+  min-width: 0;
+  width: min(100%, calc(var(--screen-height) * var(--image-ratio, 2)));
+  cursor: zoom-in;
+  max-height: 100%;
 }
 .zoom img {
   display: block;
   width: 100%;
-  max-height: 54dvh;
+  height: auto;
+  max-height: var(--screen-height);
   object-fit: contain;
-  box-shadow:
-    0 18px 50px #0006,
-    0 0 0 1px #ffffff42;
-  border-radius: 6px;
-  animation: develop 0.4s both;
+  box-shadow: 0 20px 46px #0006;
+  animation: develop 190ms ease-out;
 }
 @keyframes develop {
   from {
-    opacity: 0.3;
-    transform: translateY(7px);
+    opacity: 0.65;
+    transform: translateY(4px);
   }
 }
 .zoom svg {
   position: absolute;
-  bottom: 8px;
-  right: 9px;
-  background: #0008;
+  bottom: 10px;
+  right: 10px;
+  background: #08080ac9;
+  color: white;
   border-radius: 50%;
-  padding: 6px;
+  padding: 7px;
   box-sizing: content-box;
 }
-.gallery,
+
+/* Equal edge columns, independent of the number, height or width of slides. */
+.gallery {
+  direction: ltr;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  align-items: center;
+  gap: clamp(6px, 1.1vw, 20px);
+  height: var(--rail);
+  margin-top: clamp(8px, 1.9dvh, 22px);
+}
+.jc.v2 .gallery > button {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid #fff8ed56;
+  background: #0a0a0e8c;
+  box-shadow: 0 3px 12px #0003;
+  color: white;
+  touch-action: manipulation;
+}
+.gallery > button svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+@media (hover: hover) {
+  .jc.v2 .gallery > button:hover,
+  .v2 .installation .about-project:hover {
+    background: #fff5e9;
+    color: #141412;
+  }
+}
 .thumbs {
   display: flex;
   align-items: center;
-  gap: 10px;
-  justify-content: center;
-}
-.gallery {
-  margin: 2.7vh auto 0;
-}
-.gallery > button {
-  min-width: 34px;
-}
-.thumbs {
+  min-width: 0;
+  gap: clamp(7px, 0.73vw, 12px);
   overflow-x: auto;
-  justify-content: flex-start;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
-  padding: 4px;
+  padding: 4px 0 6px;
+}
+.thumbs > button:first-child {
+  margin-left: auto;
+}
+.thumbs > button:last-child {
+  margin-right: auto;
 }
 .v2 .thumbs button {
   flex: none;
   flex-direction: column;
-  width: clamp(78px, 7.8vw, 172px);
-  font-size: 13px;
-  opacity: 0.76;
-  gap: 6px;
+  width: clamp(70px, min(7.2vw, 11.6dvh), 142px);
+  font-size: 12px;
+  gap: 4px;
 }
-.thumbs button img {
+.thumbnail {
+  display: block;
+  position: relative;
   width: 100%;
-  height: clamp(42px, 4vw, 86px);
+  aspect-ratio: 2;
+  background: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+.thumbnail img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  border-radius: 4px;
 }
 .thumbs button[aria-pressed="true"] {
-  opacity: 1;
-  color: var(--accent);
+  color: var(--glint);
 }
-.thumbs button[aria-pressed="true"] img {
-  outline: 2px solid var(--accent);
-}
-.installation article {
-  width: 32%;
-  text-shadow: 0 1px 8px #100900;
-  line-height: 1.9;
+.thumbs button[aria-pressed="true"] .thumbnail::after {
+  content: "";
+  position: absolute;
+  inset: auto 20% -4px;
+  height: 2px;
+  background: var(--glint);
 }
 .v2 .installation h1 {
-  font-size: clamp(23px, 2.2vw, 54px);
-  line-height: 1.22;
-  margin: 16px 0 8px;
+  font-size: clamp(23px, 2.45vw, 52px);
+  line-height: 1.3;
+  margin: 15px 0 8px;
+  text-wrap: balance;
 }
 .installation small {
-  font-size: clamp(13px, 1.02vw, 20px);
-  opacity: 0.9;
+  font-size: clamp(14px, 1.03vw, 20px);
+  color: var(--glint);
 }
 .brand {
   display: inline-flex;
-  width: min(190px, 90%);
-  height: min(100px, 13dvh);
-  border-radius: 5px;
+  justify-content: center;
+  width: min(172px, 90%);
+  height: clamp(60px, 12dvh, 122px);
 }
 .brand.light {
-  background: #fff4e2ee;
-  padding: 12px;
+  background: var(--paper);
+  padding: 12px 16px;
+  border-radius: 3px;
 }
 .brand img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -149,430 +259,468 @@
 .installation p,
 .project-info p {
   margin: 1.8vh 0;
-  font-size: clamp(16px, 1.28vw, 24px);
-  line-height: 1.95;
+  font-size: clamp(16px, 1.23vw, 23px);
+  line-height: 1.9;
 }
-.v2 .about-project,
-.project-info a {
-  border-bottom: 1px solid var(--accent);
-  gap: 16px;
+
+.brand:not(.light) img,
+.flight .brand img {
+  filter: drop-shadow(0 1px 0.4px #ffffff4a) drop-shadow(0 2px 0.5px #18120de0)
+    drop-shadow(1px 4px 5px #0009);
 }
-.project-info {
+.v2 .flight .brand {
+  background: none;
+  padding: 0;
+  height: clamp(94px, 16dvh, 168px);
+  width: auto;
+  aspect-ratio: 1;
+}
+.v2 .about-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  border-radius: 60px;
+  background: color-mix(in srgb, var(--ink) 71%, transparent);
+  border: 1px solid color-mix(in srgb, var(--glint) 62%, transparent);
+  font-size: clamp(15px, 1.12vw, 21px);
+  height: 48px;
+  padding-inline: 20px 9px;
+  text-shadow: none;
+}
+.about-project svg {
+  background: var(--glint);
+  color: var(--ink);
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  stroke-width: 1.75;
+}
+.v2 .project-info a {
+  border-bottom: 1px solid var(--glint);
+  gap: 14px;
+}
+.v2 .project-info {
   width: min(550px, 92vw);
-  background: var(--brand);
-  padding: clamp(20px, 4vw, 60px);
+  background: var(--ink);
+  color: var(--paper);
+  padding: clamp(20px, 4vw, 52px);
+  border-color: color-mix(in srgb, var(--glint) 36%, transparent);
 }
 .project-info h2 {
   font-size: 28px;
 }
 .project-info h3 {
-  color: var(--accent);
+  color: var(--glint);
 }
 .project-info a {
-  margin-inline-end: 20px;
+  margin-inline-end: 18px;
 }
-.flying {
+.flying,
+.spritz {
   position: fixed;
+  inset: 0 auto auto 0;
   z-index: 9999;
+  max-width: none;
   object-fit: contain;
   pointer-events: none;
-  filter: drop-shadow(0 12px 12px #0005);
 }
-.fizz .installation {
-  flex-direction: row-reverse;
-  align-self: flex-end;
-  width: 59%;
-  gap: 0;
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: center;
+.spritz {
+  z-index: 10000;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid #ffcf7e;
+  box-shadow: 0 0 5px #ffce72;
 }
+
+/* Each commission retains its own interior, palette and entry motion. */
+.ribbon {
+  --ink: #1d0d07;
+  --glint: #e6ad73;
+  --paper: #fff4e1;
+}
+.ribbon .brand.light {
+  border-radius: 50%;
+  padding: 10px 20px;
+}
+.grill {
+  --ink: #351108;
+  --glint: #ffc084;
+  --paper: #fff1da;
+}
+.grill .brand.light {
+  box-shadow: 0 5px var(--brand);
+}
+:is(.diamond, .column, .book, .pleat, .print, .ribbon) .installation:lang(en) h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+:is(.beam, .connect, .signal, .pulse, .portal) .installation small:lang(en) {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.05em;
+}
+:is(.flight, .spring, .petal) .brand.light {
+  border-radius: 44% / 76%;
+}
+.paint .installation article::after {
+  content: "";
+  display: block;
+  width: 7em;
+  height: 5px;
+  margin-block-start: 1.5em;
+  background: linear-gradient(
+    90deg,
+    #903a25 20%,
+    #efa974 20% 40%,
+    #696959 40% 60%,
+    #d7d4b1 60% 80%,
+    #ced9e1 80%
+  );
+}
+
+.v2 .grill .brand.light {
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 2px #160c07);
+}
+.v2 .showroom:not(.fizz) .interior:has(.room-photo) {
+  overflow: hidden;
+  background: var(--ink);
+}
+.room-photo {
+  position: absolute;
+  width: max(100%, calc(var(--room-scale) * 100dvh));
+  top: 50%;
+  left: 50%;
+  aspect-ratio: var(--room-proportion);
+  transform: translate(-50%, calc(-1 * var(--room-center)));
+  background: var(--exposure) center/100% 100% no-repeat;
+  pointer-events: none;
+}
+
 .fizz .interior {
-  background-position: 0 50%;
+  background-position: left center;
+  background-size: max(82vw, 110dvh) auto;
+  background-color: #0e0d09;
 }
-.fizz .interior:after {
-  background: linear-gradient(#07040388, transparent 25%, transparent);
-}
-.fizz article,
-.fizz .screen-area {
-  width: 100%;
-}
-.fizz article {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  justify-content: space-between;
-  margin-bottom: 2vh;
-}
-.fizz article p,
-.v2 .fizz h1 {
-  display: none;
-}
-.fizz .brand {
-  width: 84px;
-  height: 64px;
-}
-.fizz .brand img {
-  object-fit: contain;
+.fizz .interior::after {
+  background: linear-gradient(
+    180deg,
+    #0704037d,
+    transparent 24%,
+    transparent 51%,
+    #0d0603c7 78%,
+    #0d0603f5
+  );
 }
 .can-target {
   position: absolute;
-  left: 9%;
-  top: 13%;
-  width: 29%;
-  height: 72%;
+  left: 8%;
+  top: 17%;
+  width: 24%;
+  height: 61%;
 }
-@media (orientation: portrait), (max-width: 760px) {
-  .showroom {
-    padding-inline: 5%;
-    display: block;
-  }
-  .showroom .interior {
-    position: fixed;
-  }
-  .installation,
-  .fizz .installation {
-    flex-direction: column;
-    gap: 24px;
-    width: 100%;
-    margin: 4vh auto;
-  }
-  .screen-area,
-  .installation article {
-    width: 100%;
-  }
-  .installation article {
-    text-align: center;
-  }
-  .installation .brand {
-    height: 68px;
-    width: 136px;
-  }
-  .gallery,
-  .thumbs {
-    gap: 7px;
-  }
-  .v2 .thumbs button {
-    width: clamp(69px, 16vw, 115px);
-    font-size: 12px;
-  }
-  .fizz .interior {
-    background-image: url(/walk/sip-tall.webp);
-    background-position: center top;
-    background-size: 100% auto;
-  }
-  .fizz .installation {
-    margin-top: min(65vw, 34dvh);
-  }
-  .fizz article {
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: center;
-  }
-  .fizz .brand {
-    width: 52px;
-    height: 46px;
-  }
-  .can-target {
-    width: 44%;
-    left: 17%;
-    top: 5vw;
-    height: 61vw;
-  }
-  .fizz .thumbs button {
-    width: calc((100% - 28px) / 5);
-    font-size: 11px;
-  }
-  .fizz .gallery > button {
-    display: none;
-  }
-  .fizz .thumbs {
-    width: 100%;
-  }
+.fizz article {
+  align-self: end;
 }
-@media (max-height: 550px) and (orientation: landscape) {
-  .v2 .showroom {
-    padding-inline: 4vw;
-  }
-  .showroom .return {
-    font-size: 12px;
-    min-height: 30px;
-  }
-  .installation {
-    margin-block: 0;
-  }
+.fizz article p,
+.fizz article small,
+.fizz article .brand {
+  display: none;
+}
+.v2 .fizz h1 {
+  font-size: clamp(22px, 2vw, 36px);
+}
+.v2 .fizz .thumbs button {
+  width: clamp(76px, min(8.2vw, 11dvh), 136px);
+}
+.v2 .fizz .thumbnail {
+  max-height: calc(var(--rail) - 30px);
+}
+.fizz .thumbs {
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.fizz .thumbs button {
+  line-height: 1.35;
+}
+@media (max-width: 930px), (max-height: 560px) {
   .installation p {
-    font-size: 13px;
+    font-size: 15px;
     line-height: 1.65;
   }
   .v2 .installation h1 {
-    font-size: 19px;
-    margin: 6px auto;
+    font-size: clamp(20px, 2.35vw, 30px);
+    margin: 8px 0 4px;
   }
   .installation small {
-    font-size: 12px;
-  }
-  .installation .brand {
-    width: 92px;
-    height: 36px;
+    font-size: 14px;
   }
   .v2 .about-project {
-    font-size: 13px;
-    min-height: 32px;
+    height: 44px;
+    font-size: 14px;
+    gap: 12px;
+    padding-inline: 15px 7px;
   }
-  .fizz .brand {
+  .brand {
+    height: 70px;
+    max-width: 134px;
+  }
+  .v2 .return {
+    font-size: 14px;
+  }
+}
+@media (max-width: 720px) {
+  .jc.v2[data-page="project"] .switcher {
     display: none;
   }
-  .fizz article {
-    margin-bottom: 0;
+}
+@media (orientation: portrait), (max-width: 670px) {
+  .showroom {
+    --gutter: var(--rim);
+    --rail: clamp(56px, 8.6dvh, 75px);
+    --screen-height: clamp(124px, min(59vw, 39dvh), 530px);
+    --actions: 50px;
   }
-  .zoom img {
-    max-height: 45dvh;
+  .installation {
+    display: flex;
+    flex-direction: column;
+    padding-top: 4px;
+  }
+  .screen-area {
+    flex: none;
+    width: 100%;
+    padding-top: 0;
+  }
+  .installation article {
+    flex: none;
+    width: 100%;
+    padding: clamp(14px, 2.9dvh, 34px) 1vw var(--bottom);
+    text-align: start;
+    align-self: start;
+  }
+  .v2 .installation h1 {
+    font-size: clamp(22px, 4vw, 32px);
+    margin: 8px 0 3px;
+  }
+  .installation p {
+    margin: 10px 0 14px;
+    font-size: clamp(15px, 2.1vw, 18px);
+    line-height: 1.8;
+  }
+  .brand {
+    height: clamp(60px, 9dvh, 106px);
+    width: clamp(105px, 30vw, 160px);
+  }
+  .v2 .flight .brand {
+    height: clamp(84px, 12dvh, 128px);
+  }
+  .v2 .installation .brand {
+    display: flex;
+  }
+  .showroom .interior::after {
+    background: linear-gradient(
+      #0404089c,
+      #04040632 35%,
+      color-mix(in srgb, var(--ink) 88%, transparent) 63%,
+      var(--ink)
+    );
+  }
+  .gallery {
+    margin-top: clamp(8px, 1.55dvh, 16px);
+  }
+  .v2 .thumbs button {
+    width: clamp(68px, min(16vw, 12dvh), 100px);
+  }
+  .v2 .zoom svg {
+    width: 19px;
+    height: 19px;
+    padding: 6px;
+    bottom: 6px;
+    right: 6px;
+  }
+  .fizz .interior {
+    background-image: url(/walk/sip-tall.webp);
+    background-size: cover;
+    background-position: center 30%;
+  }
+  .fizz .can-target {
+    left: 25%;
+    width: 50%;
+    top: 8%;
+    height: 37%;
+  }
+  .fizz article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .v2 .fizz .installation .brand {
+    width: 86px;
+    height: 68px;
+  }
+  .fizz article h1 {
+    grid-column: 1;
+    margin-top: 0;
+  }
+  .fizz article .about-project {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .fizz article small,
+  .fizz article p {
+    display: block;
+    grid-column: 1/-1;
+  }
+  .v2 .fizz .thumbs button {
+    width: clamp(75px, 18vw, 108px);
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .showroom {
+    --gutter: max(14px, 3vw);
+    --actions: 44px;
+    --rail: 54px;
+    --screen-height: max(114px, min(36vw, calc(100dvh - var(--head) - var(--bottom) - 116px)));
+  }
+  .installation article {
+    align-self: start;
+  }
+  .v2 .installation .brand {
+    height: 56px;
+    max-width: 114px;
+  }
+  .v2 .installation .brand.light {
+    padding: 6px;
+  }
+  .v2 .installation h1 {
+    font-size: 19px;
+  }
+  .installation p {
+    display: none;
+  }
+  .installation small {
+    display: block;
+    line-height: 1.45;
+    margin: 5px 0 8px;
+  }
+  .fizz article {
+    align-self: end;
   }
   .gallery {
     margin-top: 6px;
   }
-}
-.fizz .interior {
-  background-color: #090502;
-  background-repeat: no-repeat;
-}
-.fizz .brand {
-  background: none;
-  padding: 0;
-}
-.grill .interior:after {
-  background: linear-gradient(90deg, #36160722 25%, #3e150ace 71%, #200900ef);
-}
-.grill .installation .brand {
-  background: #ffe8d0;
-}
-@media (orientation: portrait), (max-width: 760px) {
-  .fizz .installation {
-    flex-direction: column-reverse;
+  .v2 .fizz .thumbs button {
     gap: 2px;
-  }
-  .fizz .brand {
-    width: 45px;
-  }
-  .fizz article {
-    justify-content: space-between;
-  }
-  .fizz .about-project {
-    font-size: 13px;
-  }
-  .fizz article small {
-    max-width: 37%;
-    line-height: 1.45;
-  }
-}
-.spritz {
-  position: fixed;
-  z-index: 10000;
-  width: 8px;
-  height: 8px;
-  border-radius: 100%;
-  border: 1px solid #ffcf7e;
-  box-shadow: 0 0 5px #ffce72;
-  pointer-events: none;
-}
-.interior {
-  background-repeat: no-repeat;
-}
-.interior:after {
-  background:
-    linear-gradient(#130c099c, transparent 28%, #08040299),
-    linear-gradient(90deg, transparent 21%, #100d10ac 67%, #110d0ce6);
-}
-@media (min-width: 900px) and (orientation: landscape) {
-  :is(.flight, .ribbon, .pleat, .paint, .column, .pulse, .split, .network) .installation {
-    flex-direction: row-reverse;
-  }
-  :is(.flight, .ribbon, .pleat, .paint, .column, .pulse, .split, .network) .interior:after {
-    transform: scaleX(-1);
-  }
-  :is(.flight, .spring, .petal, .diamond) .installation {
-    margin-inline: 1vw;
-  }
-  .flight .display {
-    padding: 12px;
-    background: linear-gradient(140deg, #ecd3ab, #564028 36%, #d9ae76);
-    border-radius: 7vw;
-    box-shadow:
-      0 0 0 8px #24170db3,
-      0 15px 40px #0009;
-  }
-  .flight .zoom,
-  .flight .zoom img {
-    border-radius: 6.6vw;
-    overflow: hidden;
-  }
-  .flight .display {
-    border-radius: 24px;
-  }
-  .flight .zoom,
-  .flight .zoom img {
-    border-radius: 12px;
-  }
-  .rise .display,
-  .signal .display,
-  .pulse .display,
-  .connect .display {
-    border: 1px solid var(--accent);
-    padding: 5px;
-    box-shadow: 0 0 25px -10px var(--accent);
-  }
-  .diamond .screen-area,
-  .deck .screen-area,
-  .beam .screen-area,
-  .portal .screen-area {
-    position: relative;
-  }
-  .diamond .display {
-    background: #0c1519;
-    border: 1px solid #d4b57a;
-    padding: 1vw;
-    box-shadow: 0 20px 50px #080a0dcc;
-  }
-  .beam .installation {
-    align-items: end;
-    margin-bottom: 6vh;
-  }
-  .beam .display:before,
-  .portal .display:before {
-    content: "";
-    position: absolute;
-    inset: -5% -2%;
-    border: 1px solid var(--accent);
-    box-shadow: 0 0 18px var(--accent);
-    pointer-events: none;
-  }
-  .petal .zoom,
-  .spring .zoom,
-  .ribbon .zoom {
-    padding: 8px;
-    background: #faf1e5;
-    border-radius: 6px;
-  }
-  .print .zoom,
-  .fold .zoom,
-  .book .zoom,
-  .deck .zoom,
-  .network .zoom {
-    border: 8px solid #f8f1de;
-    border-radius: 2px;
-    box-shadow:
-      8px 8px #cab89f,
-      13px 13px #5b3d29;
-  }
-  .pleat .installation article,
-  .petal .installation article,
-  .book .installation article,
-  .column .installation article {
-    border-inline-start: 1px solid #f2dfbd85;
-    padding-inline: 2vw;
-  }
-  .split .installation article,
-  .network .installation article,
-  .rise .installation article {
-    padding: 2vw;
-    background: #0918119e;
-    border-top: 2px solid var(--accent);
-  }
-  .paint .installation article {
-    border-bottom: 7px solid transparent;
-    border-image: linear-gradient(
-        90deg,
-        #903a25 20%,
-        #efa974 20% 40%,
-        #696959 40% 60%,
-        #d7d4b1 60% 80%,
-        #ced9e1 80%
-      )
-      1;
-  }
-  .signal article,
-  .pulse article {
-    font-family: monospace;
-  }
-}
-@media (orientation: portrait) {
-  .interior:after {
-    background: linear-gradient(0deg, #100a07e6 0%, #0c080765 79%, #11090577);
-  }
-  .showroom:not(.fizz) .screen-area {
-    margin-block: 4vh 3vh;
-  }
-  .flight .display,
-  .diamond .display {
-    padding: 6px;
-    border: 1px solid var(--accent);
-    border-radius: 12px;
-  }
-}
-@media (orientation: landscape) and (max-width: 760px) {
-  .showroom {
-    display: flex;
-  }
-  .installation,
-  .fizz .installation {
-    margin: 0;
-    flex-direction: row;
-    width: 100%;
-  }
-  .installation article {
-    width: 33%;
-  }
-  .screen-area {
-    width: 63%;
-  }
-  .showroom:not(.fizz) .brand {
-    display: none;
-  }
-  .fizz .interior {
-    background-image: var(--scene);
-    background-size: cover;
-  }
-  .fizz .installation {
-    width: 56%;
-    flex-direction: column-reverse;
-    gap: 0;
-  }
-  .fizz .screen-area,
-  .fizz article {
-    width: 100%;
-  }
-}
-@media (orientation: portrait) {
-  .v2 .fizz .return {
-    position: absolute;
-    right: var(--rim);
-    top: var(--head);
-    max-width: 46%;
-    font-size: 14px;
-    line-height: 1.65;
-    text-align: start;
-  }
-  .fizz .installation {
-    margin-top: min(70vw, 37dvh);
-  }
-  .fizz .interior {
-    background-position: center top;
-    background-size: 100% auto;
-  }
-  .v2 .fizz .installation article {
-    gap: 4px;
   }
 }
 @media (max-width: 359px) {
-  .v2 .fizz .return {
-    font-size: 12px;
+  .showroom {
+    --gutter: 12px;
   }
-  .fizz article small {
-    font-size: 11px;
+  .v2 .room-actions .return {
+    font-size: 13px;
   }
-  .v2 .fizz .about-project {
-    font-size: 12px;
-    gap: 4px;
+  .gallery {
+    gap: 5px;
+  }
+  .v2 .thumbs button {
+    width: 62px;
+  }
+  .jc[data-page="project"] .mast {
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  }
+  .jc[data-page="project"] .mast .utilities {
+    gap: 1px;
+  }
+  .jc[data-page="project"] .mast .identity {
+    max-width: 42vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2 .zoom img {
+    animation: none;
+  }
+}
+
+/* The glass hinge is excluded from both the image and its controls. */
+@media (horizontal-viewport-segments: 2) {
+  .jc.v2[data-page="project"] .switcher {
+    display: none;
+  }
+  .jc.v2 .showroom {
+    --left-leaf: env(viewport-segment-width 0 0, 50vw);
+    --right-leaf: env(viewport-segment-width 1 0, 50vw);
+    --gutter: clamp(12px, 2vw, 28px);
+    --screen-height: min(calc(var(--right-leaf) * 0.64), 41dvh);
+  }
+  .jc.v2 .installation {
+    display: grid;
+    grid-template-columns: minmax(0, calc(var(--left-leaf) - 2 * var(--gutter))) minmax(
+        0,
+        calc(var(--right-leaf) - 2 * var(--gutter))
+      );
+    gap: 0;
+    justify-content: space-between;
+    padding-inline: var(--gutter);
+  }
+  .jc.v2 .installation article {
+    width: auto;
+    align-self: center;
+  }
+  .jc.v2 .installation .screen-area {
+    padding-top: 5dvh;
+  }
+  .jc.v2 .gallery {
+    gap: 6px;
+  }
+  .jc.v2 .room-actions {
+    max-width: var(--left-leaf);
+  }
+  .jc.v2 .project-info[open],
+  .jc.v2 .fa-view[open] {
+    inset: 0 0 0 auto;
+    width: var(--right-leaf);
+    max-width: var(--right-leaf);
+    margin-inline: 0;
+  }
+}
+@media (vertical-viewport-segments: 2) {
+  .jc.v2 .showroom {
+    --upper-leaf: env(viewport-segment-height 0 0, 50dvh);
+    --lower-leaf: env(viewport-segment-height 0 1, 50dvh);
+    --screen-height: max(
+      80px,
+      min(55vw, calc(var(--upper-leaf) - var(--head) - var(--actions) - 12px))
+    );
+  }
+  .jc.v2 .installation {
+    display: flex;
+    flex-direction: column;
+  }
+  .jc.v2 .installation .screen-area {
+    padding-top: 0;
+    flex: none;
+    width: 100%;
+  }
+  .jc.v2 .installation .gallery {
+    margin-top: max(
+      12px,
+      calc(100dvh - var(--lower-leaf) - var(--head) - var(--actions) - var(--screen-height) + 8px)
+    );
+  }
+  .jc.v2 .installation article {
+    width: 100%;
+    flex: none;
+  }
+  .jc.v2 .project-info[open],
+  .jc.v2 .fa-view[open] {
+    inset: 0 0 auto;
+    height: var(--upper-leaf);
+    max-height: var(--upper-leaf);
+    margin-block: 0;
   }
 }

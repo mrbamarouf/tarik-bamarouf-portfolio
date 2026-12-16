@@ -1,177 +1,202 @@
-import { useLayoutEffect, useRef, type MutableRefObject } from "react";
-import { ChevronDown } from "lucide-react";
-import {
-  camera,
-  clamp,
-  project,
-  START,
-  END,
-  districts,
-  plots,
-  bySlug,
-  mark,
-  facade,
-  zoneAt,
-  slope,
-  type Visit,
-} from "./route";
+import { useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
+import { camera, clamp, smooth, START, END, districts, tenants, mark, type Visit } from "./route";
 import type { Language } from "@/lib/language";
+import type { createWalk } from "./engine3";
+import { SignatureEnd } from "./Reel";
 
-export const stride = 78;
-const range = (n: number, start: number, gap: number) =>
-  Array.from({ length: n }, (_, i) => start + i * gap);
-const props = [
-  ...range(12, 44, 4.2).map((at, i) => ({ at, side: -3.8, face: i % 3 === 2 ? "lamp" : "palm" })),
-  ...[48, 65, 82].map((at) => ({ at, side: -3.1, face: "sail" })),
-  ...range(7, 111.4, 9).flatMap((at) => [-1, 1].map((s) => ({ at, side: s * 3.74, face: "palm" }))),
-  ...[4, 13, 22, 34, 46, 55, 64, 74, 81, 90, 100, 110, 119, 129, 139, 149, 157, 165].flatMap(
-    (at, i) => [-1, 1].map((s) => ({ at, side: 3.05 * s, face: s < 0 && i % 2 ? "lamp" : "rose" })),
-  ),
-  { at: 42, side: 0, face: "gate" },
-];
+export const stride = 64;
 type Props = {
   language: Language;
   visit: Visit;
   live: MutableRefObject<Visit>;
-  enter: (slug: string, el: HTMLElement) => void;
+  active: boolean;
+  tracing: boolean;
+  night: boolean;
+  enter: (slug: string) => void;
   dismiss: () => void;
 };
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-export function District({ language, visit, live, enter, dismiss }: Props) {
-  const road = useRef<HTMLDivElement>(null),
-    initial = useRef(visit),
-    pointer = useRef({ x: 0, y: 0, s: 0, cancel: false });
+export function District({ language, visit, live, active, tracing, night, dismiss, enter }: Props) {
+  const road = useRef<HTMLDivElement>(null);
+  const pointer = useRef({ x: 0, y: 0, s: 0, cancel: false });
+  const initial = useRef(visit),
+    status = useRef({ night, active, tracing }),
+    invalidate = useRef<() => void>(() => {});
+  const [fallback, fallbackToList] = useState(false);
+  const [backdrop] = useState(() =>
+    visit.source === "/contact" ? "contact" : visit.source === "/about" ? "about" : "",
+  );
   const ar = language === "ar";
   function jump(at: number) {
+    dismiss();
     road.current?.scrollTo({
       top: (at - START) * stride,
       behavior: reduced() ? "instant" : "smooth",
     });
   }
   useLayoutEffect(() => {
-    const scroll = road.current!,
-      stage = scroll.firstElementChild as HTMLElement;
-    const aerial = stage.querySelector<HTMLElement>(".air")!,
-      street = stage.querySelector<HTMLElement>(".space")!,
-      hud = stage.querySelector<HTMLElement>(".miles")!;
-    const units = Array.from(street.querySelectorAll<HTMLElement>("[data-at]"), (el) => ({
-      el,
-      at: Number(el.dataset.at),
-      side: Number(el.dataset.side),
-      kind: el.dataset.kind,
-      level: Number(el.dataset.level || 0),
-      button: el.querySelector("button"),
-      art: el.querySelector<HTMLImageElement>("[data-src]"),
-    }));
-    let id = 0,
-      w = 0,
+    // Restore the last frame the visitor actually saw. An inert scroller can
+    // still receive momentum from the gesture that preceded opening a shop.
+    if (active && !status.current.active && road.current && live.current.top != null)
+      road.current.scrollTo({ top: live.current.top, behavior: "instant" });
+    status.current = { night, active, tracing };
+    if (active) invalidate.current();
+  }, [night, active, tracing, live]);
+  useLayoutEffect(() => {
+    if (fallback) return;
+    const scroll = road.current!;
+    const stage = scroll.querySelector<HTMLElement>(".viewport")!;
+    const canvas = stage.querySelector("canvas")!;
+    const end = stage.querySelector<HTMLElement>(".walk-finale")!;
+    const doors = stage.querySelector<HTMLElement>(".shop-doors")!;
+    const nav = Array.from(stage.querySelectorAll<HTMLButtonElement>(".miles button"));
+    let boot: typeof createWalk | undefined,
+      engine: ReturnType<typeof createWalk> | undefined,
+      id = 0,
+      disposed = false,
+      focus = initial.current.focus;
+    let w = 0,
       h = 0;
+    function fail(error: unknown) {
+      if (disposed) return;
+      console.warn("City rendering unavailable", error);
+      fallbackToList(true);
+    }
+    // Keep the directory usable even if a request stalls without an error.
+    const deadline = window.setTimeout(() => {
+      if (!disposed && !canvas.dataset.fitted) fail(new Error("Street loading timed out"));
+    }, 8500);
     function render() {
       id = 0;
-      const s = scroll.scrollTop / stride + START;
-      const p = camera(s, w, h),
-        f = p.focal,
-        unit = 80;
-      const air = clamp((-s - 1) / 7);
+      if (disposed || !status.current.active || document.hidden || !w || !h) return;
+      const s = Math.min(END, Math.max(START, scroll.scrollTop / stride + START));
+      const p = camera(s, w, h);
       live.current = { distance: s, yaw: p.yaw, top: scroll.scrollTop };
       stage.dataset.distance = s.toFixed(4);
       stage.dataset.zone = p.zone;
-      stage.style.setProperty("--air", String(air));
-      stage.style.setProperty("--travel", String(clamp(s / END) * 100) + "%");
-      stage.style.setProperty("--tide", String(clamp((s - 40) / 67) * 100) + "%");
-      street.style.perspective = f + "px";
-      street.style.perspectiveOrigin = "50% " + p.horizon * 100 + "%";
-      street.style.setProperty("--h", p.horizon * 100 + "%");
-      street.style.visibility = air === 1 ? "hidden" : "visible";
-      aerial.style.visibility = air === 0 ? "hidden" : "visible";
-      aerial.inert = air < 0.56;
-      street.inert = air >= 0.56;
-      hud.inert = air >= 0.56;
-      aerial.style.transform =
-        "scale(" + (1 + (1 - p.flight) * 0.52) + ") translateY(" + -7 * (1 - p.flight) + "%)";
-      for (const { el, at, side, kind, button, art, level } of units) {
-        const { depth, x } = project(p, at, side);
-        const floor = kind === "floor",
-          shop = kind === "shop",
-          rail = kind === "rail";
-        if (art && !art.hasAttribute("src") && depth < 56) art.src = art.dataset.src!;
-        if (depth > (floor ? 72 : 47) || depth < (floor || rail ? -10 : shop ? -1 : 0.15)) {
-          el.hidden = true;
-          continue;
+      // The signature arrives in the same scroll gesture as the last turn.
+      const fade = smooth((s - (END - 1.5)) / 1.5);
+      if (fade || end.style.opacity) {
+        end.style.opacity = fade ? String(fade) : "";
+        end.style.visibility = fade ? "visible" : "";
+        end.setAttribute("aria-hidden", String(fade < 0.6));
+        stage.toggleAttribute("data-finale", fade >= 0.6);
+        doors.inert = fade >= 0.6;
+      }
+      nav.forEach((node) =>
+        node.setAttribute(
+          "aria-current",
+          s >= 0 && node.dataset.zone === p.zone ? "location" : "false",
+        ),
+      );
+      // Fetch Three immediately, but keep shader compilation and geometry
+      // construction off the critical path of the hand-written signature.
+      if (!engine && boot && !status.current.tracing) {
+        try {
+          engine = boot(canvas, stage, queue);
+          queue();
+        } catch (e) {
+          fail(e);
         }
-        el.hidden = false;
-        const turn =
-          ((Math.atan(p.yaw) - Math.atan(slope(at + (floor || rail ? 4 : 0)))) * 180) / Math.PI;
-        const angle =
-          kind === "infill"
-            ? turn - Math.sign(side) * 89
-            : shop
-              ? turn - Math.sign(side) * 75
-              : rail
-                ? turn - 90
-                : turn;
-        const rise = level * 7.3 * p.height;
-        el.style.transform =
-          "translate3d(" +
-          x * unit +
-          "px," +
-          (p.eye - rise) * unit +
-          "px," +
-          (f - depth * unit) +
-          "px) rotateY(" +
-          angle +
-          "deg)" +
-          (floor ? " rotateX(90deg)" : shop ? " scaleY(" + p.height + ")" : "");
-        el.style.zIndex = String(
-          (floor ? 180 : kind === "infill" ? 440 : 500) -
-            Math.round(depth * 6) +
-            (kind === "prop" ? 1 : 0),
-        );
-        el.style.opacity = String(clamp((47 - depth) / (el.classList.contains("gate") ? 4 : 12)));
-        if (button) button.tabIndex = depth > Math.abs(x) * 1.55 && depth < 27 ? 0 : -1;
+        return;
+      }
+      if (engine) {
+        try {
+          engine.render(p, w, h, status.current.night);
+        } catch (e) {
+          fail(e);
+          return;
+        }
+        stage.dataset.renderer = "webgl";
+        if (canvas.dataset.fitted) window.clearTimeout(deadline);
+        if (focus) {
+          stage
+            .querySelector<HTMLButtonElement>('[data-door="' + focus + '"]')
+            ?.focus({ preventScroll: true });
+          focus = undefined;
+        }
       }
       if (import.meta.env.DEV)
         (
           window as Window & {
-            __walkAudit?: { sample: (s: number, z: string, inside: boolean) => void };
+            __walkAudit?: {
+              sample: (s: number, z: string, inside: boolean) => void;
+            };
           }
         ).__walkAudit?.sample(clamp(s / END), p.zone, !!document.querySelector(".showroom"));
     }
     function queue() {
-      if (!id) id = requestAnimationFrame(render);
+      if (!disposed && !id) id = requestAnimationFrame(render);
     }
     function size() {
       w = stage.clientWidth;
       h = stage.clientHeight;
       queue();
     }
+    invalidate.current = queue;
+    scroll.scrollTop = ((initial.current.distance ?? START) - START) * stride;
     const obs = new ResizeObserver(size);
     obs.observe(stage);
-    scroll.scrollTop = ((initial.current.distance ?? START) - START) * stride;
     size();
-    cancelAnimationFrame(id);
-    render();
-    const focus = initial.current.focus;
-    if (focus)
-      units.find((u) => u.button?.dataset.door === focus)?.button?.focus({ preventScroll: true });
     scroll.addEventListener("scroll", queue, { passive: true });
+    document.addEventListener("visibilitychange", queue);
+    canvas.addEventListener("webglcontextlost", fail);
+    import("./engine3")
+      .then(({ createWalk }) => {
+        if (disposed) return;
+        boot = createWalk;
+        queue();
+      })
+      .catch(fail);
     return () => {
-      scroll.removeEventListener("scroll", queue);
+      disposed = true;
+      window.clearTimeout(deadline);
       obs.disconnect();
+      scroll.removeEventListener("scroll", queue);
+      canvas.removeEventListener("webglcontextlost", fail);
+      document.removeEventListener("visibilitychange", queue);
       cancelAnimationFrame(id);
+      engine?.destroy();
     };
-  }, [live]);
+  }, [live, fallback]);
+  if (fallback)
+    return (
+      <div className="walk accessible-city" dir={ar ? "rtl" : "ltr"} inert={!active}>
+        {districts.map((d) => (
+          <section key={d.key}>
+            <h2>{d[language]}</h2>
+            {tenants
+              .filter((t) => t.zone === d.key)
+              .map(({ entry, at }) => (
+                <button
+                  key={entry.slug}
+                  onClick={() => {
+                    live.current = { distance: at - 9 };
+                    enter(entry.slug);
+                  }}
+                >
+                  <img className={entry.panel} src={mark(entry.slug)} alt="" loading="lazy" />
+                  <bdi>{entry.name}</bdi>
+                </button>
+              ))}
+          </section>
+        ))}
+        <SignatureEnd ar={ar} />
+      </div>
+    );
   return (
     <div
       className="walk"
       ref={road}
+      inert={!active}
+      data-stride={stride}
       tabIndex={0}
       aria-label={ar ? "المدينة" : "City"}
       onWheel={dismiss}
       onTouchMove={dismiss}
       onKeyDown={(e) => {
         if (e.altKey || e.metaKey || e.ctrlKey) return;
-        const d: Record<string, number> = {
+        const delta: Record<string, number> = {
           ArrowUp: -95,
           ArrowDown: 95,
           PageDown: 510,
@@ -179,10 +204,10 @@ export function District({ language, visit, live, enter, dismiss }: Props) {
           Home: -1e6,
           End: 1e6,
         };
-        if (e.key in d) {
+        if (e.key in delta) {
           e.preventDefault();
           dismiss();
-          road.current!.scrollBy({ top: d[e.key] });
+          road.current!.scrollBy({ top: delta[e.key] });
         }
       }}
       onPointerDownCapture={(e) => {
@@ -201,142 +226,46 @@ export function District({ language, visit, live, enter, dismiss }: Props) {
         pointer.current.cancel = true;
       }}
     >
-      <div className="viewport">
-        <div className="panorama" />
-        <div className="space">
-          {[-1, 1].map((side) => (
-            <div
-              className="colonnade"
-              key={side}
-              data-kind="shop"
-              data-at={153}
-              data-side={side * 4.4}
-            />
-          ))}
-          <div className="endcap" data-kind="prop" data-side={0} data-at={160} />
-          {range(25, -8, 8).map((at) => (
-            <div key={at} className="ground" data-kind="floor" data-side={0} data-at={at}>
-              <svg viewBox="0 0 800 640" preserveAspectRatio="none">
-                <path d="M400 645 C400 465 337 400 400 318 S400 125 400 -4" />
-              </svg>
-            </div>
-          ))}
-          {range(7, 40, 8)
-            .concat([148, 156, 164, 172])
-            .map((at) => (
-              <div key={at} className="quay" data-kind="rail" data-side={-3.84} data-at={at} />
-            ))}
-          {plots.map(({ face, at, level, side, slug }) => {
-            const entry = slug ? bySlug(slug)?.entry : null;
-            const zone = zoneAt(at);
-            const board = (
-              <>
-                <img
-                  className="wall"
-                  draggable={false}
-                  data-src={facade(face)}
-                  alt=""
-                  onError={(e) => {
-                    e.currentTarget.hidden = true;
-                  }}
-                />
-                {entry && (
-                  <>
-                    <span className={"plaque " + entry.panel}>
-                      <img
-                        src={mark(entry.slug)}
-                        alt={entry.name}
-                        draggable={false}
-                        onError={(e) => {
-                          e.currentTarget.hidden = true;
-                          e.currentTarget.nextElementSibling!.removeAttribute("hidden");
-                        }}
-                      />
-                      <small hidden>{entry.name}</small>
-                    </span>
-                    {entry.slug === "sip" && (
-                      <img className="tin" src="/walk/can.webp" alt="" draggable={false} />
-                    )}
-                  </>
-                )}
-              </>
-            );
-            return (
-              <div key={face + at} style={{ display: "contents" }}>
-                {zone !== "waterfront" && !level && (
-                  <div
-                    data-kind="infill"
-                    data-at={at}
-                    data-side={side * 5.32}
-                    className={"infill " + zone}
-                  />
-                )}
-                <div
-                  key={face + at}
-                  data-at={at}
-                  data-side={side * (zone === "waterfront" ? 4.14 : 4.08)}
-                  data-level={level}
-                  data-kind="shop"
-                  className={"front " + zone + " " + face}
-                >
-                  {entry ? (
-                    <button
-                      data-door={entry.slug}
-                      aria-label={entry.name}
-                      onClick={(e) => {
-                        const a = pointer.current;
-                        if (e.detail && (a.cancel || Math.abs(road.current!.scrollTop - a.s) > 5))
-                          return;
-                        enter(entry.slug, e.currentTarget);
-                      }}
-                    >
-                      {board}
-                    </button>
-                  ) : (
-                    <div>{board}</div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-          {props.map(({ at, side, face }) => (
-            <div
-              className={"prop " + face}
-              key={at + "_" + side}
-              data-kind="prop"
+      <div className="viewport" data-end={END}>
+        <div className="street-arrival" data-from={backdrop} role="status">
+          <span className="sr-only">{ar ? "جارٍ تجهيز المدينة" : "Preparing the city"}</span>
+        </div>
+        <canvas aria-hidden="true" />
+        <div className="shop-doors">
+          {tenants.map(({ entry, at }) => (
+            <button
+              key={entry.slug}
+              hidden
+              data-door={entry.slug}
               data-at={at}
-              data-side={side}
-              aria-hidden
+              aria-label={entry.name}
+              onClick={(e) => {
+                const a = pointer.current;
+                if (e.detail && (a.cancel || Math.abs(road.current!.scrollTop - a.s) > 5)) return;
+                enter(entry.slug);
+              }}
             >
-              <img src={"/walk/" + face + ".webp"} alt="" draggable={false} />
-            </div>
-          ))}
-        </div>
-        <div className="air">
-          <picture>
-            <source media="(orientation: portrait)" srcSet="/walk/tall.webp" />
-            <img src="/walk/sky.webp" alt="" fetchPriority="high" draggable={false} />
-          </picture>
-          <div className="sunshine" />
-          {districts.map((d) => (
-            <button key={d.key} className={"jump " + d.key} onClick={() => jump(d.at)}>
-              {d[language]}
-              <i />
+              <span className="plaque">
+                <img src={mark(entry.slug)} loading="lazy" alt="" draggable={false} />
+              </span>
+              {entry.slug === "sip" && (
+                <img className="tin" src="/walk/can.webp" alt="" loading="lazy" draggable={false} />
+              )}
             </button>
           ))}
-          <button className="descend" onClick={() => jump(0)}>
-            {ar ? "مرّر للتجوّل" : "Scroll to explore"}
-            <ChevronDown />
-          </button>
         </div>
-        <div className="miles" dir="rtl">
+        <SignatureEnd ar={ar} />
+        <nav
+          className="miles"
+          aria-label={ar ? "أحياء المدينة" : "Districts"}
+          dir={ar ? "rtl" : "ltr"}
+        >
           {districts.map((d) => (
-            <button key={d.key} onClick={() => jump(d.at)}>
+            <button key={d.key} data-zone={d.key} onClick={() => jump(d.at)}>
               {d[language]}
             </button>
           ))}
-          <i />
-        </div>
+        </nav>
       </div>
       <div aria-hidden style={{ height: (END - START) * stride }} />
     </div>

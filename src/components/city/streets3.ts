@@ -1,0 +1,913 @@
+import * as T from "three";
+import { kit } from "./architecture";
+import type { Finishes as Palette } from "./finishes4";
+import { heritageDoor } from "./heritage";
+import { yachts } from "./waterfront";
+import { point, plots, streetLength as END, zoneAt, isVenue } from "./road3";
+import { frontage } from "./lens3";
+
+// Metres along the curve and signed offset to the right of the pedestrian.
+// A rigid building uses one frame. Kerbs and the quay follow the curve itself.
+function frame(s: number) {
+  const o = point(s),
+    a = point(s - 0.1),
+    b = point(s + 0.1);
+  const yaw = Math.atan2(a.x - b.x, a.z - b.z);
+  const c = Math.cos(yaw),
+    t = Math.sin(yaw);
+  const at = (d: number, y = 0, ahead = 0): [number, number, number] => [
+    o.x + d * c - ahead * t,
+    y,
+    o.z - d * t - ahead * c,
+  ];
+  return { at, yaw };
+}
+
+const P = (s: number, d: number, y = 0) => frame(s).at(d, y);
+const smooth = T.MathUtils.smoothstep;
+// When the reserved waterside address is leased, wrap the existing coping
+// and handrail around the new pier, keeping the camera centerline unchanged.
+const piers = plots.filter(
+  (p) => p.slug && !p.level && p.side < 0 && !isVenue(p.at) && zoneAt(p.at) === "waterfront",
+);
+const overPier = (s: number) => piers.some((p) => Math.abs(s - p.at) < 9);
+function coast(s: number) {
+  const shore = -27 + 19.4 * (smooth(s, 109, 126) - smooth(s, 230, 246));
+  let extension = 0;
+  for (const p of piers)
+    extension = Math.max(extension, 8.5 * (1 - smooth(Math.abs(s - p.at), 7.6, 13.5)));
+  return shore - extension;
+}
+const brass = 0xc08b51,
+  basalt = 0x303d42,
+  shell = 0xffead3,
+  sand = 0xe6c49c;
+type Build = ReturnType<typeof kit>;
+
+// Indexed ribbons have a single edge shared by neighbouring quads. The UVs
+// are measured in metres, including corners, so the ground never slides.
+function grid(
+  stage: T.Group,
+  mat: T.Material,
+  rows: number,
+  cols: number,
+  vertex: (i: number, j: number) => number[],
+) {
+  const positions: number[] = [],
+    coords: number[] = [],
+    indices: number[] = [];
+  for (let i = 0; i <= rows; i++) {
+    for (let j = 0; j <= cols; j++) {
+      const [x, y, z, u, v] = vertex(i, j);
+      positions.push(x, y, z);
+      coords.push(u, v);
+      if (i < rows && j < cols) {
+        const a = i * (cols + 1) + j,
+          b = a + cols + 1;
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new T.Float32BufferAttribute(coords, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mesh = new T.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  stage.add(mesh);
+  return mesh;
+}
+
+function paving(stage: T.Group, m: Palette) {
+  const from = -35,
+    length = END + 90;
+  // No bright lane markings. Broader, cooler stone and more open sky at the
+  // corniche blend naturally into the shade of the near buildings.
+  const colors: number[] = [];
+  const blue = new T.Color(0xc2cad2),
+    warm = new T.Color(0xf5e7cd);
+  const tint = new T.Color();
+  m.pavement.vertexColors = true;
+  const floor = grid(stage, m.pavement, length, 24, (i, j) => {
+    const s = i + from;
+    const t = (j - 12) / 12;
+    const edge = t < 0 ? -coast(s) : 28;
+    const d = t * (9.4 + (edge - 9.4) * t * t);
+    const [x, y, z] = P(s, d);
+    const opening = smooth(s, 105, 128) - smooth(s, 224, 253);
+    const width = 2.9 + smooth(s, 228, 248) * 2.58;
+    const shade = smooth(Math.abs(d), width - 1, width + 5);
+    const lift = (d < 0 ? 0.39 : 0.14) * opening;
+    const variation =
+      0.063 * Math.sin(0.48 * s + 0.115 * d) + 0.041 * Math.cos(0.19 * s - 0.47 * d);
+    tint.copy(warm).lerp(blue, smooth(s, 89, 197) * 0.64 + 0.29 * shade);
+    tint.multiplyScalar(1.08 + variation - shade * (0.47 - lift));
+    colors.push(tint.r, tint.g, tint.b);
+    return [x, y, z, x / 3.8, z / 3.8];
+  });
+  floor.geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  for (const sign of [-1, 1]) {
+    grid(stage, m.limestone, length, 1, (i, j) => {
+      const s = i + from,
+        y = (sign < 0 ? j - 1 : -j) * 2.6;
+      return [...P(s, sign < 0 ? coast(s) : 28, y), s / 3.3, y / 3.3];
+    });
+  }
+  // Continuous stone coping follows the return behind the first tower.
+  grid(stage, m.marble, 148, 1, (i, j) => {
+    const s = 106 + i;
+    return [...P(s, coast(s) + 0.38 * j, 0.17), s / 3.7, j * 0.1];
+  });
+  for (const edge of [0, 1]) {
+    grid(stage, m.marble, 148, 1, (i, j) => {
+      const s = 106 + i,
+        y = 0.17 * (edge ? 1 - j : j);
+      return [...P(s, coast(s) + 0.38 * edge, y), s / 3.7, y / 3.7];
+    });
+  }
+}
+
+// Anchoring shadows local to each footprint remain at the door even when
+// the moving sunlight's limited shadow atlas follows the next bend.
+function footings(stage: T.Group) {
+  const occupied = plots.filter((p) => p.slug && !p.level);
+  const shadow = new T.MeshBasicMaterial({
+    color: 0x120d0a,
+    depthWrite: false,
+    transparent: true,
+    toneMapped: false,
+  });
+  shadow.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec2 vFoot;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+       vFoot = (uv-.5)*vec2(12.6,10.6);`,
+      );
+    shader.fragmentShader =
+      "varying vec2 vFoot;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `float g=length(max(vec2(0.),abs(vFoot)-vec2(4.16,3.16)));
+       diffuseColor.a=(.37*exp(-1.81*g)+.34*exp(-9.*g))*(1.-smoothstep(1.42,2.06,g));
+       #include <opaque_fragment>`,
+      );
+  };
+  const base = new T.InstancedMesh(new T.PlaneGeometry(12.6, 10.6), shadow, occupied.length);
+  const t = new T.Object3D();
+  occupied.forEach((p, i) => {
+    const { x, z, rotation } = frontage(p.at, p.side);
+    const venue = isVenue(p.at);
+    const depth = venue ? 3.43 : 3.16;
+    t.scale.set(venue ? 1.486 : 1, depth / 3.16, 1);
+    t.position.set(x - depth * Math.sin(rotation), 0.012, z - depth * Math.cos(rotation));
+    t.rotation.set(-Math.PI / 2, 0, rotation);
+    t.updateMatrix();
+    base.setMatrixAt(i, t.matrix);
+  });
+  base.renderOrder = -1;
+  stage.add(base);
+}
+
+function seat(k: Build, m: Palette, s: number, d: number) {
+  const { at, yaw } = frame(s),
+    side = Math.sign(d);
+  const [x, , z] = at(d);
+  k.shadow(x, z, 3.18, 4.85);
+  for (const a of [-0.92, 0.92]) {
+    const [footX, , footZ] = at(d, 0, a);
+    k.shadow(footX, footZ, 2.05, 0.94);
+    k.box(...at(d, 0.051, a), 0.74, 0.102, 0.114, basalt, m.metal, yaw);
+    k.box(...at(d, 0.412, a), 0.78, 0.078, 0.119, basalt, m.metal, yaw);
+    for (const sign of [-1, 1])
+      k.beam(
+        at(d + 0.317 * sign, 0.063, a),
+        at(d + 0.249 * sign, 0.413, a),
+        0.084,
+        basalt,
+        m.metal,
+      );
+    k.box(...at(d + side * 0.32, 0.67, a), 0.06, 0.54, 0.08, brass, m.metal, yaw);
+  }
+  for (let i = 0; i < 6; i++)
+    k.box(...at(d - 0.32 + i * 0.125, 0.47), 0.112, 0.074, 2.46, 0xcf915f, m.wood, yaw);
+  for (const h of [0.73, 0.89])
+    k.box(...at(d + side * 0.26, h), 0.072, 0.129, 2.46, 0xc48652, m.wood, yaw);
+}
+
+function planter(k: Build, m: Palette, s: number, d: number) {
+  const { at, yaw } = frame(s);
+  const [x, , z] = at(d);
+  k.shadow(x, z, 2.55, 4.1);
+  k.box(...at(d, 0.034), 0.882, 0.074, 2.562, basalt, m.metal, yaw);
+  k.box(...at(d, 0.271), 0.98, 0.416, 2.68, shell, m.marble, yaw);
+  k.box(...at(d, 0.472), 1.008, 0.048, 2.709, sand, m.limestone, yaw);
+  k.box(...at(d, 0.49), 0.79, 0.03, 2.5, 0x42342a, m.plaster, yaw);
+  for (let i = 0; i < 11; i++) {
+    const [u, , v] = at(d + Math.sin(i * 3) * 0.19, 0, i * 0.225 - 1.13);
+    k.shrub(u, v, 0.5, 0.43 + 0.12 * Math.sin(s + i), i);
+  }
+  for (const sign of [-1, 1]) {
+    k.put(
+      m.spray,
+      m.blossom,
+      0xffd8de,
+      ...at(d + 0.44 * sign, 0.581, -0.02),
+      2.84,
+      0.68,
+      0.7,
+      -0.24,
+      yaw + (sign * Math.PI) / 2,
+      0,
+    );
+  }
+}
+
+function lamp(k: Build, m: Palette, s: number, d: number, modern = false) {
+  const { at, yaw } = frame(s);
+  const [x, , z] = at(d);
+  k.shadow(x, z, 1.35, 1.35);
+  k.put(k.cylinder, m.metal, basalt, x, 0.064, z, 0.158, 0.128, 0.158);
+  k.put(k.cylinder, m.metal, basalt, x, 0.244, z, 0.11, 0.268, 0.11);
+  if (modern) {
+    // Recess a narrow frosted lens in the dark column.
+    k.box(...at(d, 2.19), 0.132, 4.38, 0.161, basalt, m.metal, yaw);
+    for (const sign of [-1, 1]) {
+      k.box(...at(d, 3.39, sign * 0.081), 0.071, 1.73, 0.012, 0xffedcf, m.enamel, yaw);
+      k.box(...at(d + sign * 0.064, 3.421), 0.021, 1.916, 0.189, 0xb9b6ab, m.metal, yaw);
+    }
+    k.glow(x, 3.435, z + 0.112, 0.73, 2.49);
+    return;
+  }
+  k.put(k.cylinder, m.metal, basalt, x, 1.76, z, 0.061, 3.37, 0.061);
+  for (const [y, r] of [
+    [0.31, 0.15],
+    [0.54, 0.11],
+    [2.92, 0.09],
+    [3.14, 0.23],
+    [3.76, 0.29],
+  ]) {
+    k.put(k.cylinder, m.metal, brass, x, y, z, r, 0.071, r);
+  }
+  k.put(k.cylinder, m.enamel, 0xffefdc, x, 3.46, z, 0.106, 0.52, 0.106);
+  for (const y of [3.184, 3.693, 3.727])
+    k.box(...at(d, y), 0.37, 0.034, 0.37, basalt, m.metal, yaw);
+  k.box(...at(d, 3.449), 0.321, 0.51, 0.321, 0xf5eee4, m.glass, yaw);
+  for (const a of [-0.17, 0.17])
+    for (const b of [-0.17, 0.17])
+      k.box(...at(d + a, 3.45, b), 0.032, 0.62, 0.032, basalt, m.metal, yaw);
+  k.put(k.sphere, m.metal, basalt, x, 3.81, z, 0.26, 0.15, 0.26);
+  k.put(k.sphere, m.metal, brass, x, 4.01, z, 0.058, 0.12, 0.058);
+  k.glow(x, 3.46, z + 0.22, 1.65, 1.65);
+}
+
+function gate(stage: T.Group, k: Build, m: Palette) {
+  const { at, yaw } = frame(115);
+  const r = 3.95,
+    spring = 3.2;
+  const profile = new T.Shape();
+  profile.moveTo(-7.3, -0.05);
+  profile.lineTo(-7.3, 8.4);
+  profile.lineTo(7.3, 8.4);
+  profile.lineTo(7.3, -0.05);
+  profile.lineTo(r, -0.05);
+  profile.lineTo(r, spring);
+  profile.absarc(0, spring, r, 0, Math.PI, false);
+  profile.lineTo(-r, -0.05);
+  profile.closePath();
+  const geo = new T.ExtrudeGeometry(profile, {
+    depth: 2,
+    bevelEnabled: false,
+    curveSegments: 26,
+  });
+  const uv = geo.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 3.3, uv.getY(i) / 3.3);
+  const wall = new T.Mesh(geo, m.limestone);
+  wall.position.set(...at(0, 0, 1));
+  wall.rotation.y = yaw;
+  wall.castShadow = wall.receiveShadow = true;
+  stage.add(wall);
+  k.box(...at(0, 8.42), 14.9, 0.21, 2.34, shell, m.stucco, yaw);
+  for (let i = -7; i <= 7; i++) {
+    k.box(...at(i, 8.91), 0.65, 0.82, 2.01, sand, m.limestone, yaw);
+    k.box(...at(i, 9.34), 0.56, 0.12, 1.93, shell, m.stucco, yaw);
+  }
+  for (const side of [-1, 1]) {
+    k.box(...at(side * 7, 4.51), 2.25, 9.02, 3.12, sand, m.limestone, yaw);
+    for (const y of [0.31, 3.18, 8.25, 9.06])
+      k.box(...at(side * 7, y), 2.55, 0.24, 3.4, shell, m.stucco, yaw);
+    k.box(...at(side * (r + 0.19), spring / 2), 0.42, spring, 2.21, shell, m.stucco, yaw);
+    k.box(...at(side * (r + 0.19), spring), 0.72, 0.24, 2.43, sand, m.marble, yaw);
+    for (const face of [-1.06, 1.06]) {
+      for (let i = 0; i < 16; i++) {
+        const step = Math.PI / 32,
+          a = (i + 0.5) * step;
+        k.box(
+          ...at(side * 4.15 * Math.cos(a), spring + 4.15 * Math.sin(a), face),
+          0.44,
+          0.397,
+          0.23,
+          i % 2 ? shell : sand,
+          m.stucco,
+          yaw,
+          side * a,
+        );
+      }
+    }
+    lamp(k, m, 112.9, 5.14 * side);
+    const [x, , z] = at(side * 4.8, 0, -1.41);
+    for (const n of [-1, 1]) {
+      k.put(k.cylinder, m.metal, basalt, x + n * 0.3, 0.09, z, 0.16, 0.16, 0.16);
+      k.put(k.cylinder, m.enamel, shell, x + n * 0.3, 0.18, z, 0.135, 0.034, 0.135);
+    }
+    k.glow(x, 0.38, z + 0.22, 2.21, 2.36);
+    k.glow(x, 2.03, z + 0.26, 2.17, 5.1);
+    k.put(
+      m.spray,
+      m.blossom,
+      0xffe6dc,
+      ...at(5.89 * side, 7.83, -1.63),
+      4.65,
+      3.78,
+      1,
+      0,
+      yaw,
+      0.13 * side,
+    );
+    k.put(
+      m.spray,
+      m.blossom,
+      0xfbead7,
+      ...at(6.54 * side, 5.78, -1.69),
+      2.09,
+      3.83,
+      1,
+      0,
+      yaw,
+      -0.38 * side,
+    );
+  }
+}
+
+function oldTown(stage: T.Group, k: Build, m: Palette) {
+  // Recessed side streets between the freestanding shopfronts. The timber
+  // bays project from the plaster, with an actual shadow gap behind each.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 13; i++) {
+      const s = i * 9.8 - 10 + 1.5 * side,
+        { at, yaw } = frame(s);
+      const rows = 2 + ((i + (side > 0 ? 1 : 0)) % 3),
+        h = 3.3 * rows + 3.45;
+      const face = 14.2 + 0.86 * Math.sin(i * 7 + side);
+      const finish = i % 3 ? 0xffefd8 : 0xe5cdad;
+      const timber = i % 4 === 0 ? 0x38746d : i % 2 ? 0x7d533d : 0x5e412f;
+      k.box(...at(side * (face + 3.4), h / 2), 6.8, h, 12.2, finish, m.stucco, yaw);
+      k.box(...at(side * (face + 3.4), h), 7.1, 0.23, 12.38, sand, m.limestone, yaw);
+      k.box(...at(side * (face + 3.4), 0.58), 7.12, 1.16, 12.32, sand, m.limestone, yaw);
+      for (const a of [-2.35, 1.75]) {
+        // Double leaf joinery and a deep lintel in the alleys between shops.
+        k.box(...at(side * (face - 0.05), 1.56, a), 0.2, 3.12, 2.05, timber, m.wood, yaw);
+        k.box(...at(side * (face - 0.18), 0.056, a), 0.58, 0.112, 2.3, sand, m.limestone, yaw);
+        k.box(...at(side * (face - 0.194), 3.14, a), 0.356, 0.162, 2.452, sand, m.limestone, yaw);
+        for (const sign of [-1, 1]) {
+          k.box(
+            ...at(side * (face - 0.161), 1.55, a + sign * 1.051),
+            0.219,
+            3.11,
+            0.162,
+            sand,
+            m.limestone,
+            yaw,
+          );
+          const u = a + sign * 0.47;
+          k.box(...at(side * (face - 0.151), 1.538, u), 0.054, 2.87, 0.914, 0xb68761, m.wood, yaw);
+          for (const y of [0.738, 1.562, 2.383])
+            k.box(...at(side * (face - 0.18), y, u), 0.042, 0.708, 0.726, timber, m.wood, yaw);
+          k.box(
+            ...at(side * (face - 0.214), 1.471, a + sign * 0.139),
+            0.067,
+            0.239,
+            0.037,
+            brass,
+            m.metal,
+            yaw,
+          );
+        }
+        for (let level = 0; level < rows; level++) {
+          const mid = 5.1 + level * 3.3;
+          k.box(...at(side * (face - 0.31), mid, a), 0.79, 2.83, 2.84, timber, m.wood, yaw);
+          const tone = m.windowTypes[(i + 3 + (side > 0 ? 1 : 0)) % 6];
+          k.box(...at(side * (face - 0.734), mid, a), 0.094, 2.81, 2.81, tone, m.rawshan, yaw);
+          for (const sign of [-1, 1])
+            k.box(
+              ...at(side * (face - 0.46), mid + sign * 1.415, a),
+              1.06,
+              0.115,
+              3.06,
+              timber,
+              m.wood,
+              yaw,
+            );
+          if (level === 0 && (i % 2 === 0 || a > 0))
+            k.put(
+              m.spray,
+              m.blossom,
+              0xffe5ce,
+              ...at(side * (face - 0.951), mid - 1.65, a),
+              3.61,
+              2.08,
+              1,
+              0,
+              yaw - (side * Math.PI) / 2,
+            );
+        }
+      }
+    }
+  }
+  const blank = plots.find((p) => !p.slug && !p.level && p.at < 115);
+  if (blank) {
+    const { at, yaw } = frame(blank.at);
+    const door = new T.Group();
+    door.position.set(...at(8.9 * blank.side));
+    door.rotation.y = yaw - (blank.side * Math.PI) / 2;
+    stage.add(door);
+    const local = kit(door, m);
+    local.box(0, 3.23, -2.85, 7.5, 6.46, 5.7, shell, m.stucco);
+    local.box(0, 6.49, -2.85, 7.82, 0.24, 5.95, sand, m.limestone);
+    for (const x of [-2.72, 2.72]) {
+      local.box(x, 3.1, 0.06, 0.37, 6.2, 0.31, sand, m.limestone);
+      local.box(x, 5.91, 0.12, 0.59, 0.24, 0.47, shell, m.stucco);
+    }
+    heritageDoor(local, m, 0, 0, 1, true);
+    local.finish();
+  }
+  for (const [s, side] of [
+    [3, -1],
+    [23, 1],
+    [34, -1],
+    [44, 1],
+    [54, -1],
+    [65, 1],
+    [74, -1],
+    [82, 1],
+    [94, -1],
+    [104, 1],
+  ]) {
+    lamp(k, m, s, side * 5.56);
+    planter(k, m, s - 2.15, side * 5.78);
+    if (s % 2 === 0) seat(k, m, s - 2.14, side * 7.89);
+  }
+  for (const [s, d] of [
+    [6, -9],
+    [32, 8.7],
+    [72, 9],
+    [108, 9],
+  ]) {
+    const [x, , z] = P(s, d);
+    k.palm(x, z, 5.8 + 0.5 * Math.sin(s));
+  }
+  gate(stage, k, m);
+}
+
+function promenade(stage: T.Group, k: Build, m: Palette) {
+  for (let s = 109; s < 246; s++) {
+    const a = coast(s) + 0.19,
+      b = coast(s + 1) + 0.19;
+    for (const h of [0.44, 0.68, 0.91, 1.14])
+      k.beam(
+        P(s, a, h),
+        P(s + 1, b, h),
+        h === 1.14 ? 0.071 : 0.022,
+        h === 1.14 ? brass : 0x849da4,
+        m.metal,
+      );
+    if (s % 2 === 0 || s < 126 || s > 230) {
+      k.beam(P(s, a, 0.15), P(s, a, 1.14), 0.057, basalt, m.metal);
+      k.put(k.cylinder, m.metal, 0x888784, ...P(s, a, 0.183), 0.105, 0.048, 0.105);
+      k.put(k.cylinder, m.metal, 0x9b9a97, ...P(s, a, 1.078), 0.054, 0.048, 0.054);
+    }
+  }
+  for (let i = 0; i < 7; i++) {
+    const s = 127 + i * 16,
+      [x, , z] = P(s, -5.72);
+    if (overPier(s)) continue;
+    k.palm(x, z, 5.95 + 0.38 * Math.cos(s));
+    const { yaw } = frame(s);
+    for (const turn of [0, 1, 2, 3, 4, 5]) {
+      const a = yaw + (turn * Math.PI) / 3;
+      k.put(
+        m.spray,
+        m.blossom,
+        turn % 2 ? 0xfdecce : 0xd0aeaa,
+        x + 1.34 * Math.sin(a),
+        0.475,
+        z + 1.34 * Math.cos(a),
+        1.77,
+        0.58,
+        0.78,
+        -0.42,
+        a,
+        0.06 * Math.sin(s * turn),
+      );
+    }
+    for (const d of [-1.32, 1.32]) k.glow(x + d, 0.43, z + 0.11, 0.89, 0.46);
+    const pole = s + (i === 0 ? 3.23 : 4.86);
+    if (!overPier(pole)) lamp(k, m, pole, -6.31);
+    if (i < 6 && !overPier(s + 8)) seat(k, m, s + 8, -5.61);
+  }
+  for (const s of [130, 150, 170, 190, 210, 230]) {
+    planter(k, m, s, 6.7);
+    lamp(k, m, s + 2.4, 7.14);
+    const [x, , z] = P(s, 10.75);
+    k.palm(x, z, 5.89);
+  }
+  // Tensioned shade membranes, alternating high and low corners. All their
+  // supports stay on the waterside, leaving the route and the signs clear.
+  const canvas = new T.MeshStandardMaterial({
+    color: 0xffead6,
+    map: m.stucco.map,
+    normalMap: m.stucco.normalMap,
+    normalScale: new T.Vector2(0.11, 0.11),
+    roughness: 0.9,
+    side: T.DoubleSide,
+  });
+  canvas.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec2 vCanvas;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `
+      #include <begin_vertex>
+      vCanvas = uv;
+    `,
+      );
+    shader.fragmentShader =
+      "varying vec2 vCanvas;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      vec2 q=vCanvas;
+      float rib=abs(fract(q.y*4.+.5)-.5);
+      float shadow=(1.-smoothstep(0.,.024,rib))*(1.-smoothstep(.6,.96,q.x));
+      float seam=smoothstep(.966,.998,abs(q.y))+1.-smoothstep(.005,.028,q.x);
+      outgoingLight *= 1.-shadow*.35-min(seam,.9)*.4;
+      float glow = .36*exp(-4.*q.x)*exp(-q.y*q.y*2.2);
+      outgoingLight += glow*vec3(1.,.53,.22);
+      #include <opaque_fragment>
+    `,
+      );
+  };
+  const sail = plots.find((p) => p.face === "sail" && !p.slug);
+  const mast = new T.CylinderGeometry(0.61, 1, 1, 10);
+  function outrigger(a: number[], b: number[], width: number) {
+    const foot = new T.Vector3().fromArray(a);
+    const axis = new T.Vector3().fromArray(b).sub(foot);
+    const length = axis.length();
+    const mid = foot.clone().addScaledVector(axis, 0.5);
+    const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), axis.normalize());
+    const angle = new T.Euler().setFromQuaternion(q);
+    const paint = 0xdedacc;
+    k.put(
+      mast,
+      m.metal,
+      paint,
+      mid.x,
+      mid.y,
+      mid.z,
+      width,
+      length,
+      width,
+      angle.x,
+      angle.y,
+      angle.z,
+    );
+    k.put(k.sphere, m.metal, basalt, b[0], b[1], b[2], width * 0.798, width * 0.798, width * 0.798);
+    if (a[1] === 0) {
+      k.put(
+        k.cylinder,
+        m.metal,
+        basalt,
+        foot.x,
+        0.066,
+        foot.z,
+        width * 1.564,
+        0.132,
+        width * 1.564,
+      );
+      k.shadow(foot.x, foot.z, 0.93, 0.91);
+    }
+  }
+  for (const center of [135, 167, ...(sail ? [sail.at] : []), 215]) {
+    if (overPier(center)) continue;
+    const span = center === sail?.at ? 7.2 : 5.6;
+    const peak = P(center, -1.44, 7.27);
+    const base = P(center, -5.9, 5.4);
+    for (const sign of [-1, 1]) {
+      const end = center + sign * span;
+      const joint = P(end, -6.2, 6);
+      const footing = P(end, -6.92, 0);
+      outrigger(footing, joint, 0.091);
+      k.beam(joint, peak, 0.023, basalt, m.metal);
+      k.beam(joint, P(end + sign * 0.707, -7.08, 0.077), 0.02, 0x8a9698, m.metal);
+      k.beam(joint, base, 0.021, basalt, m.metal);
+    }
+    outrigger(P(center, -7, 0), base, 0.127);
+    outrigger(base, peak, 0.096);
+    const fabric = grid(stage, canvas, 16, 8, (i, j) => {
+      const t = i / 8 - 1,
+        v = j / 8;
+      const d = -6.2 + 4.76 * v + 0.3 * (1 - t * t) * (1 - v);
+      const h = 5.4 + 0.6 * t * t + (1.87 - 0.6 * t * t) * v - 1.5 * v * (1 - v);
+      return [...P(center + t * span * (1 - v), d, h), v, t];
+    });
+    fabric.castShadow = true;
+  }
+  for (let s = 132; s <= 232; s += 12.5) {
+    const { at, yaw } = frame(s),
+      h = 5.61 + 1.32 * Math.sin(s);
+    k.box(...at(18.43, h / 2), 7.9, h, 14.85, shell, m.stucco, yaw);
+    k.box(...at(18.43, h), 8.71, 0.22, 15.24, sand, m.marble, yaw);
+    for (const a of [-4.75, -1.6, 1.6, 4.75]) {
+      k.box(...at(14.4, 1.92, a), 0.15, 3.84, 2.71, 0x354858, m.mirror, yaw);
+      k.box(...at(14.23, 2.02, a - 1.41), 0.55, 4.03, 0.31, sand, m.marble, yaw);
+      k.box(...at(14.21, 3.91, a), 0.26, 0.067, 2.71, 0xffd6a8, m.warm, yaw);
+    }
+  }
+}
+
+function bay(stage: T.Group, k: Build, m: Palette) {
+  // The mosque stands over the water on piles, with a turquoise drum,
+  // shallow secondary cupolas and a separate, double-balconied minaret.
+  const x = -88,
+    z = -241;
+  k.box(x, 0.74, z, 27, 0.65, 19.2, shell, m.limestone);
+  for (let i = -4; i <= 4; i++) {
+    for (const a of [-8.5, 8.5]) {
+      k.put(k.cylinder, m.plaster, shell, x + i * 3, -0.15, z + a, 0.44, 1.9, 0.44);
+      k.put(k.cylinder, m.plaster, shell, x + i * 3, 3.12, z + a, 0.22, 4.22, 0.22);
+      if (i % 2 === 0) k.put(k.sphere, m.stucco, shell, x + i * 3, 5.6, z + a, 1.01, 0.86, 1.01);
+    }
+  }
+  k.box(x, 5.27, z, 26.4, 0.62, 18.6, shell, m.stucco);
+  k.box(x, 5.11, z, 26.48, 0.12, 18.64, 0xffd693, m.warm);
+  k.box(x, 0.96, z, 27.1, 0.11, 19.34, 0xffcf8a, m.warm);
+  for (let i = -3; i <= 3; i++) {
+    k.box(x + i * 2.42, 3.13, z + 6.77, 1.65, 3.33, 0.11, 0xe8b480, m.enamel);
+    k.box(x + i * 2.42, 3.13, z + 6.85, 0.13, 3.33, 0.09, 0x8c6c55, m.metal);
+  }
+  k.box(x, 3.87, z, 18.4, 5.86, 13.4, shell, m.stucco);
+  k.put(k.cylinder, m.stucco, shell, x, 7, z, 5.75, 2.15, 5.75);
+  const dome = new T.SphereGeometry(1, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+  k.put(dome, m.metal, 0x419f9b, x, 8, z, 5.56, 5.07, 5.56);
+  for (const y of [6.43, 7.91]) k.put(k.cylinder, m.marble, shell, x, y, z, 5.92, 0.186, 5.92);
+  for (let j = 0; j < 28; j++) {
+    const a = (j * Math.PI) / 14;
+    k.box(
+      x + Math.sin(a) * 5.741,
+      7.159,
+      z + Math.cos(a) * 5.741,
+      0.495,
+      1.026,
+      0.092,
+      0xf8c581,
+      m.enamel,
+      a,
+    );
+  }
+  for (let j = -4; j < 4; j++) {
+    const u = x + 1.5 + j * 3;
+    const arch = (t: number) => [u + 1.421 * Math.cos(t), 3.694 + 1.319 * Math.sin(t), z + 8.48];
+    for (let p = 0; p < 7; p++)
+      k.beam(arch((p * Math.PI) / 7), arch(((p + 1) * Math.PI) / 7), 0.232, shell, m.stucco);
+  }
+  k.put(k.cylinder, m.metal, brass, x, 13.4, z, 0.11, 2.1, 0.11);
+  const mx = x + 10.4;
+  k.put(k.cylinder, m.stucco, shell, mx, 14, z, 0.73, 18.1, 0.73);
+  for (const h of [13.1, 20.32]) {
+    k.put(k.cylinder, m.stucco, shell, mx, h, z, 1.54, 0.83, 1.54);
+    k.put(k.cylinder, m.limestone, sand, mx, h - 0.51, z, 1.235, 0.237, 1.235);
+    k.put(k.cylinder, m.metal, brass, mx, h + 1.164, z, 1.475, 0.089, 1.475);
+    for (let j = 0; j < 14; j++) {
+      const a = (j * Math.PI) / 7;
+      k.box(
+        mx + Math.sin(a) * 1.416,
+        h + 0.822,
+        z + Math.cos(a) * 1.416,
+        0.073,
+        0.694,
+        0.071,
+        shell,
+        m.stucco,
+        a,
+      );
+    }
+    k.put(k.cylinder, m.warm, 0xfff9d9, mx, h + 0.49, z, 1.54, 0.17, 1.54);
+  }
+  k.put(k.sphere, m.metal, 0x218482, mx, 23.5, z, 0.85, 1.75, 0.85);
+  k.put(k.cylinder, m.metal, brass, mx, 25.6, z, 0.07, 1.9, 0.07);
+
+  // A freestanding, curved sail truss with an open centre out on the jetty.
+  const foot = [-57, 0.48, -191],
+    tip = [-62.4, 13.4, -194.7];
+  k.box(-61, -0.06, -195, 14, 1.14, 10, shell, m.limestone);
+  k.beam(foot, tip, 0.34, shell, m.plaster);
+  k.beam(tip, [-66, 0.55, -198], 0.26, shell, m.plaster);
+  for (let i = 0; i < 18; i++) {
+    const edge = (t: number) => [
+      -66 + t * 3.6 - Math.sin(t * Math.PI) * 2.91,
+      0.55 + 12.85 * t,
+      -198 + 3.3 * t,
+    ];
+    k.beam(edge(i / 18), edge((i + 1) / 18), 0.26, shell, m.plaster);
+    if (i % 2 === 0)
+      k.beam(
+        edge(i / 18),
+        [-57 - (5.4 * i) / 18, 0.48 + (12.92 * i) / 18, -191 - (3.7 * i) / 18],
+        0.093,
+        shell,
+        m.plaster,
+      );
+  }
+  // Fine droplets widen and drift with height. A dense inner jet remains
+  // legible at a distance without a solid tower or a rectangular billboard.
+  const mist: number[] = [];
+  for (let j = 0; j < 3100; j++) {
+    const t = ((j * 1979) % 3101) / 3101,
+      a = 2.39996 * j;
+    const spread = (0.48 + 4.95 * t ** 3) * (0.54 + 0.45 * Math.cos(j * 4.4));
+    mist.push(
+      -121 + 3.4 * t * t + spread * Math.sin(a),
+      47 * t - 0.42,
+      -204 + 0.83 * spread * Math.cos(a),
+    );
+  }
+  const spray = new T.BufferGeometry();
+  spray.setAttribute("position", new T.Float32BufferAttribute(mist, 3));
+  stage.add(
+    new T.Points(
+      spray,
+      new T.PointsMaterial({
+        color: 0xe4f4fe,
+        size: 0.73,
+        map: m.aura.map,
+        transparent: true,
+        opacity: 0.45,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+      }),
+    ),
+  );
+}
+
+function plaza(k: Build, m: Palette) {
+  // The ramps remain at grade. Steps are confined to the sides, between
+  // entrances. The two wings splay apart at the arrival from the corniche.
+  for (const side of [-1, 1]) {
+    for (const s of [
+      ...(side === 1 ? [239] : []),
+      ...plots
+        .filter((p) => zoneAt(p.at) === "towers" && p.side === side && !p.level && p.slug)
+        .map((p) => p.at + 10.5),
+    ]) {
+      const { at, yaw } = frame(s);
+      const length = s === 239 ? 7.1 : 6.37;
+      for (let i = 0; i < 4; i++) {
+        const rise = 0.155 * (1 + i);
+        k.box(
+          ...at((10.25 + i * 0.27) * side, rise / 2),
+          4.76 - i * 0.54,
+          rise,
+          length,
+          i % 2 ? 0xcac2bb : 0xf5e8d2,
+          m.marble,
+          yaw,
+        );
+        k.box(
+          ...at((7.861 + i * 0.54) * side, rise - 0.045),
+          0.039,
+          0.024,
+          length - 0.2,
+          0x796b5b,
+          m.metal,
+          yaw,
+        );
+      }
+      if (s === 239 || (s > 257 && s < 349 && Math.floor(s) % 2 === 1)) {
+        const [x, , z] = at(12.26 * side, 0.04, 1.54);
+        k.palm(x, z, 5.77 + Math.cos(s) * 0.34);
+      }
+      lamp(k, m, s - 2.27, side * 7.38, true);
+      planter(k, m, s + 1.49, side * 7.11);
+      if (s !== 239) seat(k, m, s - 0.92, side * 7.11);
+    }
+  }
+  // A second, offset skyline is visible between the occupied towers.
+  // Vary crowns and shafts instead of scaling the same façade vertically.
+  function tower(s: number, d: number, w: number, h: number, n: number) {
+    const { at, yaw } = frame(s);
+    const tint = [0x416779, 0x3f565d, 0x747270, 0x52748a][n % 4];
+    const trim = n % 2 ? 0x978373 : 0xa4b6bf;
+    const r = w / 2;
+    k.box(...at(d, h / 2), w, h, w, tint, m.curtain, yaw);
+    if (n % 3 === 0) {
+      const glassHeight = h * 0.82;
+      k.box(...at(d, glassHeight / 2, r), w * 0.6, glassHeight, w * 0.29, tint, m.curtain, yaw);
+      for (let y = 3.1; y < glassHeight; y += 3.1)
+        k.box(...at(d, y, r), w * 0.662, 0.244, w * 0.328, 0xb4ae9d, m.marble, yaw);
+    }
+    if (n % 3 === 1) {
+      for (const sign of [-1, 1])
+        k.box(...at(d + sign * r, h / 2 + 0.648), 0.716, h + 1.296, 1.19, 0xd3c1a7, m.marble, yaw);
+      k.box(...at(d, h + 1.154), w + 0.716, 0.284, 1.19, 0xd3c1a7, m.marble, yaw);
+    }
+    for (let y = 2.25; y < h; y += 3.12)
+      k.box(...at(d, y), w + 0.21, 0.22, w + 0.21, trim, m.metal, yaw);
+    for (const sign of [-1, 1]) {
+      for (let i = -2; i <= 2; i++) {
+        const u = r * i * 0.49;
+        k.box(...at(d + r * sign, h / 2, u), 0.25, h, 0.11, trim, m.metal, yaw);
+        k.box(...at(d + u, h / 2, r * sign), 0.11, h, 0.25, trim, m.metal, yaw);
+      }
+    }
+    k.box(...at(d, h), w + 0.21, 0.21, w + 0.21, trim, m.metal, yaw);
+    if (n % 3 === 2) {
+      for (let i = 0; i < 4; i++)
+        k.box(
+          ...at(d, h + 0.469 * i),
+          w * (1 - 0.08 * i),
+          0.442,
+          w * (1 - 0.08 * i),
+          trim,
+          m.metal,
+          yaw,
+        );
+      k.put(k.cylinder, m.metal, trim, ...at(d, h + 3.8), 0.051, 5.68, 0.051, 0, yaw);
+    }
+    if (n % 2 === 0) k.box(...at(d, h + 1.41), w * 0.75, 2.84, w * 0.75, tint, m.mirror, yaw);
+  }
+  for (let i = 0; i < 6; i++) {
+    tower(253 + i * 22, i === 0 ? -23.1 : -21.5, 9.9, 31 + ((37 * i) % 44), i);
+    tower(256 + i * 22, 21.75, 10.2, 37 + ((27 * i) % 42), 11 - i);
+  }
+  tower(END + 23, -14, 12, 46, 2);
+  tower(END + 30, 14.5, 15, 59, 5);
+  const end = frame(END + 40);
+  for (let i = 0; i < 5; i++) {
+    const w = 17 - i * 3.3,
+      d = i * 0.87,
+      y = 9 + 18 * i;
+    k.box(...end.at(d, y), w, 18, w, 0x4a6576, m.curtain, end.yaw);
+    for (const side of [-1, 1]) {
+      k.beam(
+        end.at(d + (side * w) / 2, y - 9, -w / 2),
+        end.at(d + 0.87 + (side * (w - 3.3)) / 2, y + 9, -(w - 3.3) / 2),
+        0.27,
+        brass,
+        m.metal,
+      );
+    }
+    for (let j = 0; j < 6; j++)
+      k.box(...end.at(d, y + 8.9 - j * 3), w + 0.16, 0.14, w + 0.16, 0xc6cfd2, m.metal, end.yaw);
+  }
+  k.beam(end.at(3.48, 90), end.at(3.48, 111), 0.32, 0xb8cbd2, m.metal);
+}
+
+export function addStreet(stage: T.Group, m: Palette) {
+  paving(stage, m);
+  footings(stage);
+  // Per-district batches allow frustum culling behind the pedestrian.
+  const balad = kit(stage, m);
+  oldTown(stage, balad, m);
+  // Brass festoons sit above the pedestrian sight line.
+  for (const [index, s] of [18, 32, 47, 64, 76, 90, 106].entries()) {
+    const wire = (j: number) =>
+      P(s + j * 0.115, j * 0.68, 6.42 + (index % 2) * 0.55 + 1.58 * (j / 10) ** 2);
+    for (let j = -10; j < 10; j++) {
+      balad.beam(wire(j), wire(j + 1), 0.022, 0x614428, m.metal);
+      const [x, y, z] = wire(j);
+      balad.put(balad.cylinder, m.metal, 0x45372d, x, y - 0.041, z, 0.032, 0.083, 0.032);
+      balad.put(balad.sphere, m.warm, 0xffeed1, x, y - 0.123, z, 0.046, 0.062, 0.046);
+      if (j % 2 === 0) balad.glow(x, y - 0.12, z, 0.52, 0.51);
+    }
+  }
+  balad.finish();
+
+  const sea = kit(stage, m);
+  promenade(stage, sea, m);
+  bay(stage, sea, m);
+  sea.finish();
+
+  const moorings = new T.Group();
+  moorings.position.set(-46, 0.19, -231);
+  moorings.rotation.y = Math.PI;
+  stage.add(moorings);
+  const boats = kit(moorings, m);
+  yachts(boats, m);
+  boats.finish();
+
+  const towers = kit(stage, m);
+  plaza(towers, m);
+  towers.finish();
+}

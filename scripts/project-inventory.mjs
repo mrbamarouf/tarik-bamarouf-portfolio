@@ -13,8 +13,9 @@ try {
   const { entrances, imagesOf, localized } = await server.ssrLoadModule(
     "/src/components/city/collection.ts",
   );
-  const { bySlug, facade, interior } = await server.ssrLoadModule("/src/components/city/route.ts");
-  const { legacyProjects, signSrc } = await server.ssrLoadModule("/src/components/city/plots.ts");
+  const { bySlug, interior, mark } = await server.ssrLoadModule("/src/components/city/route.ts");
+  const { roomUrl } = await server.ssrLoadModule("/src/components/city/exposures5.ts");
+  const { legacyProjects } = await server.ssrLoadModule("/src/components/city/plots.ts");
   const { getWhatsappHref } = await server.ssrLoadModule("/src/lib/contact.ts");
   const file = (path) => decodeURIComponent(path.split("?")[0]).replace(/^\//, "");
   const sha = (src) =>
@@ -23,7 +24,7 @@ try {
       .digest("hex");
   const projects = entrances.map((entry) => {
     const seen = new Map();
-    const { at, side, face, motif, zone } = bySlug(entry.slug);
+    const { at, side, motif, zone } = bySlug(entry.slug);
     const images = imagesOf(entry.study).map(({ image }) => {
       const hash = sha(image);
       const duplicate = seen.get(hash);
@@ -42,7 +43,7 @@ try {
       website: entry.study.url && entry.study.url !== "#" ? entry.study.url : null,
       logo: file(entry.logo),
       crop: entry.crop,
-      sign: file(signSrc(entry.slug)),
+      sign: file(mark(entry.slug)),
       material: entry.style,
       panel: entry.panel,
       palette: [entry.primary, entry.stone, entry.accent].map(
@@ -50,9 +51,8 @@ try {
       ),
       walk: { zone, at, side, motif },
       scenes: [
-        facade(face),
-        interior(entry, false),
-        entry.slug === "sip" ? "/walk/sip-tall.webp" : interior(entry, true),
+        roomUrl(entry),
+        ...(entry.slug === "sip" ? [interior(entry, false), "/walk/sip-tall.webp"] : []),
       ].map(file),
       legacy: Object.keys(legacyProjects).filter((key) => legacyProjects[key] === entry.slug),
       contact: Object.fromEntries(
@@ -63,7 +63,18 @@ try {
     };
   });
   const report = {
-    artwork: ["sky", "tall", "street", "coast", "gate"].map((n) => "walk/" + n + ".webp"),
+    artwork: [
+      "about",
+      "contact",
+      "idea",
+      "planning",
+      "design",
+      "launch",
+      "site",
+      "shop",
+      "identity",
+      "strategy",
+    ].map((n) => "walk/v3/" + n + ".webp"),
     count: projects.length,
     sourceImages: projects.reduce((n, e) => n + e.images.length, 0),
     displayImages: projects.reduce((n, e) => n + e.displayCount, 0),

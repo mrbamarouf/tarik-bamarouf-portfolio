@@ -171,11 +171,15 @@ function RootShell({ children }: { children: ReactNode }) {
         <script
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `(()=>{let m;try{m=localStorage.getItem("tarik-2027-light")}catch{} const t=Date.now();const dark=m==="night"||(m!=="day"&&(t<${sunrise}||t>=${sunset}));document.documentElement.toggleAttribute("data-opening-dark",dark);
+            __html: `(()=>{let m,ar=false;try{m=localStorage.getItem("tarik-2027-light");ar=localStorage.getItem("tarik-bamarouf-language")==="ar"}catch{}
+if(ar||location.hash){
+document.documentElement.dataset.resolving="";
+setTimeout(()=>delete document.documentElement.dataset.resolving,8500)}
+const t=Date.now();const dark=m==="night"||(m!=="day"&&(t<${sunrise}||t>=${sunset}));document.documentElement.toggleAttribute("data-opening-dark",dark);
 if(location.pathname==="/"&&!location.hash){
 if(performance.getEntriesByType("navigation")[0]?.type!=="back_forward"){
 document.documentElement.dataset.curtain="";setTimeout(()=>delete document.documentElement.dataset.curtain,4000)}
-const link=document.createElement("link");link.rel="preload";link.as="image";link.href=matchMedia("(orientation: portrait)").matches?"/walk/tall.webp":"/walk/sky.webp";link.fetchPriority="high";document.head.appendChild(link)}})()`,
+const link=document.createElement("link");link.rel="preload";link.as="image";link.crossOrigin="anonymous";link.href="/walk/v5/dining.webp";link.fetchPriority="high";document.head.appendChild(link)}})()`,
           }}
         />
         <HeadContent />

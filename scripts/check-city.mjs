@@ -13,7 +13,6 @@ const server = await createServer({
   server: { middlewareMode: true, hmr: false, watch: null },
   optimizeDeps: { noDiscovery: true },
 });
-after(() => server.close());
 const { portfolioProjects } = await server.ssrLoadModule("/src/lib/portfolio-projects.ts");
 const { entrances, imagesOf, galleryOf, localized, buildCollection } = await server.ssrLoadModule(
   "/src/components/city/collection.ts",
@@ -21,6 +20,12 @@ const { entrances, imagesOf, galleryOf, localized, buildCollection } = await ser
 const { itinerary, through, stops } = await server.ssrLoadModule(
   "/src/components/city/legacy-route.ts",
 );
+
+const { wheelGesture } = await server.ssrLoadModule("/src/components/city/navigation.ts");
+const { tenants, plots, camera, project, START, END, zoneAt, facade, interior } =
+  await server.ssrLoadModule("/src/components/city/route.ts");
+const { motifs } = await server.ssrLoadModule("/src/components/city/motifs.ts");
+after(() => server.close());
 
 test("every project has a unique accessible door and the original ordered files in both languages", () => {
   assert.deepEqual(
@@ -183,7 +188,6 @@ test("the work index and day/night backgrounds use distinct WebPs and the approv
   );
 });
 
-const { wheelGesture } = await server.ssrLoadModule("/src/components/city/navigation.ts");
 test("a long wheel stream and its momentum advance a single stop", () => {
   const send = wheelGesture();
   const series = [450, 310, 150, 109, 82, 60, 44, 28, 19, 16, 12, 8, 6, 4, 2, 1];
@@ -248,6 +252,10 @@ test("the release inventory matches every bilingual route, original mark and ord
   for (const [i, entry] of entrances.entries()) {
     const record = inventory.projects[i];
     assert.equal(record.slug, entry.slug);
+    const { zone, at, side, motif } = tenants.find((t) => t.slug === entry.slug);
+    assert.deepEqual(record.walk, { zone, at, side, motif });
+    for (const asset of [record.sign, ...record.scenes])
+      assert.ok(existsSync(resolve("public", asset)), asset);
     assert.equal(record.id, i + 1);
     assert.equal(record.route, "/work/" + entry.slug);
     for (const locale of ["ar", "en"])
@@ -305,32 +313,51 @@ test("all three camera surveys have separated hit areas and a corresponding door
   }
 });
 
-const { tenants, plots, camera, project, START, END, zoneAt, facade, interior } =
-  await server.ssrLoadModule("/src/components/city/route.ts");
-const { motifs } = await server.ssrLoadModule("/src/components/city/motifs.ts");
-test("three districts share one reversible, continuous path independent of tenancy", () => {
+test("three districts share one reversible, continuous path independent of tenancy", (testCase) => {
   for (const [w, h] of [
+    [280, 653],
     [320, 568],
+    [344, 882],
+    [720, 720],
+    [884, 720],
+    [390, 844],
     [768, 1024],
     [844, 390],
     [1440, 900],
     [2560, 1080],
   ]) {
-    let last = camera(START, w, h);
     const walk = [];
-    for (let i = 0; i <= END * 10; i++) {
+    let maxDistance = 0;
+    let maxYaw = 0;
+    for (let i = START * 10; i <= END * 10; i++) {
       const p = camera(i / 10, w, h);
-      assert(Math.abs(p.x - last.x) < 0.025 && Math.abs(p.yaw - last.yaw) < 0.005);
       assert.equal(p.s, i / 10);
+      assert([p.x, p.z, p.eye, p.yaw, p.pitch, p.flight, p.focal].every(Number.isFinite));
+      assert(p.focal > 0);
+      const last = walk.at(-1);
+      if (last && last.s >= 0) {
+        const distance = Math.hypot(p.x - last.x, p.z - last.z, p.eye - last.eye);
+        const yaw = Math.abs(p.yaw - last.yaw);
+        maxDistance = Math.max(maxDistance, distance);
+        maxYaw = Math.max(maxYaw, yaw);
+        assert(distance < 0.11, `${w}×${h} at ${p.s} m: moved ${distance} m`);
+        assert(yaw < 0.03, `${w}×${h} at ${p.s} m: turned ${yaw} rad`);
+      }
       walk.push(p);
-      last = p;
     }
+    testCase.diagnostic(
+      `${w}×${h} peak step: ${maxDistance.toFixed(6)} m, ${maxYaw.toFixed(6)} rad`,
+    );
     assert.deepEqual([...new Set(walk.map((p) => p.zone))], ["al-balad", "waterfront", "towers"]);
     walk.reverse().forEach((p, i) => assert.deepEqual(camera((END * 10 - i) / 10, w, h), p));
     for (const t of tenants) {
       const p = camera(t.at - 9, w, h),
-        q = project(p, t.at, t.side * 4.14);
-      assert(Math.abs((q.x * p.focal) / q.depth) < w * 0.48, t.slug);
+        q = project(p, t.at, t.side);
+      // The entrance at eye height must be ahead and inside the pitched camera's frustum.
+      const depth = q.depth * Math.cos(p.pitch);
+      assert(depth > 0, t.slug);
+      assert(Math.abs((q.x * p.focal) / depth) < w * 0.48, t.slug);
+      assert(Math.abs(Math.tan(p.pitch) * p.focal) < h * 0.48, t.slug);
     }
   }
 });
@@ -361,4 +388,24 @@ test("SIP exhibits the five soft drink screens in both languages", async () => {
       ["01-hero", "02-product-lineup", "03-zero-range", "04-brand-story", "05-product-cards"],
     );
   }
+});
+
+test("the auditorium is an independent stop and every tenant has a distinct full interior", async () => {
+  const { rooms, exposure } = await server.ssrLoadModule("/src/components/city/exposures5.ts");
+  const views = new Set();
+  for (const t of tenants) {
+    const shot = exposure(t.entry);
+    assert.ok(shot?.visible > 380, t.slug);
+    assert.ok(shot.width >= 1200, t.slug);
+    const data = readFileSync("public" + shot.image);
+    assert.equal(data.toString("ascii", 8, 12), "WEBP");
+    const [, start, end] = rooms[t.slug];
+    assert(start >= 0 && start < end && end <= shot.height);
+    assert.equal(zoneAt(t.at - 9), t.zone);
+    views.add(shot.image + "@" + shot.center);
+  }
+  assert.equal(views.size, tenants.length);
+  const firstTower = tenants.findIndex((t) => t.zone === "towers");
+  assert.equal(tenants[firstTower - 1].slug, "ex-events-exhibitions");
+  assert.equal(tenants[firstTower].slug, "first-advance");
 });
