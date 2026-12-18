@@ -144,7 +144,7 @@ export function createWalk(
   void metal();
   const street = new T.Group();
   scene.add(street);
-  addStreet(street, m);
+  addStreet(street, m, finishes);
   const updateFinale = addFinaleLandmark(street,m,finishes);
   const stone = polish(renderer, scene, m.pavement, limited || touch);
   const fog = new T.FogExp2(0xc5d7eb, 0.0066);

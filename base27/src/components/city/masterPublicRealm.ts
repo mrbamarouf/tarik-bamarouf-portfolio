@@ -3,16 +3,27 @@ import { kit } from "./architecture";
 import type { Finishes } from "./finishes4";
 import { point, plots } from "./road3";
 import { bearing } from "./lens3";
+import { textureLoader } from "./textureLoader";
 
 type Kit = ReturnType<typeof kit>;
 
-function aircraft(k: Kit, m: Finishes) {
+function aircraft(k: Kit, m: Finishes, manager: T.LoadingManager) {
   const { box, put, beam, cylinder } = k;
   // A static, full-scale regional jet on a display apron, facing the road.
   // The tapered cross sections create a continuous aerodynamic fuselage.
   const sections = [[0,-9.8],[.37,-9.35],[.83,-8.55],[1.26,-7.25],[1.42,-5.8],[1.43,5.9],[1.24,7.1],[.76,8.24],[.19,9.45],[0,9.8]];
   const fuselage = new T.LatheGeometry(sections.map(([r,z]) => new T.Vector2(r,z)),48);
-  put(fuselage,m.metal,0xe3e2d9,0,3.12,0,1,1,1,Math.PI/2);
+  // Saudia's current green/blue livery, using the published 2023 bilingual
+  // wordmark (Wikimedia Commons: Saudia wordmark logo.svg). Texture is baked
+  // in advance so the original aircraft geometry and static batching remain.
+  const loader = textureLoader(manager);
+  const paint = loader.load("/walk/v4/saudia-fuselage.webp");
+  paint.colorSpace = T.SRGBColorSpace;
+  paint.anisotropy = 8;
+  const uv = fuselage.getAttribute("uv"), vertices = fuselage.getAttribute("position");
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (vertices.getY(i) + 9.8) / 19.6, 1 - uv.getX(i));
+  const livery = new T.MeshStandardMaterial({ map: paint, metalness: .22, roughness: .31 });
+  put(fuselage,livery,0xffffff,0,3.12,0,1,1,1,Math.PI/2);
   // Tapered swept wing and tail with a non-zero airfoil thickness.
   function wing(outline: number[][], y: number, color: number, flip = 1) {
     const shape = new T.Shape();
@@ -32,7 +43,7 @@ function aircraft(k: Kit, m: Finishes) {
     }
     box(side*.89,3.82,-7.78,.1,.39,.73,0x213748,m.mirror,side*.52);
     const nacelle=new T.LatheGeometry([[0,-1.45],[.57,-1.45],[.83,-1.13],[.87,-.73],[.8,.88],[.47,1.28],[0,1.28]].map(([r,z])=>new T.Vector2(r,z)),32);
-    put(nacelle,m.metal,0xc4cac8,side*3.28,1.97,-.53,1,1,1,Math.PI/2);
+    put(nacelle,m.metal,0x016631,side*3.28,1.97,-.53,1,1,1,Math.PI/2);
     const lip=new T.TorusGeometry(.59,.12,9,30);
     put(lip,m.metal,0xc7cece,side*3.28,1.97,-1.94,1,1,1);
     put(cylinder,m.metal,0x333a40,side*3.28,1.97,-1.84,.57,.068,.57,Math.PI/2);
@@ -48,13 +59,22 @@ function aircraft(k: Kit, m: Finishes) {
   fin.moveTo(4.2,0);fin.lineTo(7.9,4.18);fin.lineTo(8.66,4.18);fin.lineTo(8.43,0);fin.closePath();
   const tail=new T.ExtrudeGeometry(fin,{depth:.18,bevelEnabled:true,bevelThickness:.055,bevelSize:.06,bevelSegments:2});
   tail.rotateY(-Math.PI/2);
-  put(tail,m.metal,0x485d6c,0,3.66,0,1,1,1);
+  put(tail,m.metal,0x016631,0,3.66,0,1,1,1);
+  // White national emblem on both sides of the stabilizer.
+  const emblem = loader.load("/walk/v4/saudia-tail.webp");
+  emblem.colorSpace = T.SRGBColorSpace;
+  emblem.anisotropy = 4;
+  const tailMark = new T.MeshStandardMaterial({ map: emblem, alphaTest: .15, roughness: .49 });
+  const badge = new T.PlaneGeometry(1.14, 1.26);
+  for (const side of [-1, 1]) {
+    put(badge,tailMark,0xffffff,side > 0 ? .065 : -.245,6.18,7.52,1,1,1,0,side*Math.PI/2);
+  }
   put(cylinder,m.metal,0x737f83,0,1.3,-6.25,.08,1.8,.08);
   put(cylinder,m.metal,0x373b3e,0,.39,-6.25,.35,.24,.35,0,0,Math.PI/2);
   k.shadow(0,0,17.5,20);
 }
 
-export function addPublicRealm(stage: T.Group, m: Finishes) {
+export function addPublicRealm(stage: T.Group, m: Finishes, manager: T.LoadingManager) {
   function local(at: number,offset: number) {
     const p=point(at), yaw=bearing(at);
     const group=new T.Group();
@@ -129,7 +149,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes) {
     const z=15.2+i*.64;
     apron.box(d*2.67,.041,z,3.7,.019,.25,0xf3ede1,m.enamel);
   }
-  aircraft(apron,m);
+  aircraft(apron,m,manager);
   // Service ground unit and passenger steps are placed outside the wings.
   const {box,beam,put}=apron;
   box(-9.7,.44,-10.2,2.35,.7,2.6,0xe5e2d5,m.metal);

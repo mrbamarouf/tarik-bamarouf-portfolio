@@ -317,6 +317,11 @@
   height: 100%;
   display: block;
 }
+.viewport .city-weather {
+  z-index: 1;
+  pointer-events: none;
+}
+.viewport .city-weather[hidden] { display: none; }
 .viewport:after {
   content: "";
   pointer-events: none;
@@ -653,7 +658,7 @@
     background-position: 100%;
   }
 }
-.viewport canvas {
+.viewport canvas:not(.city-weather) {
   opacity: 0;
   transition: opacity 340ms ease-out;
 }

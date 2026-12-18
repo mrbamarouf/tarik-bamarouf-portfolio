@@ -4,6 +4,7 @@ import { camera, clamp, smooth, START, END, tenants, mark, type Visit } from "./
 import type { Language } from "@/lib/language";
 import type { createWalk, WalkFrame, WalkReply, WalkSite } from "./engine3";
 import { SignatureEnd } from "./Reel";
+import { CityWeather } from "./CityWeather";
 
 export const stride = 64;
 type Props = {
@@ -393,6 +394,7 @@ export function District({
           )}
         </div>
         <canvas key={retry ? "retry" : "first"} aria-hidden="true" />
+        <CityWeather active={active && !tracing} night={night} />
         <Seafront {...{ar,enter,active}} />
         <div className="shop-doors">
           {tenants.filter(isStorefront).map(({ entry, at }) => (

@@ -888,7 +888,7 @@ function plaza(k: Build, m: Palette) {
   k.beam(end.at(46.48, 90), end.at(46.48, 111), 0.32, 0xb8cbd2, m.metal);
 }
 
-export function addStreet(stage: T.Group, m: Palette) {
+export function addStreet(stage: T.Group, m: Palette, manager: T.LoadingManager) {
   paving(stage, m);
   footings(stage);
   // Per-district batches allow frustum culling behind the pedestrian.
@@ -967,7 +967,7 @@ export function addStreet(stage: T.Group, m: Palette) {
   const towers = kit(stage, m);
   plaza(towers, m);
   towers.finish();
-  addPublicRealm(stage, m);
+  addPublicRealm(stage, m, manager);
   addDistrictGateways(stage, m);
   completeEnvironment(stage,m);
 }
