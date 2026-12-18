@@ -58,42 +58,79 @@ export function furnish(k: Kit, f: Craft) {
   canvas("plan", 768, 512, (c) => {
     c.fillStyle = "#ffe9bc";
     c.fillRect(0, 0, 768, 512);
-    for (let i = 0; i < 26; i++) {
-      c.strokeStyle = i % 3 ? "#5c5447" : "#986e35";
-      c.strokeRect(
-        50 + Math.round(rnd() * 10) * 44,
-        36 + Math.round(rnd() * 7) * 38,
-        44 * (1 + Math.floor(rnd() * 5)),
-        38 * (1 + Math.floor(rnd() * 4)),
-      );
-    }
+    // Scaled front elevation of the house on the draughting sheets.
+    c.strokeStyle = "#563b29";
+    c.fillStyle = "#725438";
+    c.lineWidth = 2;
     c.strokeRect(20, 20, 728, 472);
+    c.strokeRect(27, 27, 714, 458);
+    c.font = "16px Georgia";
+    c.fillText("DAR TARIK    /    FRONT ELEVATION", 57, 69);
+    c.fillText("01    ·    1 : 100", 580, 463);
+    for (let i = 0; i < 18; i++) {
+      c.fillRect(57 + i * 11, 452, 11, i % 2 ? 2 : 7);
+    }
+    c.lineWidth = 1;
+    for (let j = 0; j <= 16; j++) {
+      const x = 79 + 38 * j;
+      c.strokeStyle = "#73503775";
+      c.strokeRect(x, 109, 0, 306);
+      if (j === 16) break;
+      const center = j >= 6 && j < 10;
+      const y = center ? 162 : 193;
+      c.strokeStyle = "#59351e";
+      c.lineWidth = 2.3;
+      c.beginPath();
+      c.moveTo(x + 4, 269);
+      c.lineTo(x + 4, y + 23);
+      c.quadraticCurveTo(x + 4, y + 12, x + 19, y);
+      c.quadraticCurveTo(x + 34, y + 12, x + 34, y + 23);
+      c.lineTo(x + 34, 269);
+      c.closePath();
+      c.stroke();
+      c.lineWidth = 1;
+      for (let n = 1; n < 7; n++) c.strokeRect(x + 4 + n * 4.25, y + 20, 0, 248 - y);
+      for (let n = y + 25; n < 269; n += 14) c.strokeRect(x + 4, n, 30, 0);
+    }
+    c.strokeStyle = "#482f1c";
+    c.lineWidth = 2;
+    c.strokeRect(79, 129, 608, 252);
+    c.strokeRect(64, 119, 638, 10);
+    c.strokeRect(307, 129, 154, 241);
+    for (const x of [96, 474]) c.strokeRect(x, 178, 199, 103);
+    for (const x of [332, 393]) {
+      c.strokeRect(x, 304, 43, 66);
+      c.strokeRect(x + 21, 304, 0, 66);
+      c.strokeRect(x - 7, 296, 57, 8);
+    }
+    for (let j = 0; j < 6; j++) c.strokeRect(308 - j * 4, 370 + j * 3, 152 + 8 * j, 3);
+    c.strokeRect(51, 388, 665, 0);
   });
+  // The large display uses the approved exhibition graphic, already resident
+  // for the left gate. The second display carries the studio's colour study.
   canvas(
-    "monitor",
-    512,
-    320,
+    "swatches",
+    384,
+    360,
     (c) => {
-      c.fillStyle = "#1c1c21";
-      c.fillRect(0, 0, 512, 320);
-      for (let i = 0; i < 24; i++) {
-        c.fillStyle = i % 4 ? "#696974" : "#ded7cb";
-        c.fillRect(11, i * 12 + 15, 25 + (i % 5) * 8, 4);
-      }
-      c.fillStyle = "#e4dfcd";
-      c.fillRect(92, 34, 330, 251);
-      c.fillStyle = "#926146";
-      c.fillRect(222, 65, 172, 181);
-      c.fillStyle = "#302c29";
-      c.font = "32px Georgia";
-      c.fillText("Portfolio", 110, 111);
-      c.fillText("26", 110, 147);
-      for (let i = 0; i < 4; i++) {
-        c.fillStyle = ["#ffdf92", "#a4743b", "#937464", "#4b6459"][i];
-        c.fillRect(454, 42 + i * 48, 32, 32);
+      c.fillStyle = "#202025";
+      c.fillRect(0, 0, 384, 360);
+      c.fillStyle = "#e6dac9";
+      c.font = "18px Georgia";
+      c.fillText("MATERIAL STUDY", 26, 42);
+      for (const [i, colour] of [
+        "#bfa891",
+        "#ce8544",
+        "#603c26",
+        "#6b7762",
+        "#ccc3ac",
+        "#905a55",
+      ].entries()) {
+        c.fillStyle = colour;
+        c.fillRect(26 + (i % 3) * 113, 66 + 125 * Math.floor(i / 3), 102, 105);
       }
     },
-    0.54,
+    0.28,
   );
   function sofa(x: number, z: number, width: number, a: number, leather = false) {
     const mat = leather ? "leather" : "velvet",
@@ -162,6 +199,11 @@ export function furnish(k: Kit, f: Craft) {
   }
   function casework(x: number, z: number, a: number, books: boolean) {
     local(x, 0, z, a, () => {
+      // Turned cabinet edges and individual gilded spines.
+      for (const dx of [-1, 0, 1]) {
+        box(dx, 1.97, 0.376, 0.026, 3.55, 0.033, "bronze");
+        for (const h of [0.69, 3.62]) box(dx, h, 0.364, 0.145, 0.073, 0.064, "gold");
+      }
       box(0, 1.902, -0.086, 2.02, 3.8, 0.159, "wood", 0x654e45);
       for (const dx of [-1, 0, 1]) box(dx, 1.889, 0.143, 0.085, 3.78, 0.425, "wood");
       for (let j = 0; j <= 7; j++) {
@@ -182,7 +224,9 @@ export function furnish(k: Kit, f: Craft) {
                 0.245,
                 [0x372322, 0x753323, 0x143332, 0x977448, 0x551d13][Math.floor(rnd() * 5)],
               );
-              box(u, y + h - 0.044, 0.286, 0.064, 0.012, 0.008, "gold");
+              box(u, y + h - 0.02, 0.286, 0.061, 0.005, 0.008, "gold");
+              box(u, y + 0.052, 0.286, 0.061, 0.007, 0.008, "gold");
+              box(u, y + h * 0.73, 0.286, 0.046, 0.019, 0.008, i % 3 ? "bronze" : "gold");
             }
         } else
           for (const d of [-0.5, 0.5]) {
@@ -253,17 +297,49 @@ export function furnish(k: Kit, f: Craft) {
           } else if (!about) bay(0, 1.16, 0, 1.803, 2.55);
         });
       if (about || office) casework(s * 2.84, -4.24, (-s * pi) / 2, about);
+      if (about) {
+        local(s * 2.844, 0, -4.24, (-s * pi) / 2, () => {
+          for (const z of [-1.108, 0.12, 1.16]) {
+            box(z, 4.06, 0.056, 0.102, 0.495, 0.31, "wood");
+            box(z, 3.936, 0.186, 0.198, 0.073, 0.261, "bronze");
+          }
+          tile(0, 4.025, 0.084, 2.18, 0.31, "relief");
+        });
+      }
       if (about) casework(s * 2.84, -6.48, (-s * pi) / 2, true);
       if (process)
         for (const j of [-2.152, -4.929]) {
           local(s * 2.797, 0, j, (-s * pi) / 2, () => {
-            box(0, 2.35, 0.193, 1.35, 1.641, 0.283, "wood");
-            tile(0, 2.35, 0.337, 1.26, 1.55, "plan");
+            box(0, 2.35, 0.193, 1.84, 1.278, 0.283, "wood");
+            tile(0, 2.35, 0.337, 1.77, 1.18, "plan");
           });
         }
       if (!study) lampTable(s * 2.114, -6.39);
       else casework(s * 1.769, -7.576, 0, false);
-      plant(s * 2.22, 0, -2.76, 1.58, true);
+      // Vary the planting with the furnishings, leaving the threshold clear.
+      if (about && s < 0) {
+        lampTable(-2.21, -2.71);
+      } else if (process && s > 0) {
+        for (let i = -1; i < 2; i++) {
+          cylinder(2.22 + i * 0.16, 0.643, -2.62, 0.072, 1.28, "cream");
+          cylinder(2.22 + i * 0.16, 1.285, -2.62, 0.052, 0.01, "wood");
+        }
+        for (const h of [0.06, 0.52, 0.73]) box(2.22, h, -2.62, 0.565, 0.072, 0.273, "bronze");
+        for (const x of [1.955, 2.485]) box(x, 0.38, -2.62, 0.033, 0.764, 0.255, "wood");
+      } else {
+        const high = office
+          ? s > 0
+            ? 1.29
+            : 1.81
+          : process
+            ? 1.45
+            : about
+              ? 1.91
+              : s > 0
+                ? 1.88
+                : 1.68;
+        plant(s * 2.21, 0, !study ? -2.23 : -2.655, high, true);
+      }
       sconce(s * 1.316, 2.44, -7.55);
     }
     for (let i = 0; i < 6; i++) box(0, 4.643, -0.45 - 1.26 * i, 5.92, 0.221, 0.185, "wood");
@@ -299,7 +375,7 @@ export function furnish(k: Kit, f: Craft) {
           box(x, 0.918, -4.97, 0.395, 0.032, 0.274, "bronze");
           box(x, 1.134, -4.969, 0.072, 0.45, 0.067, "bronze");
           box(x, 1.59, -4.951, w, 0.836, 0.079, 0x19191a);
-          tile(x, 1.591, -4.906, w - 0.056, 0.753, "monitor");
+          tile(x, 1.591, -4.906, w - 0.056, 0.753, x < 0 ? "classic" : "swatches");
         }
         box(-0.4, 0.937, -4.34, 0.799, 0.045, 0.268, 0x342922);
         for (let n = 0; n < 6; n++)
@@ -325,6 +401,7 @@ export function furnish(k: Kit, f: Craft) {
           },
           0.342,
         );
+        for (const x of [-1.2, -0.23]) beam([x, 0.901, -4.95], [x, 1.211, -5.161], 0.031, "bronze");
         box(0.805, 0.934, -4.681, 1.366, 0.054, 1.122, "marble");
         for (let i = 0; i < 3; i++)
           for (let j = 0; j < 2; j++) {
@@ -370,9 +447,25 @@ export function furnish(k: Kit, f: Craft) {
       }
       for (const s of [-1, 1]) sofa(s * 1.774, -4.53, about ? 1.12 : 2.49, -s * 1.316, about);
       lamp(0, 2.94, -4.92, 0.532);
+      if (!about) {
+        // Brass lantern ring in the majlis, with radial hanging chains.
+        for (let i = 0; i < 8; i++) {
+          const a = (i * pi) / 4,
+            u = 0.676 * Math.cos(a),
+            v = -4.92 + 0.676 * Math.sin(a);
+          lamp(u, 2.76, v, 0.224);
+          beam([0, 3.94, -4.92], [u, 2.967, v], 0.013, "bronze");
+          beam(
+            [u, 2.69, v],
+            [0.676 * Math.cos(a + pi / 4), 2.69, -4.92 + 0.676 * Math.sin(a + pi / 4)],
+            0.018,
+            "gold",
+          );
+        }
+      }
       if (!about)
         for (const d of [-1, 1]) {
-          lampTable(d * 2.184, -3.047);
+          lampTable(d * 2.327, -3.074);
           bay(d * 1.95, 0.667, -7.59, 1.113, 3.064);
         }
     }

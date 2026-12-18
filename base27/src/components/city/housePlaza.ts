@@ -137,6 +137,14 @@ export function plaza(group: T.Group, k: Kit, f: Craft) {
       );
     lamp(x, 3.737, wall + 0.81, 0.237);
     for (const d of [-1, 1]) {
+      tile(x + 1.182 * d, 3.777, wall + 0.727, 0.154, 0.566, "relief");
+      box(x + d * 1.064, 3.861, wall + 1.178, 0.084, 0.248, 0.117, "bronze");
+    }
+    for (let i = -8; i <= 8; i++)
+      box(x + 0.15 * i, 3.981, wall + 1.372, 0.071, 0.079, 0.222, "wood");
+    tile(x, 3.722, wall + 0.366, 1.776, 1.094, "halo");
+    disc(x, landing + 0.018, -20.776, 2.353, 1.456, "halo");
+    for (const d of [-1, 1]) {
       local(wing + d * 1.78, 0, wall + 0.36, 0, () => {
         for (let j = 0; j < 11; j++) {
           local(
@@ -163,6 +171,18 @@ export function plaza(group: T.Group, k: Kit, f: Craft) {
         false,
         j % 4 === 0 ? 0xa80942 : j % 3 ? 0 : 0xffefd4,
       );
+    for (let j = 0; j < 4; j++) {
+      const x = side * (3.89 + j * 1.547);
+      plant(
+        x,
+        0.241,
+        -19.8 + 0.195 * Math.sin(j * 4.12 + side),
+        1.87 + 0.52 * Math.cos(j * 2.74 + side),
+        false,
+        j % 2 ? 0xffecd3 : 0,
+      );
+      shade(x, 0.245, -19.85, 2.19, 2.46);
+    }
     for (let j = 0; j < 7; j++) {
       const x = garden - 2.95 + j;
       tile(x, 1.74, wall + 0.503, 1.621, 3.25, "halo", 0xdfa775);
@@ -179,7 +199,7 @@ export function plaza(group: T.Group, k: Kit, f: Craft) {
       [11.14, -26, 9.2],
       [7.67, -26, 11.9],
       [18.67, -13.69, 10.01],
-      [7.46, -3.64, 7.64],
+      [6.18, -3.68, 7.34],
       [20.5, -24, 9.1],
     ]) {
       const tree = palm(xx * side, z, h);
@@ -254,6 +274,11 @@ export function plaza(group: T.Group, k: Kit, f: Craft) {
       false,
       j % 2 ? 0xffffff : 0xca3e5a,
     );
+  for (const d of [-1, 1]) {
+    plant(d * 1.607, 0.344, -13.97, 0.87, false, 0xffecbf);
+    lamp(d * 1.661, 0.497, -13.748, 0.139);
+    disc(d * 1.629, 0.013, -13.364, 1.43, 1.71, "halo");
+  }
   box(0, 0.896, -13.91, 2.73, 1.16, 0.32, "cream");
   caption("dar", 0, 0.924, -13.695, 2.47, 0.937, "دار طارق", "TARIK’S HOUSE");
   for (const x of [-1.24, 1.24]) lamp(x, 0.505, -13.62, 0.14);

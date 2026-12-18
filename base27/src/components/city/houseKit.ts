@@ -86,7 +86,7 @@ export function workshop(scene: T.Scene, street: Loader, hall: Loader) {
            float around=sideRoom?abs(z-30.35):abs(u-2.95);
            float depth=sideRoom?u-5.9:z-35.2;
            float wallDistance=depth>0.?min(7.66-depth,2.89-around):min(5.82-u,35.1-z);
-           float floorShade=1.-.34*exp(-max(0.,y)*4.)-.28*exp(-abs(wallDistance)*3.);
+           float floorShade=1.-.46*exp(-max(0.,y)*4.)-.28*exp(-abs(wallDistance)*3.);
            float corner=exp(-abs(wallDistance)*1.66);
            floorShade*=1.-.26*corner*exp(-abs(y-4.6)*3.);
            vec3 tint=vec3(1.,.998,.95)*max(.51,floorShade);
@@ -96,6 +96,13 @@ export function workshop(scene: T.Scene, street: Loader, hall: Loader) {
              float beam=(1.-smoothstep(.62,1.72,abs(around-.27*y)))*smoothstep(2.44,5.53,depth);
              vec2 motif=abs(fract((vec2(around-y*.21,depth+y*1.58))*5.8)-.5);
              float mesh=smoothstep(.02,.16,min(motif.x,motif.y));
+             // Local bounce from the reading lamps and millwork shadows.
+             float cove = exp(-3.7*abs(y-3.9)-2.8*abs(around-2.64));
+             float lamp = exp(-2.23*abs(around-2.12)-1.57*abs(depth-6.38)-2.01*abs(y-1.37));
+             float shelf = smoothstep(2.35,2.75,around)*smoothstep(2.7,3.5,depth);
+             float crevice = exp(-10.*abs(fract((y-.653)/.428)-.91));
+             tint *= (1.-shelf*.48*crevice) * (1.+cove*1.7);
+             tint += vec3(2.39,1.39,.61)*lamp;
              tint*=vec3(.74,.65,.57)+vec3(1.82,1.37,.94)*wash+vec3(.89,.94,.88)*accent+vec3(.46,.38,.18)*daylight*beam*mesh;
            }else{
              float rim=exp(-abs(y-4.48)*2.8)*smoothstep(3.2,5.76,u);
@@ -105,7 +112,9 @@ export function workshop(scene: T.Scene, street: Loader, hall: Loader) {
          }else{
            float base=max(0.,place.y);
            float wash=exp(-abs(fract((u+.01)/2.69)-.5)*5.-abs(base-2.1)*.73-abs(z-21.22)*1.15);
-           outgoingLight*=vec3(1.,.999,.98)*(.95-.27*exp(-base*4.)*smoothstep(15.,18.,z))+vec3(1.51,.77,.21)*wash;
+           float threshold=exp(-1.74*abs(u-1.62)-1.41*abs(z-20.61)-.69*abs(base-2.29));
+           float uplight=exp(-3.2*abs(fract((u-.31)/1.42)-.5)-1.15*abs(z-16.59)-1.32*base);
+           outgoingLight*=vec3(1.,.999,.98)*(.95-.27*exp(-base*4.)*smoothstep(15.,18.,z))+vec3(1.51,.77,.21)*(wash+threshold*2.6+uplight*1.9);
          }
          #include <opaque_fragment>`,
           );
