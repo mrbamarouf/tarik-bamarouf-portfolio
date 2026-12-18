@@ -40,10 +40,11 @@ export function workshop(scene: T.Scene, street: Loader, hall: Loader) {
     transform = before;
   };
   function zone(group: T.Group, run: () => void) {
+    const previous = parent;
     scene.add(group);
     parent = group;
     run();
-    parent = scene;
+    parent = previous;
   }
   function image(name: string, inner = false, linear = false) {
     const tex = (inner ? hall : street).load(
@@ -85,7 +86,9 @@ export function workshop(scene: T.Scene, street: Loader, hall: Loader) {
            float around=sideRoom?abs(z-30.35):abs(u-2.95);
            float depth=sideRoom?u-5.9:z-35.2;
            float wallDistance=depth>0.?min(7.66-depth,2.89-around):min(5.82-u,35.1-z);
-           float floorShade=1.-.36*exp(-max(0.,y)*4.)-.18*exp(-abs(wallDistance)*4.);
+           float floorShade=1.-.34*exp(-max(0.,y)*4.)-.28*exp(-abs(wallDistance)*3.);
+           float corner=exp(-abs(wallDistance)*1.66);
+           floorShade*=1.-.26*corner*exp(-abs(y-4.6)*3.);
            vec3 tint=vec3(1.,.998,.95)*max(.51,floorShade);
            if(depth>0.){
              float wash=exp(-abs(around-1.3)*2.-abs(depth-7.1)*.88-abs(y-2.4)*.78);
@@ -279,12 +282,34 @@ export function workshop(scene: T.Scene, street: Loader, hall: Loader) {
     if (!forms.has(key)) forms.set(key, build());
     return forms.get(key)!;
   }
-  const petalGeo = new T.OctahedronGeometry(1, 0);
+  // Creased blades, with an arched midrib. Winding both faces makes the
+  // same frond readable from the stairs, balcony and the open room doors.
+  const petalGeo = new T.BufferGeometry();
+  const blade: number[] = [],
+    faces: number[] = [];
+  for (let j = 0; j <= 4; ++j) {
+    const t = j / 4,
+      b = Math.sin(Math.PI * t) ** 0.82;
+    for (const v of [-1, 0, 1])
+      blade.push(t * 2 - 1, b * (1.2 - 0.89 * Math.abs(v)) - 0.36 * t * t, b * v);
+    if (j > 0)
+      for (let k = 0; k < 2; k++) {
+        const i = 3 * (j - 1) + k;
+        faces.push(i, i + 1, i + 3, i + 3, i + 1, i + 4);
+      }
+  }
+  petalGeo.setAttribute("position", new T.Float32BufferAttribute(blade, 3));
+  petalGeo.setIndex(faces);
+  petalGeo.computeVertexNormals();
+  material("leaf", { roughness: 0.67, side: T.DoubleSide });
+  const petal = new T.OctahedronGeometry(1);
   const leaf = (x: number, y: number, z: number, w: number, h: number, d: number, p: Paint) =>
-    piece("leaf", petalGeo, p, x, y, z, w, h, d);
+    h > w * 0.5
+      ? piece("petal", petal, p, x, y, z, w, h, d)
+      : piece("leaf", petalGeo, "leaf", x, y, z, w, h, d, typeof p === "number" ? p : 0x345623);
   const cube = new T.BoxGeometry(),
     plane = new T.PlaneGeometry(),
-    ball = new T.SphereGeometry(1, 7, 5),
+    ball = new T.SphereGeometry(1, 14, 10),
     round = new RoundedBoxGeometry(1, 1, 1, 2, 0.095);
   const box = (
     x: number,

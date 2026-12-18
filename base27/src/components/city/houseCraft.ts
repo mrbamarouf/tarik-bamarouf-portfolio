@@ -80,33 +80,45 @@ export function craft(k: Kit) {
         cylinder(x, y + h * q, z, h * (q > 0.29 ? 0.143 : 0.164), h * 0.017, "gold", 1, 24);
       cylinder(x, y + 0.373 * h, z, h * 0.159, h * 0.038, "gold");
       cylinder(x, y + 0.03 * h, z, h * 0.123, h * 0.055, "gold");
+      cylinder(x, y + h * 0.398, z, h * 0.14, h * 0.014, 0x231c0f);
+      for (let j = 0; j < 20; j++) {
+        const turn = j * pi * 0.1;
+        local(x, y, z, turn, () =>
+          box(0, h * 0.184, h * 0.17, h * 0.009, h * 0.129, h * 0.013, "gold"),
+        );
+      }
       for (let i = 0; i < 13; i++) {
         const a = i * 2.41,
           b = 0.3 + rnd() * 0.23;
+        let prior: [number, number, number] = [x, y + 0.375 * h, z];
+        const rise = 0.839 + 0.22 * Math.cos(i * 3.84);
         for (let j = 1; j < 8; j++) {
           const t = j / 7,
             u = Math.cos(a) * t * b,
             v = Math.sin(a) * t * b;
-          const l = 0.375 + 0.764 * t - 0.46 * t * t;
+          const l = 0.375 + rise * t - 0.46 * t * t;
+          const tip: [number, number, number] = [x + u * h, y + l * h, z + v * h];
+          beam(prior, tip, h * 0.0033, 0x524827);
+          prior = tip;
           local(x + u * h, y + l * h, z + v * h, -a, () => {
             for (const s of [-1, 1])
               local(
                 0,
                 0,
                 0,
-                s * 0.79,
+                s * 1.018,
                 () =>
                   k.leaf(
-                    h * 0.041,
+                    h * 0.092,
                     0,
                     0,
                     h * 0.125,
                     0.016 * h,
-                    0.028 * h,
+                    0.015 * h,
                     (i + j) % 3 ? 0x45632a : 0x2d4418,
                   ),
                 0,
-                1.01 - 1.52 * t,
+                rise - 1.3 * t,
               );
           });
         }
@@ -132,9 +144,9 @@ export function craft(k: Kit) {
               0,
               0,
               0,
-              h * 0.245,
+              h * 0.164,
               h * 0.022,
-              h * 0.079,
+              h * 0.057,
               [0x2f431f, 0x688130, 0x66732b, 0x283b11, 0x8e9738][j % 5],
             ),
           0,

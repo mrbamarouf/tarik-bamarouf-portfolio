@@ -35,7 +35,22 @@ export function furnish(k: Kit, f: Craft) {
     for (let i = 0; i < 5; i++)
       for (let j = 0; j < 3; j++) flower(180 + i * 166, 192 + 192 * j, 69);
     flower(512, 384, 225);
-    for (let i = 0; i < 42000; i++) {
+    for (let i = 0; i < 32; i++)
+      for (let j = 0; j < 22; j++) {
+        c.save();
+        c.translate(86 + 27.5 * i, 87 + 28.2 * j);
+        c.rotate(Math.PI / 4);
+        c.strokeStyle = (i + j) % 2 ? "#e5c29675" : "#1b192299";
+        c.lineWidth = 1.4;
+        c.strokeRect(-8, -8, 16, 16);
+        c.strokeRect(-5, -5, 10, 10);
+        c.restore();
+      }
+    for (let i = 0; i < 768; i += 2) {
+      c.fillStyle = "#30150d30";
+      c.fillRect(0, i, 1024, 1);
+    }
+    for (let i = 0; i < 19000; i++) {
       c.fillStyle = i % 2 ? "#ffdaa526" : "#2f110c22";
       c.fillRect(rnd() * 1024, rnd() * 768, 1 + rnd() * 4, 1.5);
     }
@@ -85,6 +100,8 @@ export function furnish(k: Kit, f: Craft) {
       col = leather ? 0xdab6a5 : 0xe3bd8b;
     local(x, 0, z, a, () => {
       shade(0, 0.032, 0, width * 1.42, 1.83);
+      for (const sign of [-1, 1]) shade(sign * width * 0.33, 0.026, 0.21, width * 0.951, 1.44);
+      box(0, 0.352, 0.458, width - 0.16, 0.012, 0.025, "gold");
       for (const u of [-1, 1])
         for (const v of [-1, 1])
           cylinder(u * (width / 2 - 0.175), 0.115, v * 0.342, 0.067, 0.197, "wood", 0.78);
@@ -123,11 +140,24 @@ export function furnish(k: Kit, f: Craft) {
   function lampTable(x: number, z: number) {
     shade(x, 0, z, 1.1, 1.03);
     cylinder(x, 0.354, z, 0.157, 0.62, "wood", 0.73);
+    cylinder(x, 0.038, z, 0.274, 0.076, "wood", 0.81);
+    cylinder(x, 0.096, z, 0.188, 0.044, "gold");
     cylinder(x, 0.676, z, 0.42, 0.084, "wood");
     orb(x, 0.863, z, 0.122, 0.173, 0.121, "bronze");
     orb(x, 0.906, z, 0.131, 0.147, 0.131, "gold");
     cylinder(x, 1.078, z, 0.023, 0.49, "gold");
     cylinder(x, 1.308, z, 0.31, 0.37, "bulb", 0.54);
+    cylinder(x, 1.123, z, 0.317, 0.021, "bronze");
+    cylinder(x, 1.493, z, 0.173, 0.019, "bronze");
+    for (let j = 0; j < 14; j++) {
+      const a = (pi * j) / 7;
+      beam(
+        [x + 0.31 * Math.cos(a), 1.12, z + 0.31 * Math.sin(a)],
+        [x + 0.17 * Math.cos(a), 1.49, z + 0.17 * Math.sin(a)],
+        0.004,
+        "gold",
+      );
+    }
     tile(x, 1.308, z + 0.314, 1.42, 1.42, "halo");
   }
   function casework(x: number, z: number, a: number, books: boolean) {
@@ -145,7 +175,7 @@ export function furnish(k: Kit, f: Craft) {
                 h = 0.192 + rnd() * 0.175;
               box(
                 u,
-                y + h / 2 + 0.034,
+                y + h / 2 + 0.027,
                 0.162,
                 0.067,
                 h,
@@ -180,11 +210,17 @@ export function furnish(k: Kit, f: Craft) {
     tile(0, 0.382, z + 0.537, 1.81, 0.172, "relief");
     shade(0, 0.034, z, 3.41, 1.74);
     for (const u of [-1, 1])
-      for (const v of [-1, 1])
-        cylinder(u * 0.859, 0.226, z + v * 0.391, 0.072, 0.44, "bronze", 1.3);
+      for (const v of [-1, 1]) {
+        const x = u * 0.859,
+          p = z + v * 0.391;
+        cylinder(x, 0.226, p, 0.072, 0.408, "wood", 1.3);
+        for (const y of [0.068, 0.191, 0.317]) cylinder(x, y, p, 0.093, 0.022, "gold");
+        shade(x, 0.023, p, 0.49, 0.46);
+      }
     pad(0, 0.444, z, 2.108, 0.173, 1.091, "wood");
     box(0, 0.543, z, 1.96, 0.033, 0.955, "marble");
-    cylinder(0.19, 0.594, z, 0.37, 0.049, "gold");
+    cylinder(0.19, 0.581, z, 0.37, 0.049, "gold", 1, 40);
+    shade(0.19, 0.561, z, 0.996, 0.905);
     cylinder(0.204, 0.838, z, 0.1, 0.419, "bronze", 0.5);
     orb(0.204, 0.765, z, 0.124, 0.163, 0.124, "gold");
     beam([0.212, 0.786, z], [0.399, 1.061, z], 0.047, "gold", 0.22);
@@ -199,7 +235,11 @@ export function furnish(k: Kit, f: Craft) {
     const back = -7.76;
     box(0, -0.107, -3.87, 5.94, 0.219, 7.92, study ? "wood" : "marble");
     box(0, 2.39, back, 6.04, 4.86, 0.25, about ? "wood" : "cream");
-    for (let i = -4; i <= 4; i++) box(i * 0.616, 4.573, -3.87, 0.14, 0.123, 7.81, "wood");
+    for (let i = -4; i <= 4; i++) box(i * 0.616, 4.617, -3.87, 0.14, 0.221, 7.81, "wood");
+    for (const y of [4.23, 4.43]) {
+      box(0, y, back + 0.261, 5.81, 0.163, 0.33, "wood");
+      box(0, y - 0.09, back + 0.396, 5.81, 0.022, 0.061, "bronze");
+    }
     box(0, 4.83, -3.87, 6.22, 0.21, 8, "plaster");
     for (const s of [-1, 1]) {
       box(s * 2.952, 2.389, -3.87, 0.162, 4.84, 7.84, about ? "wood" : "cream");
@@ -409,6 +449,40 @@ export function atrium(k: Kit, f: Craft) {
       beam([s * 5.79, 8.471, -35.1], [-s * 5.79, 8.471, -21.917], 0.105, "wood");
     cylinder(0, 7.404, -29.99, 0.046, 2.647, "bronze");
     lamp(0, 5.271, -29.99, 1.128);
+    // A tiered lantern cupola, pierced brass pendants and a turned finial.
+    for (const [y, r] of [
+      [4.29, 0.167],
+      [4.42, 0.312],
+      [4.55, 0.482],
+      [5.94, 0.55],
+      [6.085, 0.413],
+      [6.246, 0.277],
+      [6.42, 0.135],
+    ]) {
+      cylinder(0, y, -29.99, r, 0.079, "bronze", 1, 24);
+      cylinder(0, y - 0.04, -29.99, r + 0.009, 0.018, "gold", 1, 24);
+    }
+    for (let i = 0; i < 24; i++) {
+      const a = (pi * i) / 12,
+        dx = Math.cos(a),
+        dz = Math.sin(a);
+      for (const s of [-1, 1])
+        beam(
+          [dx * 0.535, 5.28 + s * 0.717, -29.99 + dz * 0.535],
+          [dx * 0.112, 5.28 + s * 1.15, -29.99 + dz * 0.112],
+          0.018,
+          "bronze",
+        );
+      const l = i % 2 ? 0.13 : 0.243;
+      beam(
+        [dx * 0.49, 4.55, -29.99 + dz * 0.49],
+        [dx * 0.49, 4.54 - l, -29.99 + dz * 0.49],
+        0.007,
+        "gold",
+      );
+      orb(dx * 0.49, 4.54 - l, -29.99 + dz * 0.49, 0.026, 0.051, 0.026, "gold");
+    }
+    orb(0, 4.116, -29.99, 0.084, 0.118, 0.084, "bronze");
     cylinder(0, 6.715, -29.99, 0.028, 0.863, "gold");
     for (const y of [4.61, 5.49, 5.99]) cylinder(0, y, -29.99, 0.519, 0.085, "bronze", 1, 12);
     for (let j = 0; j < 12; j++) {
@@ -437,6 +511,7 @@ export function atrium(k: Kit, f: Craft) {
         x = 0.619 * Math.cos(a),
         z = -29.99 + 0.619 * Math.sin(a);
       beam([0, 6.665, -29.99], [x, 5.233, z], 0.023, "gold");
+      beam([x, 4.945, z], [x * 0.71, 4.612, -29.99 + 0.71 * (z + 29.99)], 0.017, "bronze");
       lamp(x, 5.265, z, 0.263);
     }
     for (let j = 0; j < 24; j++) {
