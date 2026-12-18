@@ -5,6 +5,7 @@ import { heritageDoor } from "./heritage";
 import { yachts } from "./waterfront";
 import { point, plots, streetLength as END, zoneAt, isVenue } from "./road3";
 import { frontage } from "./lens3";
+import { addPublicRealm } from "./masterPublicRealm";
 
 // Metres along the curve and signed offset to the right of the pedestrian.
 // A rigid building uses one frame. Kerbs and the quay follow the curve itself.
@@ -32,7 +33,7 @@ const piers = plots.filter(
 );
 const overPier = (s: number) => piers.some((p) => Math.abs(s - p.at) < 9);
 function coast(s: number) {
-  const shore = -27 + 19.4 * (smooth(s, 109, 126) - smooth(s, 230, 246));
+  const shore = -27 + 16.5 * (smooth(s, 94, 136) - smooth(s, 228, 263));
   let extension = 0;
   for (const p of piers)
     extension = Math.max(extension, 8.5 * (1 - smooth(Math.abs(s - p.at), 7.6, 13.5)));
@@ -92,7 +93,8 @@ function paving(stage: T.Group, m: Palette) {
   const floor = grid(stage, m.pavement, length, 24, (i, j) => {
     const s = i + from;
     const t = (j - 12) / 12;
-    const edge = t < 0 ? -coast(s) : 28;
+    const inland = smooth(s, 485, 520) * 18;
+    const edge = t < 0 ? -coast(s) + inland : 28 + inland;
     const d = t * (9.4 + (edge - 9.4) * t * t);
     const [x, y, z] = P(s, d);
     const opening = smooth(s, 105, 128) - smooth(s, 224, 253);
@@ -111,17 +113,24 @@ function paving(stage: T.Group, m: Palette) {
     grid(stage, m.limestone, length, 1, (i, j) => {
       const s = i + from,
         y = (sign < 0 ? j - 1 : -j) * 2.6;
-      return [...P(s, sign < 0 ? coast(s) : 28, y), s / 3.3, y / 3.3];
+      return [...P(s, sign < 0 ? coast(s) - smooth(s, 485, 520)*18 : 28 + smooth(s, 485, 520)*18, y), s / 3.3, y / 3.3];
     });
   }
+  // One continuous accessible promenade ribbon from the historic street
+  // to the existing pier. It shares the exact coast curve with the seawall.
+  grid(stage, m.limestone, 173, 3, (i, j) => {
+    const s = 90 + i;
+    const [x,y,z] = P(s, coast(s) + .38 + j * .91, .019);
+    return [x,y,z,x / 3.8,z / 3.8];
+  });
   // Continuous stone coping follows the return behind the first tower.
-  grid(stage, m.marble, 148, 1, (i, j) => {
-    const s = 106 + i;
+  grid(stage, m.marble, 173, 1, (i, j) => {
+    const s = 90 + i;
     return [...P(s, coast(s) + 0.38 * j, 0.17), s / 3.7, j * 0.1];
   });
   for (const edge of [0, 1]) {
-    grid(stage, m.marble, 148, 1, (i, j) => {
-      const s = 106 + i,
+    grid(stage, m.marble, 173, 1, (i, j) => {
+      const s = 90 + i,
         y = 0.17 * (edge ? 1 - j : j);
       return [...P(s, coast(s) + 0.38 * edge, y), s / 3.7, y / 3.7];
     });
@@ -472,7 +481,7 @@ function oldTown(stage: T.Group, k: Build, m: Palette) {
 }
 
 function promenade(stage: T.Group, k: Build, m: Palette) {
-  for (let s = 109; s < 246; s++) {
+  for (let s = 90; s < 263; s++) {
     const a = coast(s) + 0.19,
       b = coast(s + 1) + 0.19;
     for (const h of [0.44, 0.68, 0.91, 1.14])
@@ -822,12 +831,12 @@ function plaza(k: Build, m: Palette) {
     tower(253 + extension + i * 22, i === 0 ? -23.1 : -21.5, 9.9, 31 + ((37 * i) % 44), i);
     tower(256 + extension + i * 22, 21.75, 10.2, 37 + ((27 * i) % 42), 11 - i);
   }
-  tower(END + 23, -14, 12, 46, 2);
-  tower(END + 30, 14.5, 15, 59, 5);
-  const end = frame(END + 40);
+  tower(360 + extension, -33, 12, 46, 2);
+  tower(360 + extension + 5, 33, 15, 59, 5);
+  const end = frame(360 + extension + 13);
   for (let i = 0; i < 5; i++) {
     const w = 17 - i * 3.3,
-      d = i * 0.87,
+      d = 43 + i * 0.87,
       y = 9 + 18 * i;
     k.box(...end.at(d, y), w, 18, w, 0x4a6576, m.curtain, end.yaw);
     for (const side of [-1, 1]) {
@@ -842,7 +851,7 @@ function plaza(k: Build, m: Palette) {
     for (let j = 0; j < 6; j++)
       k.box(...end.at(d, y + 8.9 - j * 3), w + 0.16, 0.14, w + 0.16, 0xc6cfd2, m.metal, end.yaw);
   }
-  k.beam(end.at(3.48, 90), end.at(3.48, 111), 0.32, 0xb8cbd2, m.metal);
+  k.beam(end.at(46.48, 90), end.at(46.48, 111), 0.32, 0xb8cbd2, m.metal);
 }
 
 export function addStreet(stage: T.Group, m: Palette) {
@@ -881,6 +890,7 @@ export function addStreet(stage: T.Group, m: Palette) {
   const towers = kit(stage, m);
   plaza(towers, m);
   towers.finish();
+  addPublicRealm(stage, m);
 }
 
 import {extension} from "./Blocks";

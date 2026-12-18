@@ -29,6 +29,7 @@ export const interior = (entry: Entry, night: boolean) =>
       ? "/walk/sip-backdrop.webp"
       : "/district/i" + entry.order + (night ? "-night" : "") + ".webp";
 export type Visit = {
+  districtPath?: import("./Blocks").Trip;
   distance?: number;
   yaw?: number;
   top?: number;

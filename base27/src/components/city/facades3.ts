@@ -13,8 +13,8 @@ import { zoneAt, isVenue, type Plot } from "./road3";
 // the actual, unmodified artwork in collection.ts.
 type Finish = [number, number, number, number, number];
 const finishes: Record<string, Finish> = {
-  "circle-section": [0x6a251b, 0x241f1c, 0xafaaa2, 0x26655e, 2],
-  "tarta-de-amor": [0x431d1b, 0xffe3b7, 0xc18b50, 0x592e1d, 1],
+  "circle-section": [0xb73324, 0x321e1b, 0xe1c4a0, 0xe34e2c, 2],
+  "tarta-de-amor": [0x7a4533, 0xffe3b7, 0xc18b50, 0xa45e46, 1],
   "opal-stones": [0x103a34, 0x07352d, 0xc9ad6d, 0x286057, 3],
   "couture-experience": [0x31252b, 0x241d20, 0xe0c5a2, 0x443328, 2],
   "norx-paints": [0x254043, 0x223436, 0xd69a3f, 0x425451, 1],
@@ -64,7 +64,7 @@ export function buildShop(
     balad ? 2 : 8,
   ];
   const trim = balad ? m.wood : m.metal;
-  const h = zone === "towers" ? 3.58 : 3.33;
+  const h = zone === "towers" || zone === "industrial" || zone === "aviation" || zone === "legal" ? 3.58 : 3.33;
   const { lintel, logoWidth, logoHeight } = signSize(id, zone);
   const top = h + lintel;
   const D = 6.35,
@@ -303,7 +303,7 @@ export function buildShop(
     if (id === "lily-home-spa")
       for (const s of sides)
         put(m.spray, m.blossom, 0xaacc84, s * 4.01, top - 0.12, -0.45, 1.62, 1.52, 1, 0, s * 1.1);
-  } else if (zone === "towers") {
+  } else if (zone === "towers" || zone === "legal" || zone === "aviation" || zone === "industrial") {
     const bench = [
       "first-advance",
       "sultan-maarouf-law-office",

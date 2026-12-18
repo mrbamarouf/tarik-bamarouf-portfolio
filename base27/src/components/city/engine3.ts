@@ -314,7 +314,7 @@ export function createWalk(
         compiling = true;
         // The geometry is rigid. Freeze its transforms once. Only warm
         // off-screen materials when the driver can compile in parallel.
-        street.updateMatrixWorld(true);
+        scene.updateMatrixWorld(true);
         for (const group of [street, ...stores.map((s) => s.shop.group)]) {
           group.traverse((o) => {
             o.matrixAutoUpdate = false;
@@ -366,7 +366,7 @@ export function createWalk(
     }
     for (const { index, at, shop, sign } of stores) {
       const gap = at - p.s;
-      shop.group.visible = gap > -12 && gap < (at >= 240 ? 185 : 104);
+      shop.group.visible = gap > (at >= 505 ? -21 : -12) && gap < (at >= 240 ? 185 : 104);
 
       if (gap < 1 || gap > 26 || p.s < -0.5) {
         continue;

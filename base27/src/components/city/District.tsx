@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
+import { stadiumProjection } from "./lens3";
 import { camera, clamp, smooth, START, END, tenants, mark, type Visit } from "./route";
 import type { Language } from "@/lib/language";
 import type { createWalk, WalkFrame, WalkReply, WalkSite } from "./engine3";
@@ -132,6 +133,8 @@ export function District({
         window.clearTimeout(deadline);
       }
       if (!status.current.active) return;
+      const stadium = stadiumProjection(frame.p, frame.w, frame.h);
+      stage.dataset.stadium = stadium?.join(",") ?? "";
       stage.dataset.distance = frame.p.s.toFixed(4);
       stage.dataset.zone = frame.p.zone;
       for (const [index, { button }] of controls.entries()) {

@@ -55,6 +55,18 @@ export function createQuarters(scene:T.Scene){
         quay.cyl(x,.5,-25.05,.31,.105,0xcd8221,'metal');
       }
     }
+    // Keep the existing berth and logistics office. Add mooring hardware
+    // and safety equipment on the open outer strip, clear of the guided path.
+    for(let x=-26;x<length-30;x+=8){
+      for(const dx of [-.48,.48]){
+        quay.box(x+dx,.13,-22.8,.38,.24,.58,0x555a5c,'metal');
+        quay.cyl(x+dx,.41,-22.8,.135,.48,0x393e41,'metal');
+        quay.cyl(x+dx,.69,-22.8,.18,.085,0xe4ad4b,'metal');
+      }
+      quay.box(x,.69,-22.8,1.25,.095,.20,0x42484b,'metal');
+      quay.box(x,.105,-24.7,1.48,.11,.26,0x434948);
+      quay.box(x,.172,-24.68,1.45,.031,.22,0xe4be70);
+    }
     buildHarbor(quay,(operators.length-1)*bayPitch);
 
     for(let i=0;i<operators.length;i++){

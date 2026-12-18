@@ -101,14 +101,17 @@ export function Seafront({ar,active,enter}:{ar:boolean;active:boolean;enter:(slu
  // state updates per frame and no drawing buffer reads.
  useLayoutEffect(()=>{
    const el=root.current,viewport=el?.parentElement;
-   if(!el||!viewport||moving||show||!active||!['pier','gate','port'].includes(current))return;
+   if(!el||!viewport||moving||show||!active||!['pier','gate','port','back','walk'].includes(current))return;
    const targets=Array.from(el.querySelectorAll<HTMLElement>('.physical-door'));
    let w=viewport.clientWidth,h=viewport.clientHeight;
    const place=()=>{
     const s=Number(viewport.dataset.distance);
     if(!Number.isFinite(s))return;
     for(const button of targets){
-     const rect=facadeHit(s,w,h,current,button.hasAttribute('data-marker'));
+     if(!button.hasAttribute('data-stadium')&&!['pier','gate','port'].includes(current))continue;
+     const rect=button.hasAttribute('data-stadium')
+       ? (viewport.dataset.stadium ? viewport.dataset.stadium.split(',').map(Number) : undefined)
+       : facadeHit(s,w,h,current,button.hasAttribute('data-marker'));
      if(!rect){button.style.display='none';continue}
      const [x,y,width,height]=rect;
      button.style.cssText='left:'+x+'px;top:'+y+'px;width:'+width+'px;height:'+height+'px';
@@ -125,7 +128,11 @@ export function Seafront({ar,active,enter}:{ar:boolean;active:boolean;enter:(slu
  const project=inside||current==='port',approach=current==='pier'||gate;
  const caption=gate?(ar?'دخول الستيج':'Enter the arena'):current==='pier'?(ar?'إدارات الميناء':'Port offices'):group.length===1?(ar?item.ar:item.en):(ar?'الإدارات':'Offices');
  const action=()=>{
-   if(gate)return go(hall,2440,'arena');
+   if(gate){
+     const s=Number(root.current?.parentElement?.dataset.distance)||0;
+     if(s<stadium-3||s>stadium+8)return take('arena');
+     return go(hall,2440,'arena');
+   }
    if(current==='pier')return take('port');
    if(!project)return;
    if(group.length>1)choose(true);else enter(item.slug);
@@ -139,8 +146,9 @@ export function Seafront({ar,active,enter}:{ar:boolean;active:boolean;enter:(slu
      <button data-route="towers" onClick={()=>take('towers')}><ArrowUp/><bdi>{ar?'الأبراج':'Towers'}</bdi></button>
      <button data-route="arena" onClick={()=>take('arena')}><bdi>{ar?'الستيج':'Arena'}</bdi><ArrowUpRight/></button>
    </nav>}
+   {!show&&!inside&&!stands&&current!=='port'&&<button data-stadium="" className="physical-door stadium-target" aria-label={ar?'التوجه إلى بوابة الملعب':'Approach stadium gate'} tabIndex={-1} onClick={()=>take('arena')}/>}
    {current==='pier'&&<button data-marker="" className="physical-door" aria-label={ar?'لوحة الميناء':'Port sign'} tabIndex={-1} onClick={action}/>}
-   {(project||approach)&&!show&&<button key={current} className="physical-door"  data-door={single?item.slug:undefined} aria-label={caption} tabIndex={-1} onClick={action}/>}
+   {(project||current==='pier')&&!show&&<button key={current} className="physical-door"  data-door={single?item.slug:undefined} aria-label={caption} tabIndex={-1} onClick={action}/>}
    {(back||gate)&&!show&&<div className="place-controls">
      <div className="local-actions">
       <button className="go-fork" onClick={leave}><CornerDownLeft size={15}/>{trip==='port'?(ar?'رجوع للممشى':'Back to promenade'):trip==='arena'?(ar?'رجوع للبوابة':'Back to gate'):(ar?'رجوع للميناء':'Back to port')}</button>

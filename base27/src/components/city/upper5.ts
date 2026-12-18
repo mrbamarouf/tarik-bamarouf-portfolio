@@ -1,5 +1,6 @@
 import * as T from "three";
 import type { kit } from "./architecture";
+import { seasideRoof, factory, aviationOffice, legalOffice } from "./masterArchitecture";
 import type { Finishes } from "./finishes4";
 import { zoneAt, isVenue, type Plot } from "./road3";
 
@@ -22,7 +23,10 @@ export function upperStoreys(
   if (isVenue(plot.at)) return;
   const zone = zoneAt(plot.at);
   if (zone === "al-balad") townhouse(tools, m, id, top, upper, Math.min(3, floors));
-  if (zone === "waterfront") terrace(tools, m, id, top, upper, frame, brass);
+  if (zone === "waterfront") seasideRoof(tools, m, id, top);
+  if (zone === "industrial") factory(tools, m, id, top);
+  if (zone === "aviation") aviationOffice(tools, m, top);
+  if (zone === "legal") legalOffice(tools, m, id, top);
   if (zone === "towers") offices(tools, m, id, top, upper, frame, brass, Math.max(7, floors));
 }
 
@@ -34,6 +38,8 @@ function townhouse(k: Tools, m: Finishes, id: string, top: number, upper: number
     "tarta-de-amor": [4, 0xffe8c9, 0xffc49e],
     "opal-stones": [0, 0xe2d6bc, 0x74b6a4],
     "couture-experience": [5, 0xf0ecdc, 0xb4b6bd],
+    "pikmon-store": [3, 0xf5e3c8, 0x386ca5],
+    "lily-home-spa": [2, 0xe5e1c9, 0x7e9b78],
     "norx-paints": [2, 0xebd8be, 0x8aadc6],
     pakman: [1, 0xe7cdb7, 0xe8b391],
     "noor-bamarouf": [4, 0xf9dfce, 0xc68d6d],
@@ -145,93 +151,6 @@ function townhouse(k: Tools, m: Finishes, id: string, top: number, upper: number
     box(-1.12, roof + 1, -3.41, 3.55, 2.15, 2.75, lime, m.stucco);
     box(-1.12, roof + 2.06, -3.41, 3.82, 0.17, 3.02, lime, m.limestone);
   }
-}
-
-function terrace(
-  k: Tools,
-  m: Finishes,
-  id: string,
-  top: number,
-  upper: number,
-  frame: number,
-  brass: number,
-) {
-  const { box, beam, put } = k;
-  const spa = id === "lily-home-spa";
-  const travel = id === "giraffe-travel-tourism";
-  const cafe = id === "sip";
-  const h = spa ? 1.21 : travel ? 2.29 : cafe ? 1.74 : 0.94;
-  box(0, top + 0.083, -3.316, 7.98, 0.166, 5.9, frame, m.metal);
-  box(0, top + 0.194, -3.289, 7.98, 0.058, 5.84, 0xc9c3b1, m.marble);
-  box(0, top + 0.295, -0.414, 7.47, 0.177, 0.233, frame, m.metal);
-  // A second, recessed skin behind the deck. The canopy projects on slim
-  // columns and leaves an open shadow line between shop and roof garden.
-  const deck = top + 0.21;
-  if (travel || cafe) box(0, deck + h / 2, -4.769, 6.8, h, 2.52, upper, m.curtain);
-  for (const s of both) {
-    box(s * 3.813, deck + 0.358, -3.38, 0.26, 0.716, 5.56, upper, m.metal);
-    if (travel || cafe) {
-      for (const z of [-1.06, -3.22, -5.74])
-        box(s * 3.43, deck + h / 2, z, 0.089, h, 0.095, frame, m.metal);
-      box(s * 3.43, deck + h, -3.24, 0.106, 0.147, 5.63, frame, m.metal);
-    }
-  }
-  if (travel) {
-    // An asymmetric cable-stayed tensile roof, reusing the plaster weave.
-    const fabric = new T.PlaneGeometry(7.61, 5.72, 16, 10);
-    const p = fabric.getAttribute("position");
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i) / 3.805,
-        z = p.getY(i) / 2.86;
-      p.setZ(i, 0.46 * x * z + 0.21 * (x * x + z * z) + 0.24);
-    }
-    fabric.computeVertexNormals();
-    fabric.rotateX(-Math.PI / 2);
-    put(fabric, m.linen, 0xfff4de, 0, deck + h, -3.28, 1, 1, 1);
-    for (const s of both)
-      for (const t of both) {
-        const y = deck + h + 0.66 + 0.46 * s * t;
-        beam(
-          [3.43 * s, deck + h, -3.24 - 2.42 * t],
-          [3.805 * s, y, -3.28 - 2.86 * t],
-          0.065,
-          brass,
-          m.metal,
-        );
-      }
-  } else if (cafe) {
-    box(0, deck + h - 0.037, -1.05, 7.316, 0.164, 0.176, frame, m.metal);
-    for (let i = -11; i <= 11; i++)
-      box(i * 0.323, deck + h + 0.079, -3.15, 0.106, 0.141, 5.57, 0xe1b27e, m.wood);
-  }
-  const y = deck + 0.339;
-  for (let i = 0; i < 4; i++) {
-    const x = (i - 1.5) * 1.71;
-    box(x, y, -0.829, 1.702, 0.358, 0.54, spa ? 0xe7dbbe : 0x8d795f, m.limestone);
-    for (let j = 0; j < 5; j++)
-      k.shrub(
-        x + (j - 2) * 0.333,
-        -0.814,
-        y + 0.177,
-        (spa ? 0.72 : 0.43) + 0.135 * Math.sin(3 * i + 1.574 * j),
-        j * 0.75 + i,
-      );
-    if (spa && i !== 2)
-      put(m.spray, m.blossom, 0xdcdfbf, x, y + 0.16, -0.5, 2.13, 0.731, 0.91, -0.37, 0, 0.08);
-  }
-  if (!travel && !cafe)
-    for (let j = -20; j <= 20; j++)
-      box(
-        j * 0.177,
-        deck + h / 2 + 0.14,
-        -1.53,
-        0.064,
-        h,
-        0.145,
-        upper,
-        spa ? m.wood : m.metal,
-        0.32,
-      );
 }
 
 function offices(

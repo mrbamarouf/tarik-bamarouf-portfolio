@@ -78,6 +78,23 @@ export function buildConcourse(d:DistrictKit) {
     }
   }
   b(0,6.08,-.1,8,2.12,.18,rib);
+  // Illuminated exhibition plinths and bench seating, outside the aisle.
+  for(const side of sides){
+    for(const z of [-4.5,-12.8]){
+      b(side*6.75,.34,z,1.5,.39,1.88,0x6e6565);
+      b(side*6.75,.64,z,1.47,.22,1.85,0x927769,'wood');
+      b(side*6.75,.18,z,1.52,.035,1.9,0xffc78b,'light');
+      d.glow(side*6.75,.14,z,1.42,led);
+    }
+    for(const z of [-8.05,-16.45]){
+      b(side*6.67,.58,z,1.22,.94,.93,black);
+      b(side*6.67,1.075,z,1.26,.06,.97,champagne,'metal');
+      for(const x of [-.49,.49])for(const zz of [-.36,.36])
+        b(side*6.67+x,1.8,z+zz,.026,1.4,.026,brass,'metal');
+      b(side*6.67,2.52,z,1.24,.07,.95,black);
+      b(side*6.67,2.46,z,1.09,.037,.81,pearl,'light');
+    }
+  }
   // Backlit fluted headwall.
   for(let j=-20;j<=20;j++) {
     b(j*.22,5.55,-18.99,.102,3.14,.14,j%4?brass:wood,'wood');

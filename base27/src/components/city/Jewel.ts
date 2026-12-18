@@ -94,6 +94,16 @@ export function buildJewel(d:DistrictKit){
     d.box(...polar(f,25.64,1.175),.82,.051,.052,0xffdd93,'warm',f);
   }
  }
+ // Structural facade base and illuminated pedestrian stair approaches.
+ for(let i=0;i<n;i++){
+  const a=i*step,b=(i+1)*step;
+  d.beam(polar(a,26.2,.38),polar(b,26.2,.38),.24,0x927b62,'metal');
+  if(i!==0&&i!==n-1){
+   d.beam(polar(a,26.6,.17),polar(b,26.6,.17),.14,0x746658,'matte');
+   for(const h of [.42,.86])d.beam(polar(a,26.87,h),polar(b,26.87,h),.046,0x9b8974,'metal');
+   d.beam(polar(a,26.87,.16),polar(a,26.87,.98),.075,0x6c6155,'metal');
+  }
+ }
  lattice.finish();roof.finish();cloth.finish();
  return (night:boolean)=>{
   gold.emissiveIntensity=night?1.18:.18;

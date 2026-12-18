@@ -1,7 +1,7 @@
 // Run from the project root. Report the same image order Vite produces after content deduplication.
 import { createServer } from "vite";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 const server = await createServer({
   configFile: false,
@@ -18,9 +18,10 @@ try {
   const { legacyProjects } = await server.ssrLoadModule("/src/components/city/plots.ts");
   const { getWhatsappHref } = await server.ssrLoadModule("/src/lib/contact.ts");
   const file = (path) => decodeURIComponent(path.split("?")[0]).replace(/^\//, "");
+  const publicFile = (src) => existsSync(file(src)) ? file(src) : "public/" + file(src);
   const sha = (src) =>
     createHash("sha256")
-      .update(readFileSync(file(src)))
+      .update(readFileSync(publicFile(src)))
       .digest("hex");
   const projects = entrances.map((entry) => {
     const seen = new Map();
@@ -30,7 +31,7 @@ try {
       const duplicate = seen.get(hash);
       if (!duplicate) seen.set(hash, seen.size + 1);
       return {
-        path: file(image),
+        path: publicFile(image),
         ...(duplicate ? { sameAs: duplicate } : { position: seen.size }),
         sha256: hash,
       };
@@ -41,7 +42,7 @@ try {
       name: { ar: localized(entry, "ar").name, en: localized(entry, "en").name },
       route: "/work/" + entry.slug,
       website: entry.study.url && entry.study.url !== "#" ? entry.study.url : null,
-      logo: file(entry.logo),
+      logo: publicFile(entry.logo),
       crop: entry.crop,
       sign: file(mark(entry.slug)),
       material: entry.style,
@@ -51,7 +52,7 @@ try {
       ),
       walk: { zone, at, side, motif },
       scenes: [
-        roomUrl(entry),
+        ...(entry.slug === "kayan-tuwaiq" ? ["/kayan/hero.webp"] : [roomUrl(entry)]),
         ...(entry.slug === "sip" ? [interior(entry, false), "/walk/sip-tall.webp"] : []),
       ].map(file),
       legacy: Object.keys(legacyProjects).filter((key) => legacyProjects[key] === entry.slug),

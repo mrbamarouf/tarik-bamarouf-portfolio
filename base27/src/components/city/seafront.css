@@ -34,3 +34,6 @@
 .jc.v2 .physical-door[data-marker]{z-index:1}
 .jc.v2 .district-access :is(.quay-fork,.place-controls,.offices){z-index:2}
 .jc.v2 .physical-door{background:transparent!important;box-shadow:none!important;-webkit-tap-highlight-color:transparent}
+
+.jc.v2 .stadium-target{display:none;z-index:0}
+.jc.v2 .stadium-target[style*='left:']{display:block}

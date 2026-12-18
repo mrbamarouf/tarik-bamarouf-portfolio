@@ -6,6 +6,9 @@ export const districts = [
   { key: "port", ar: "الميناء", en: "Port", at: 239 },
   { key: "events", ar: "الستيج", en: "Arena", at: plazaStart-38 },
   { key: "towers", ar: "الأبراج", en: "Towers", at: 253 + extension },
+  { key: "industrial", ar: "المنطقة الصناعية", en: "Industrial", at: 505 },
+  { key: "aviation", ar: "الطيران والسياحة", en: "Aviation & Tourism", at: 595 },
+  { key: "legal", ar: "الحي القانوني", en: "Legal", at: 647 },
 ] as const;
 export type Zone = (typeof districts)[number]["key"];
 export function zoneAt(s: number): Zone {
@@ -33,49 +36,49 @@ function site(
   motif = "",
   level = 0,
 ): Plot {
-  return { at: at >=262 ? at+extension : at, side, face, slug, motif, level };
+  return { at: at >= 262 && at < 360 ? at + extension : at, side, face, slug, motif, level };
 }
 
 // Assign projects to fixed addresses here. Each empty ground-level address
 // is ready for a new slug and does not contribute to the displayed total.
 export const plots: Plot[] = [
-  // Food, luxury retail, design and materials
-  site(12, 1, "atlas0", "circle-section", "grill"),
-  site(22, -1, "atlas1", "tarta-de-amor", "ribbon"),
-  site(42, -1, "atlas2", "opal-stones", "diamond"),
-  site(52, 1, "extra0", "couture-experience", "pleat"),
-  site(62, -1, "atlas3", null),
-  site(82, -1, "extra3", "noor-bamarouf", "print"),
-  site(92, 1, "extra2", "pakman", "fold"),
-  site(102, -1, "extra1", "norx-paints", "paint"),
-  // Drinks, wellness, travel and leisure
-  site(140, 1, "marine0", "sip", "fizz"),
-  site(160, 1, "marine2", "jorof", "spring"),
-  site(180, 1, "marine3", "lily-home-spa", "petal"),
+  // The existing historic street, with a closed, unbranded future address.
+  site(12, 1, "atlas2", "opal-stones", "diamond"),
+  site(32, -1, "extra0", "couture-experience", "pleat"),
+  site(52, 1, "marine3", "lily-home-spa", "petal"),
+  site(62, -1, "atlas3", null), // Reserved for Salmina; no tenant, signage or link.
+  site(83, -1, "e10-day", "pikmon-store", "deck"),
+  // Seaside dining pavilions on the inland edge; keep the seafront public.
+  site(142, 1, "atlas0", "circle-section", "grill"),
+  site(178, 1, "atlas1", "tarta-de-amor", "ribbon"),
+  site(212, 1, "marine0", "sip", "fizz"),
   site(190, -1, "sail", null),
-  site(200, 1, "marine1", "giraffe-travel-tourism", "flight"),
-  site(220, 1, "e10-day", "pikmon-store", "deck"),
-  // Special events, with a dedicated auditorium
-  
-  // Professional services, law, technology and commerce
+  // Existing port and stadium use Blocks.ts independent addresses.
   site(262, 1, "tower1", "first-advance", "rise"),
-  site(273, -1, "tower3", "osama-bin-mahfouz-law-firm", "column"),
-  site(283, 1, "e18-day", "sultan-maarouf-law-office", "book"),
+  site(273, -1, "tower8", "mohammed-bawazir-trading", "network"),
+  site(283, 1, "tower7", "bama-smart-solution", "pulse"),
   site(294, -1, "tower2", "mahn-platform", "connect"),
-  site(304, 1, "tower7", "bama-smart-solution", "pulse"),
+  site(304, 1, "extra3", "noor-bamarouf", "print"),
   site(315, -1, "tower5", "khalid-bamarouf", "signal"),
-  site(325, 1, "tower4", "bamarouf-studio", "portal"),
-  site(336, -1, "tower6", "double-act", "split"),
-  site(346.5, 1, "tower8", "mohammed-bawazir-trading", "network"),
-  site(356.5, -1, "tower8", null),
+  site(325, 1, "tower6", "double-act", "split"),
+  site(336, -1, "tower4", "bamarouf-studio", "portal"),
+  // Three independent light-industrial facilities.
+  site(520, 1, "marine2", "jorof", "spring"),
+  site(550, -1, "extra2", "pakman", "fold"),
+  site(580, 1, "extra1", "norx-paints", "paint"),
+  // Airport-inspired aviation landmark and travel office.
+  site(621, 1, "marine1", "giraffe-travel-tourism", "flight"),
+  // Two independent legal offices retain their original case studies.
+  site(660, -1, "e18-day", "sultan-maarouf-law-office", "book"),
+  site(685, 1, "tower3", "osama-bin-mahfouz-law-firm", "column"),
 ];
 
 // Preserve the entire current path when expanding past the final address.
-const surveyEnd = 360 + extension;
+const surveyEnd = 700;
 // Keep the skyline beyond the visitor. Stop walking as the last storefront
-// leaves the lens. Reserved addresses never create dead space at the end.
+// has passed its entrance. Reserved addresses never create dead space at the end.
 const lastEntrance = Math.max(...plots.filter((p) => p.slug && !p.level).map((p) => p.at));
-export const END = Math.ceil(lastEntrance - 4);
+export const END = Math.ceil(lastEntrance + 10);
 export const streetLength = Math.max(
   surveyEnd,
   ...plots.filter((p) => p.slug).map((p) => Math.ceil(p.at + 13)),
@@ -93,7 +96,12 @@ const bearings = [
   [252, 38],
   [286 + extension, 38],
   [327 + extension, 26],
-  [surveyEnd, 29],
+  [360 + extension, 29],
+  [510, 11],
+  [575, -4],
+  [615, 12],
+  [648, 26],
+  [surveyEnd, 18],
 ] as const;
 
 function tangent(s: number) {
