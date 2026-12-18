@@ -30,10 +30,13 @@ const preloadArabic='<script>try{if(localStorage.getItem("tarik-bamarouf-languag
 const workerFile=readdirSync(target+'/assets').find(f=>/^walk[.]worker-[\w-]+[.]js$/.test(f));
 if(!workerFile)throw Error("Missing city worker");
 const workerURL='/assets/'+workerFile;
+const startupMaps=json('base27/src/components/city/streetMaps.json');
+const corePreloads=[startupMaps.marks,startupMaps.windows,startupMaps.metal,'/walk/baked/lighting-24b10dc1f609.bin']
+ .map(href=>'<link rel="preload" as="fetch" crossorigin="anonymous" href="'+href+'">').join('');
 const earlyWorker='<script>(()=>{try{if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},20000)}catch{}})()</script>';
 for(const name of ['played','classic','city']){
  const page=target+'/_'+name+'.html';
- writeFileSync(page,read(page).replace('</head>',preloadArabic+(name==='city'?earlyWorker:'')+'</head>'));
+ writeFileSync(page,read(page).replace('</head>',preloadArabic+(name==='city'?corePreloads+earlyWorker:'')+'</head>'));
 }
 for(const dep of Object.keys(json('package.json').dependencies)){
  cpSync('node_modules/'+dep+'/LICENSE',target+'/licenses/'+dep.split('/').pop()+'.txt');

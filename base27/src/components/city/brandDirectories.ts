@@ -20,7 +20,7 @@ export function createBrandDirectories(
   const ivory = new T.MeshBasicMaterial({ color: 0xece3cf, toneMapped: false });
   const dark = new T.MeshBasicMaterial({ color: 0x20272c, toneMapped: false });
   const atlas = new T.MeshBasicMaterial({
-    map: marks, alphaTest: .46, toneMapped: false,
+    map: marks, alphaTest: .12, transparent:true, depthWrite:false, toneMapped: false,
   });
   atlas.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -89,10 +89,10 @@ export function createBrandDirectories(
   }
 
   function addStreetDirectories(street:T.Group) {
-    const start=point(8),yaw=bearing(8);
+    const start=point(15.8),yaw=bearing(15.8);
     const monument=new T.Group();
-    monument.position.set(start.x+4.65*Math.cos(yaw),0,start.z+4.65*Math.sin(yaw));
-    monument.rotation.y=-yaw-.38;
+    monument.position.set(start.x-4.6*Math.cos(yaw),0,start.z-4.6*Math.sin(yaw));
+    monument.rotation.y=-yaw+.42;
     street.add(monument);
     box(monument,bronze,0,.22,0,1.85,.44,.48);
     box(monument,backing,0,1.14,0,1.65,1.94,.25);

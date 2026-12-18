@@ -260,6 +260,7 @@ export function createWalk(
     }
   };
   let firstFrame = true;
+  let firstPaint:WalkResult|undefined;
   const pixels = limited ? 3100000 : touch ? 5400000 : 3840 * 2160;
   const movingPixels = limited ? 1220000 : touch ? 1850000 : 3700000;
   let width = 0,
@@ -281,6 +282,11 @@ export function createWalk(
     lightning,
   }: WalkFrame): WalkResult | undefined {
     if (stopped || !w || !h) return;
+    if(firstPaint){
+      if(!canDraw(false,performance.now())){wake();return;}
+      const completed=firstPaint;firstPaint=undefined;timings.prepare=interval(start);
+      return completed;
+    }
     const framed = frameStorefronts(p, frames, w,h);
     p = framed.pose;
     if (missingFinish) throw Error("City material unavailable");
@@ -522,7 +528,9 @@ export function createWalk(
       firstFrame = false;
       timings.firstRender = interval(renderStart);
       timings.prepare = interval(start);
-      return { doors, timings, pose:p, framing:framed.framing,stats };
+      const result={ doors, timings, pose:p, framing:framed.framing,stats };
+      if(track&&submitted.length){firstPaint=result;wake();return;}
+      return result;
     }
     return { doors, pose:p, framing:framed.framing,stats };
   }

@@ -163,20 +163,20 @@ export function District({
       stage.dataset.weatherState=JSON.stringify(frame.weather);
       stage.dataset.lightning=String(frame.lightning);
       if(stats)stage.dataset.renderStats=JSON.stringify(stats);
-      stage.dataset.distance = frame.p.s.toFixed(4);
-      live.current = { districtPath:trip, distance:frame.p.s, yaw:painted.yaw, top:fromRoad(frame.p.s)*stride };
+      stage.dataset.distance = painted.s.toFixed(4);
+      live.current = { districtPath:trip, distance:painted.s, yaw:painted.yaw, top:fromRoad(painted.s)*stride };
       // Reveal the approved closing content as the painted camera sees the
       // signature monument. No additional scroll or timed navigation lock.
-      const fade = smooth((frame.p.s - (END - 6)) / 6);
+      const fade = smooth((painted.s - (END - 6)) / 6);
       end.style.setProperty("--finale-progress", String(fade));
-      end.style.setProperty("--finale-sign", String(smooth((frame.p.s-(END-4.8))/4.8)));
+      end.style.setProperty("--finale-sign", String(smooth((painted.s-(END-4.8))/4.8)));
       end.style.opacity = fade ? String(fade) : "";
       end.style.visibility = fade ? "visible" : "";
       end.setAttribute("aria-hidden", String(fade < .6));
       end.inert = fade < .6;
       stage.toggleAttribute("data-finale", fade >= .6);
       doors.inert = fade >= .6;
-      stage.dataset.zone = frame.p.zone;
+      stage.dataset.zone = painted.zone;
       for (const [index, { button }] of controls.entries()) {
         if (!button.hidden && !visible.some((door) => door.index === index)) button.hidden = true;
       }
