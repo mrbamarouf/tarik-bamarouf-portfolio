@@ -1,6 +1,7 @@
 // The logistics pier and the event plaza have independent address books.
 export const operators=[{slug:"kayan-tuwaiq",sign:"kayan",ar:"كيان طويق",en:"Kayan Tuwaiq",truck:true}];
 export const venues=[{slug:"ex-events-exhibitions",screen:"exscreen",ar:"EX Events",en:"EX Events"}];
+export const projectCount=(count:number,ar:boolean)=>ar?(count===1?"مشروع واحد":`${count} ${count>=3&&count<=10?"مشاريع":"مشروعًا"}`):`${count} ${count===1?"Project":"Projects"}`;
 export const berth=274,bayPitch=28;
 export const morePort=(operators.length-1)*bayPitch;
 export const plazaStart=333+morePort;
@@ -8,25 +9,39 @@ export const moreStage=(venues.length-1)*14;
 export const extension=132+morePort+moreStage;
 export const stops=[
  ...operators.map((e,i)=>({...e,center:berth+i*bayPitch,focus:282+i*bayPitch,zone:'port' as const,motif:'freight'})),
- ...venues.map((e,i)=>({...e,center:plazaStart,focus:334+morePort,zone:'events' as const,motif:'beam'}))
+ ...venues.map((e,i)=>({...e,center:plazaStart,focus:340+morePort+(i+.5)*(14.8+moreStage)/venues.length,zone:'events' as const,motif:'beam'}))
 ];
 export function isStorefront(t:{slug:string|null}){return !stops.some(s=>s.slug===t.slug)}
 const smooth=(x:number)=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const angle=38*Math.PI/180;
 export type Trip='port'|'arena'|'towers';
-export let trip:Trip='towers';
-export const fork=246, pier=256, quay=282, stadium=310+morePort, hall=334+morePort, seats=354+morePort+moreStage, towers=386+morePort+moreStage;
+// `towers` is accepted in saved visits from earlier releases. The main route
+// now always passes through the stadium.
+export let trip:Trip='arena';
+export const fork=246, pier=256, quay=282, stadium=310+morePort, seats=348+morePort, towers=386+morePort+moreStage;
+export const showcaseStart=340+morePort, showcaseEnd=354.8+morePort+moreStage;
+export function stadiumProjectAt(s:number){
+ const ratio=(s-showcaseStart)/(showcaseEnd-showcaseStart);
+ return venues[Math.max(0,Math.min(venues.length-1,Math.floor(ratio*venues.length)))];
+}
+export function stadiumScreenMix(s:number){
+ const step=(showcaseEnd-showcaseStart)/venues.length;
+ const i=Math.max(0,Math.min(venues.length-1,Math.floor((s-showcaseStart)/step)));
+ const boundary=showcaseStart+i*step;
+ const fade=i>0?Math.min(1,Math.max(0,(s-boundary)/Math.min(.8,step*.2))):1;
+ return {from:venues[Math.max(0,i-1)],to:venues[i],mix:fade*fade*(3-2*fade)};
+}
+export function isStadiumShowcase(s:number){return s>=showcaseStart-.05&&s<=showcaseEnd+.05;}
 export const merge=378+morePort+moreStage;
 const begin=251;
 let previous=0;
-export function selectTrip(which:Trip){trip=which}
+export function selectTrip(which:Trip){trip=which==='port'?'port':'arena'}
 export function restoreTrip(s:number, remembered?:Trip){
- trip='towers';previous=s;
+ trip='arena';previous=s;
  if(s<239||s>=merge)return;
- if(remembered){trip=remembered;return}
+ if(remembered){selectTrip(remembered);return}
  const hash=typeof window!=='undefined'?window.location.hash:'';
- if(hash==='#door-events')trip='arena';
- else if(operators.some(x=>hash==='#door-'+x.slug))trip='port';
+ if(operators.some(x=>hash==='#door-'+x.slug))trip='port';
 }
 // The waterfront is the default road. Both detours begin and end at
 // shared camera poses so walking backwards through them is continuous.
@@ -87,26 +102,26 @@ function itinerary(m:number,way:Trip){
  plaza(310,-.9,5.46-14*m,2.55,1.51,.093-.045*m);
  plaza(317,0,6.95-15*m,2.28,half,.099-.05*m);
  plaza(320,.16,7.1-15*m,2.25,half,.1-.05*m);
- if(way==='arena'){
+ {
+  // Walk through the existing gateway, under its canopy, then up the new
+  // central aisle into the seating bowl. Turn through the landing and walk
+  // through the open gateway, then follow the plaza toward the towers.
   plaza(324,0,14.8,2.33,half,.023);
-  plaza(329,0,24.65,2.32,half,.026);
-  plaza(334,0,30,2.35,half,.022);
-  plaza(338,0,36.5-2*m,2.2,half,.01);
-  plaza(340+b,0,36.3-2*m,2.22,half,.01);
-  plaza(343+b,0,17,2.52,half,.026);
-  plaza(345+b,2,6,12,1.625,-.165);
-  plaza(349+b,8,18-9*m,53+14*m,1.787,-.885);
-  plaza(352+b,.48,42-1.8*m,23,1.592,-.72);
-  plaza(354+b,0,40.38-3.1*m,6.5,half,-.113);
-  plaza(358+b,-1.1,40.38-3.1*m,6.3,1.532,-.119);
-  plaza(364+b,5.5,45,38.3,2.013,-1.194);
-  plaza(371+b,36+b,16,21,2.141,-.326);
-  plaza(376+b,42+b,2,5,.34,.016);
- }else{
-  plaza(329,5,3.65-6*m,2.35,1.153,.091);
-  plaza(339,12,.31,2.21,.454,.092);
-  plaza(352+b,23,0,2.02,.054,.101);
-  plaza(365+b,34,0,1.99,.004,.109);
+  plaza(329,0,23.5,2.34,half,.035);
+  plaza(334,0,29.1,2.78,half,.057);
+  plaza(338,0,33.4,3.55,half,.063);
+  plaza(343,0,36.4-2*m,3.95,half,.055);
+  plaza(348,-.25,39.6-3*m,4.16,half,.035);
+  plaza(354+b,.35,40.25-3*m,4.22,half,.035);
+  plaza(356+b,.55,40.1-3*m,4.21,.72,.025);
+  plaza(358+b,.48,39.2-2*m,4.08,-.62,.005);
+  plaza(360+b,.45,34.5,3.65,-half,-.033);
+  plaza(363+b,.1,27.3,2.74,-half,-.015);
+  plaza(366+b,.2,18.4,2.32,-1.36,.014);
+  plaza(369+b,3.4,8.4,2.22,-.65,.064);
+  plaza(372+b,12,.4,2.2,-.24,.095);
+  plaza(375+b,29.5,0,2.04,.02,.101);
+  plaza(376.8+b,39.2,0,2.12,0,.115);
  }
  plaza(378+b,45+b,0,2.12,0,.115);
  plaza(384+b,51+b,0,1.79,0,.141);
@@ -116,12 +131,14 @@ let prev=-1;
 let paths:Record<Trip,Key[]>;
 export function survey(p:{s:number,x:number,z:number,yaw:number,pitch:number,eye:number},w:number,h:number){
  const s=p.s;
- if(s<238.98 || s>=merge || (trip==='port' && (s>=304+morePort || (previous>260 && s<=260))) || (trip==='arena' && (s<287+morePort || (previous>320+morePort && s<=320+morePort))))trip='towers';
+ if(s<238.98 || s>=merge || (trip==='port' && (s>=304+morePort || (previous>260 && s<=260))))trip='arena';
  previous=s;
  if(s<227||s>=252+extension)return p;
  const m=smooth((1.18-w/h)/.725);
  if(prev!==m){paths={port:itinerary(m,'port'),arena:itinerary(m,'arena'),towers:itinerary(m,'towers')};prev=m}
- (p as any).inGallery=trip==="arena"&&s>325+morePort&&s<343+morePort+moreStage;
+ // Only the short existing entrance canopy is covered. The bowl, seating
+ // and exit route are open air, including in snow and rain.
+ (p as any).inGallery=trip!=="port"&&((s>=325+morePort&&s<=330.2+morePort)||(s>=364+morePort+moreStage&&s<=367.3+morePort+moreStage));
  const [x,z,eye,yaw,pitch]=pose(paths[trip],s);
  const weight=smooth((s-227)/15)*(1-smooth((s-merge)/6));
  const dx=x+berth-s;

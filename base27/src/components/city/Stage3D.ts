@@ -116,7 +116,8 @@ export function buildStage(d: DistrictKit, screenKey = "exscreen") {
   d.box(0,5.91,-26.28,29.7,9.6,.62,black);
   d.box(0,4.99,-24.26,17.22,7.42,.45,steel,"metal");
   d.box(0,5,-24.022,16.94,7.14,.044,black);
-  d.panel(screenKey,0,5,-23.984,16.8,7,0,true);
+  const mainScreen=d.panel(screenKey,0,5,-23.984,16.8,7,0,true);
+  mainScreen.name="stadium main screen";
   for(const s of sides){
     d.box(s*8.53,5,-23.98,.056,7.24,.042,wash(s),"light");
     for(let j=0;j<3;j++){
@@ -234,4 +235,5 @@ export function buildStage(d: DistrictKit, screenKey = "exscreen") {
     d.beam([-5.23+s*.318,1.29,-19.5],[-5.23+s*.318,2.39,-19.36],.026,honey,"light");
     d.beam([-5.23+s*.263,2.43,-19.65],[-5.23+s*.155,2.703,-19.66],.017,steel,"metal");
   }
+  return mainScreen;
 }

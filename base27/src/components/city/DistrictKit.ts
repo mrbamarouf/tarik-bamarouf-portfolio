@@ -74,6 +74,7 @@ export class DistrictKit {
     const params={map:this.texture(key),transparent:true,depthWrite:true,alphaTest:.15,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2};
     const plane=new T.Mesh(new T.PlaneGeometry(w,h),lit?new T.MeshBasicMaterial({...params,toneMapped:false}):new T.MeshStandardMaterial(params));
     plane.position.set(x,y,z);plane.rotation.y=yaw;this.root.add(plane);
+    return plane;
   }
   glow(x:number,y:number,z:number,size:number,color:number){
     const r=Math.max(.2,Math.round(size*3)/3);

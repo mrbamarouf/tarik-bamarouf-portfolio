@@ -13,8 +13,7 @@ const world=(at:number,along:number,inland:number,y:number):Vec=>{
 // Physical targets correspond to real mesh surfaces in Portal, Concourse,
 // Office3D and Pier. All transformations are in the site's surveyed frame.
 function surfaces(kind:string): Surface[] {
-  if(kind==="gate") return [{ center:world(plazaStart,0,16.05,3.42),halfWidth:6.95,halfHeight:3.42,facing:heading+Math.PI/2 }];
-  if(kind==="hall") return [{ center:world(plazaStart,0,44.68,2.7),halfWidth:2.3,halfHeight:2.7,facing:heading+Math.PI/2 }];
+  if(kind==="screen") return [{center:world(plazaStart,0,39.35+23.984,5),halfWidth:8.4,halfHeight:3.5,facing:heading+Math.PI/2}];
   if(kind==="port") return [{ center:world(berth,5,-76.02,3.28),halfWidth:4.2,halfHeight:3.28,facing:heading-Math.PI/2 }];
   if(kind==="marker") return [{ center:world(berth,4.94,-5.19,2.62),halfWidth:2.18,halfHeight:.88,facing:heading-Math.PI/2+.82 }];
   if(kind==="pier") return [{ center:world(berth,0,-5.1,1.88),halfWidth:5.35,halfHeight:1.88,facing:heading-Math.PI/2 }];
@@ -53,14 +52,6 @@ export function targetBounds(p:CameraPose,kind:string,w:number,h:number) {
 // is in world metres, not a screen-sized rectangle whose position drifts.
 export function rayHitsTarget(p:CameraPose,kind:string,x:number,y:number,w:number,h:number) {
   const ray=vector(p,x,y,w,h),o:Vec=[p.x,p.eye,p.z];
-  if(kind==="stadium") {
-    const center=world(plazaStart,0,54,0);
-    const dx=o[0]-center[0],dz=o[2]-center[2];
-    const a=ray[0]**2+ray[2]**2,b=2*(dx*ray[0]+dz*ray[2]),c=dx*dx+dz*dz-32*32;
-    const disc=b*b-4*a*c;
-    if(disc<0||a<.0001)return false;
-    return [(-b-Math.sqrt(disc))/(2*a),(-b+Math.sqrt(disc))/(2*a)].some(t=>t>0&&o[1]+t*ray[1]>=-.4&&o[1]+t*ray[1]<=17.8);
-  }
   for(const {center,halfWidth,halfHeight,facing} of surfaces(kind)){
     const c=Math.cos(facing),s=Math.sin(facing),nx=-s,nz=c;
     const den=ray[0]*nx+ray[2]*nz;

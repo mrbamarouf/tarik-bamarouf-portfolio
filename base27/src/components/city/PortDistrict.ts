@@ -1,5 +1,4 @@
 import {buildJewel} from './Jewel';
-import {buildConcourse} from './Concourse';
 import {buildPortal} from './Portal';
 import {buildPier} from './Pier';
 import {morePort,moreStage} from './Blocks';
@@ -11,7 +10,7 @@ import {buildTruck} from './Truck3D';
 import {buildOffice} from './Office3D';
 import {buildHarbor} from './Harbor3D';
 import {buildStage} from './Stage3D';
-import {operators,venues,berth,bayPitch,plazaStart,extension} from './Blocks';
+import {operators,venues,berth,bayPitch,plazaStart,extension,stadiumScreenMix} from './Blocks';
 
 export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import("./weatherSurfaces").weatherSurfaces>){
   const excluded=new Set<T.Material>();
@@ -22,8 +21,8 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
   const bowlCenter=point(plazaStart);
   const stadiumCenter=new T.Vector3(bowlCenter.x+54*Math.cos(38*Math.PI/180),0,bowlCenter.z+54*Math.sin(38*Math.PI/180));
   const indoor=new T.Group();
-  const skin=new DistrictKit(),portal=new DistrictKit(),hall=new DistrictKit();
-  const axis=38*Math.PI/180,tx=Math.sin(axis),tz=Math.cos(axis);
+  const skin=new DistrictKit(),portal=new DistrictKit();
+  let updateScreen=(s:number)=>{};
   const freeze=(root:T.Group)=>{
     root.updateMatrixWorld(true);
     root.traverse(node=>{
@@ -40,7 +39,7 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     root.rotation.y=Math.PI/2-38*Math.PI/180+(reverse?Math.PI:0);
     root.position.set(a.x+shift*Math.cos(38*Math.PI/180),0,a.z+shift*Math.sin(38*Math.PI/180));
     scene.add(root);
-    if(d!==hall && d!==skin)weather.cover(root,excluded,title==='harbour'||title==='pier'||title==='Jeddah inland'||title==='event plaza'||title==='Events gate'?'outdoor':'office');
+    if(d!==skin)weather.cover(root,excluded,title==='harbour'||title==='pier'||title==='Jeddah inland'||title==='event plaza'||title==='Events gate'?'outdoor':'office');
     freeze(root);
     parts.push({kit:d,center:at,range});
   }
@@ -96,7 +95,40 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     mount(quay,berth,260,'harbour',-66);
     {const i=0;
       const d=new DistrictKit();
-      buildStage(d,venues[i].screen);buildArena(d);
+      const main=buildStage(d,venues[i].screen);buildArena(d);
+      // Prepare registered screen artwork once. A single physical screen then
+      // follows the walking position, including when walking backwards.
+      const material=main.material as T.MeshBasicMaterial;
+      const screens=new Map(venues.map(v=>[v.slug,d.texture(v.screen)]));
+      if(venues.length>1){
+        const second={value:material.map},mix={value:1};
+        material.onBeforeCompile=shader=>{
+          shader.uniforms.nextScreen=second;shader.uniforms.screenMix=mix;
+          shader.fragmentShader="uniform sampler2D nextScreen; uniform float screenMix;\n"+shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
+          diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(nextScreen,vMapUv).rgb,screenMix);`);
+        };
+        material.customProgramCacheKey=()=>"stadium-project-crossfade";
+        updateScreen=s=>{const next=stadiumScreenMix(s);material.map=screens.get(next.from.slug)!;second.value=screens.get(next.to.slug)!;mix.value=next.mix;};
+      }
+      // New stairs and a viewing landing replace the exhibition stalls.
+      // The meshes track the surveyed walking elevation, with clear width
+      // and low side rails. Existing seating and stage architecture remain.
+      const stone=0x66586b,edge=0xa897ad;
+      for(let j=0;j<26;j++){
+        const z=13.2-j*.52,y=.24+j*.081;
+        d.box(0,y*.5,z,4.85,y,.53,stone);
+        d.box(0,y+.009,z+.22,4.73,.018,.055,edge,'metal');
+        for(const side of [-1,1])if(j%3===0){
+          d.box(side*2.42,y+.37,z,.085,.74,.085,edge,'metal');
+          d.beam([side*2.42,y+.72,z],[side*2.42,y+.96,z-1.56],.065,edge,'metal');
+        }
+      }
+      d.box(0,1.15,-.9,4.85,2.3,4.55,stone);
+      d.box(0,2.31,-.9,4.73,.04,4.47,0x8e8195);
+      for(const side of [-1,1]){
+        for(const z of [-2.9,-.9,1.1])d.box(side*2.42,2.72,z,.085,.82,.085,edge,'metal');
+        d.beam([side*2.42,3.08,-2.9],[side*2.42,3.08,1.1],.065,edge,'metal');
+      }
       for(let j=-6;j<=6;j++)d.pool(j*2.4,.25,-15.1,4,7,j<0?0xfa2787:0x338cff,.39,true);
       for(let j=0;j<28;j++){
         const a=j*Math.PI/14;
@@ -110,7 +142,7 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
       indoor.add(house);
       indoor.traverse(o=>{o.layers.set(1)});
       weather.cover(house,excluded,"stage");
-      // The seating bowl and open arena remain exposed. The exhibition hall is sheltered.
+      // The seating bowl and open arena remain exposed.
       weather.cover(skin.root,excluded);
       skin.root.add(indoor);
       mount(skin,plazaStart,260,"Jewel",39.35,true);
@@ -118,9 +150,6 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     }
     buildPortal(portal);
     mount(portal,plazaStart,185,"Events gate",17,true);
-    buildConcourse(hall);
-    mount(hall,plazaStart,115,"Event companies",26,true);
-    hall.root.traverse(o=>{o.layers.set(1);if(o instanceof T.Mesh)o.castShadow=false});
     const blocks=new DistrictKit();
     districtLight=inlandBlocks(blocks,moreStage);
     mount(blocks,plazaStart,440,"Jeddah inland");
@@ -264,19 +293,15 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
       frustum.setFromProjectionMatrix(clip.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse));
       const pos=lens.position;
       const dx=pos.x-stadiumCenter.x,dz=pos.z-stadiumCenter.z;
-      const x=dx*tx-dz*tz,z=54+dx*tz+dz*tx;
-      const inside=z>17.5 && z<40 && pos.y<4.85 && Math.abs(x)<3.94;
-      const onApproach=z<18 && z>-55 && Math.abs(x)<24 && pos.y<10;
-      // Isolate the concourse below the stands as soon as the visitor is
-      // under the roof. Its far wall is behind the stadium's exterior.
-      hall.root.visible=inside||onApproach;
-      skin.root.visible=!inside;
-      indoor.visible=!inside && !onApproach && (pos.y>15.7 || dx*dx+dz*dz<34*34);
-      for(const {kit} of parts){
-        if(kit!==skin && kit!==portal && kit!==hall)kit.root.visible=!inside;
-      }
+      // The bowl now stays present throughout the real entrance and exit.
+      // No alternate shopping hall or shell visibility substitution.
+      const near=dx*dx+dz*dz<42*42;
+      skin.root.visible=true;
+      indoor.visible=near||pos.y>15.7;
+      for(const {kit} of parts) kit.root.visible=true;
       for(const {mesh,box} of views)mesh.visible=frustum.intersectsBox(box);
     }
+    updateScreen(_s);
     if(tone===night)return;
     for(const {kit} of parts)kit.light(night);
     shell(night);districtLight(night);tone=night;

@@ -17,7 +17,7 @@
 .jc.v2 .district-access svg{color:#f8c58e;flex:none}
 .jc.v2 .quay-fork button{width:clamp(98px,13vw,150px);min-height:54px}
 .jc.v2 .quay-fork button svg{width:19px;height:19px}
-.jc.v2 .quay-fork [data-route=towers]{border-color:#ecc68d;background:#302417f2}
+.jc.v2 .quay-fork [data-route=continue]{border-color:#ecc68d;background:#302417f2}
 .jc.v2 .place-controls{flex-direction:column;gap:9px}
 .jc.v2 .local-actions{display:flex;gap:9px}
 .jc.v2 .local-actions button{font-size:14px;gap:7px;min-height:43px;padding:5px 16px;background:#09101adf}
@@ -39,3 +39,9 @@
 .jc.v2 .stadium-target[style*='left:']{display:block}
 
 .jc.v2 .physical-door[data-physical]{z-index:1;transform:none}
+
+.jc.v2 .quay-fork button span{display:flex;flex-direction:column;align-items:center;line-height:1.2;gap:3px}
+.jc.v2 .quay-fork button small{font-size:11px;font-weight:400;color:#edca99}
+.jc.v2 .stadium-caption{position:absolute;bottom:max(26px,calc(var(--bottom) + 12px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;color:#fff9ef;background:#09101ad9;border:1px solid #ecc0827a;border-radius:30px;padding:10px 19px;white-space:nowrap;font-size:clamp(13px,1.1vw,17px);pointer-events:none}
+.jc.v2 .stadium-caption span{color:#edca99;border-inline-start:1px solid #fff4;padding-inline-start:12px}
+.jc.v2 .stadium-screen:focus-visible{outline:2px solid #efc582;outline-offset:3px}

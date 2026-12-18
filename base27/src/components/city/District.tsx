@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
-import { stadiumProjection } from "./lens3";
 import { camera, clamp, smooth, START, END, tenants, mark, type Visit } from "./route";
 import type { Language } from "@/lib/language";
 import type { createWalk, WalkFrame, WalkReply, WalkSite } from "./engine3";
@@ -114,7 +113,7 @@ export function District({
       const indoors=stage.dataset.sheltered==="true" || stage.hasAttribute("data-finale") || !canvas.dataset.fitted;
       if(indoors)cancelThunder();
       const pulse= reduced() || indoors ? 0 : lightningAt(now,weather.storm);
-      if(pulse>.005 && !thundered){thundered=true;thunder();}
+      if(pulse>.005 && !thundered){thundered=true;thunder(now);}
       else if(pulse===0)thundered=false;
       if(pulse!==flash){flash=pulse;queue();}
     }
@@ -156,15 +155,14 @@ export function District({
       }
       if (!status.current.active) return;
       const painted = pose ?? frame.p;
-      const stadium = stadiumProjection(painted, frame.w, frame.h);
       stage.dataset.framing = framing ? JSON.stringify(framing) : "";
       stage.dataset.camera = JSON.stringify(painted);
       stage.dataset.sheltered=String(Boolean((painted as {inGallery?:boolean}).inGallery));
       stage.dataset.weather=frame.weather.kind;
       stage.dataset.weatherState=JSON.stringify(frame.weather);
       stage.dataset.lightning=String(frame.lightning);
-      stage.dataset.stadium = stadium?.join(",") ?? "";
       stage.dataset.distance = frame.p.s.toFixed(4);
+      live.current = { districtPath:trip, distance:frame.p.s, yaw:painted.yaw, top:fromRoad(frame.p.s)*stride };
       // Reveal the approved closing content as the painted camera sees the
       // signature monument. No additional scroll or timed navigation lock.
       const fade = smooth((frame.p.s - (END - 6)) / 6);
@@ -200,7 +198,6 @@ export function District({
       if (disposed || !status.current.active || document.hidden || !w || !h) return;
       const s = Math.min(END, Math.max(START, toRoad(scroll.scrollTop / stride + START)));
       const p = camera(s, w, h); survey(p,w,h);
-      live.current = { districtPath:trip, distance:s, yaw: p.yaw, top: scroll.scrollTop };
       if(lastNight!==status.current.night || Date.now()>=nextWeather){weather=weatherNow(status.current.night);lastNight=status.current.night;nextWeather=Date.now()+5000;}
       const frame: WalkFrame = {
         p,

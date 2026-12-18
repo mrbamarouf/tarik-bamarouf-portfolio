@@ -6,7 +6,7 @@ export { camera, project } from "./lens3";
 export const clamp = (x: number) => Math.max(0, Math.min(1, x));
 export const smooth = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 export type Tenant = Plot & { entry: Entry; zone: Zone };
-export const tenants: Tenant[] = [...plots,...stops.map(e=>({at:(e.slug==="kayan-tuwaiq"?282:e.slug==="ex-events-exhibitions"?stadium:e.focus)+8,side:e.zone==="port"?-1:1,face:e.zone,slug:e.slug,motif:e.motif,level:0}))].sort((a,b)=>a.at-b.at).flatMap((plot) => {
+export const tenants: Tenant[] = [...plots,...stops.map(e=>({at:(e.slug==="kayan-tuwaiq"?282:e.focus)+8,side:e.zone==="port"?-1:1,face:e.zone,slug:e.slug,motif:e.motif,level:0}))].sort((a,b)=>a.at-b.at).flatMap((plot) => {
   if (!plot.slug) return [];
   const entry = entrances.find((e) => e.slug === plot.slug);
   if (!entry) throw Error("Missing project " + plot.slug);
@@ -49,5 +49,5 @@ export const sections = [
   ["/contact", "تواصل", "Contact"],
 ] as const;
 
-import {stops,stadium} from "./Blocks";
+import {stops} from "./Blocks";
 

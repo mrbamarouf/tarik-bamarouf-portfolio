@@ -47,20 +47,13 @@ function frontAt(index: number): Weather {
   const month = new Date(ms + offset).getUTCMonth();
   const winter = winterAt(ms);
   const r = noise(index + 73421);
-  // Three-hour weather fronts, with calmer summer skies and winter snow.
-  // Calendar-based deterministic values retain continuity on refresh.
-  if (winter)
-    return r < 0.28
-      ? "clear"
-      : r < 0.52
-        ? "clouds"
-        : r < 0.78
-          ? "snow"
-          : r < 0.9
-            ? "rain"
-            : r < 0.96
-              ? "heavy-rain"
-              : "storm";
+  // Each winter snow front alternates with a rain front. Rain intensity
+  // varies deterministically while the persistent snowpack remains in place.
+  if (winter) {
+    if (index % 2 === 0) return "snow";
+    return r < .75 ? "rain" : r < .95 ? "heavy-rain" : "storm";
+  }
+  // The warmer months retain the existing clear/cloud/rain schedule.
   const hot = month >= 5 && month <= 8;
   if (r < (hot ? 0.72 : 0.55)) return "clear";
   if (r < (hot ? 0.9 : 0.77)) return "clouds";
@@ -171,13 +164,13 @@ export function weatherNow(night: boolean) {
   return weatherAt(new Date(review?.date ?? Date.now()), night, review?.mode);
 }
 
-// One remote, gentle lightning pulse every 82–145 seconds during a storm.
+// One remote, gentle lightning pulse approximately every 15–20 seconds.
 // The envelope never produces fast repetitive flashes.
 export function lightningAt(ms: number, storm: number) {
   if (storm < 0.75) return 0;
-  const period = 115000,
+  const period = 17500,
     index = Math.floor(ms / period);
-  const start = index * period + 7000 + noise(index + 283) * 84000;
+  const start = index * period + 2000 + noise(index + 283) * 2400;
   const t = (ms - start) / 1000;
   return t >= 0 && t < 1.1 ? smooth(t / 0.23) * (1 - smooth((t - 0.23) / 0.87)) * storm : 0;
 }

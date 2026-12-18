@@ -11,6 +11,11 @@ export function buildArena(d:DistrictKit) {
  const c=new T.Color();
  const rgb=(a:number,l=.53)=>c.setHSL(.785+.165*Math.sin(a*3-.2),.92,l,T.SRGBColorSpace).getHex();
  const row=(a:number,r:number,y:number)=>[Math.sin(a)*r,y,mid+Math.cos(a)*(r+2.5)] as [number,number,number];
+ // Open the actual seating meshes along the new entrance/exit aisles.
+ const passage=(a:number,r:number)=>{
+   const [x,,z]=row(a,r,0);
+   return Math.abs(x)<2.6&&z>-3;
+ };
  function band(r:number,y:number,q:number,h:number,color:number,led=false){
   const n=pos.length/3;
   for(let j=0;j<=N;j++){
@@ -20,7 +25,7 @@ export function buildArena(d:DistrictKit) {
    else c.setHex(color);
    colors.push(c.r,c.g,c.b,c.r,c.g,c.b);
    const k=n+j*2;
-   if(j<N)index.push(k,k+1,k+2,k+1,k+3,k+2);
+   if(j<N && !passage(a+tau/(2*N),(r+q)/2))index.push(k,k+1,k+2,k+1,k+3,k+2);
   }
  }
  const ground=0x272338;
@@ -37,7 +42,7 @@ export function buildArena(d:DistrictKit) {
      const count=356+43*tier;
      for(let j=0;j<count;j++){
        const a=tau*(j+random()*.24)/count;
-       if((a*20/tau)%1<.075||Math.abs(a-Math.PI)<.95)continue;
+       if((a*20/tau)%1<.075||Math.abs(a-Math.PI)<.95||passage(a,r))continue;
        dots.push(...row(a,r+.12,y+.27+random()*.22));
        const col=random();c.setHex(col>.956?0xffeadc:rgb(a,.36+random()*.36));tints.push(c.r,c.g,c.b);
      }
@@ -48,6 +53,7 @@ export function buildArena(d:DistrictKit) {
    band(r-.18,y+.42,r-.18,y+.47,0xb7dfff);
    for(let j=0;j<20;j++){
     const a=tau*(j+.013)/20;
+    if(passage(a,R+1.2))continue;
     d.beam(row(a,R,H+.1),row(a,R+2.5,H+3.3),.17,0x574674,'metal');
     d.beam(row(a,R,H+.25),row(a,R+2.5,H+3.42),.04,rgb(a,.74),'light');
    }

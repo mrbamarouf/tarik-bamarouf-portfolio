@@ -310,16 +310,3 @@
 @media(max-width:740px),(max-aspect-ratio:6/7),(max-height:535px) and (min-width:520px){
   .jc .walk-menu[open] .experience-gateway span{margin-inline-end:auto}
 }
-.jc .walk-menu[open]>div>button.weather-audio {
-  grid-column:2; font-size:13px; min-height:44px; display:flex; align-items:center;
-  justify-content:center; gap:8px; color:var(--brass); margin-top:4px;
-}
-.jc .weather-audio svg { width:17px; height:17px; }
-.jc .weather-audio[aria-pressed=true] { color:var(--paper); }
-@media(max-height:535px) and (min-width:520px) {
-  .jc .walk-menu[open]>div>button.weather-audio { grid-column:1/-1; }
-}
-
-@media(max-width:740px),(max-aspect-ratio:6/7) {
-  .jc .walk-menu[open]>div>button.weather-audio { grid-column:1; }
-}

@@ -30,7 +30,7 @@ export function completeEnvironment(stage:T.Group,m:Finishes){
   }
   // Landward urban blocks behind the administration towers. The existing
   // waterfront and stadium remain in their current positions.
-  for(const [at,depth,h,span] of [[346,39,12,14],[373,40,15,19],[401,41,18,20],[431,42,13,15],[460,41,18,17],[489,35,10,14]])
+  for(const [at,depth,h,span] of [[346,76,12,14],[373,77,15,19],[401,41,18,20],[431,42,13,15],[460,41,18,17],[489,35,10,14]])
     background(at,1,depth,h,span,1);
 
   // The new precincts were set on a narrow platform; close the visible
