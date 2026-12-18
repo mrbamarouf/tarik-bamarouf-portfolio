@@ -13,7 +13,8 @@ import {buildHarbor} from './Harbor3D';
 import {buildStage} from './Stage3D';
 import {operators,venues,berth,bayPitch,plazaStart,extension} from './Blocks';
 
-export function createQuarters(scene:T.Scene){
+export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import("./weatherSurfaces").weatherSurfaces>){
+  const excluded=new Set<T.Material>();
   const parts:{kit:DistrictKit;center:number;range:number}[]=[];
   let tone:boolean|undefined;
   const views:{mesh:T.Object3D,box:T.Box3}[]=[];
@@ -38,7 +39,9 @@ export function createQuarters(scene:T.Scene){
     const a=point(at),root=d.finish();root.name=title;
     root.rotation.y=Math.PI/2-38*Math.PI/180+(reverse?Math.PI:0);
     root.position.set(a.x+shift*Math.cos(38*Math.PI/180),0,a.z+shift*Math.sin(38*Math.PI/180));
-    scene.add(root);freeze(root);
+    scene.add(root);
+    if(d!==hall && d!==skin)weather.cover(root,excluded,title==='harbour'||title==='pier'||title==='Jeddah inland'||title==='event plaza'||title==='Events gate'?'outdoor':'office');
+    freeze(root);
     parts.push({kit:d,center:at,range});
   }
   function assemble(){
@@ -106,6 +109,9 @@ export function createQuarters(scene:T.Scene){
       if(outerBeams)skin.root.add(outerBeams);
       indoor.add(house);
       indoor.traverse(o=>{o.layers.set(1)});
+      weather.cover(house,excluded,"stage");
+      // The seating bowl and open arena remain exposed. The exhibition hall is sheltered.
+      weather.cover(skin.root,excluded);
       skin.root.add(indoor);
       mount(skin,plazaStart,260,"Jewel",39.35,true);
       parts.push({kit:d,center:plazaStart,range:120});

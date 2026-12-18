@@ -59,7 +59,9 @@ export function buildArena(d:DistrictKit) {
  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
  geometry.setIndex(index);
- d.root.add(new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false})));
+ geometry.computeVertexNormals();
+ const arenaSurface=new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false}));
+ arenaSurface.name="open arena surface";d.root.add(arenaSurface);
  const points=new T.BufferGeometry();
  points.setAttribute('position',new T.Float32BufferAttribute(dots,3));
  points.setAttribute('color',new T.Float32BufferAttribute(tints,3));

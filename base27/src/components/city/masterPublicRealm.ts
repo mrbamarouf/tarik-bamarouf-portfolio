@@ -23,6 +23,7 @@ function aircraft(k: Kit, m: Finishes, manager: T.LoadingManager) {
   const uv = fuselage.getAttribute("uv"), vertices = fuselage.getAttribute("position");
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (vertices.getY(i) + 9.8) / 19.6, 1 - uv.getX(i));
   const livery = new T.MeshStandardMaterial({ map: paint, metalness: .22, roughness: .31 });
+  livery.userData.weatherProtected = true;
   put(fuselage,livery,0xffffff,0,3.12,0,1,1,1,Math.PI/2);
   // Tapered swept wing and tail with a non-zero airfoil thickness.
   function wing(outline: number[][], y: number, color: number, flip = 1) {
@@ -65,6 +66,7 @@ function aircraft(k: Kit, m: Finishes, manager: T.LoadingManager) {
   emblem.colorSpace = T.SRGBColorSpace;
   emblem.anisotropy = 4;
   const tailMark = new T.MeshStandardMaterial({ map: emblem, alphaTest: .15, roughness: .49 });
+  tailMark.userData.weatherProtected = true;
   const badge = new T.PlaneGeometry(1.14, 1.26);
   for (const side of [-1, 1]) {
     put(badge,tailMark,0xffffff,side > 0 ? .065 : -.245,6.18,7.52,1,1,1,0,side*Math.PI/2);

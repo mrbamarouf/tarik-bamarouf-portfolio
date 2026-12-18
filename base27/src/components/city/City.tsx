@@ -1,10 +1,11 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Clock3, Sun, Moon, Menu, X, Columns2 } from "lucide-react";
+import { Clock3, Sun, Moon, Menu, X, Columns2, Volume2, VolumeX } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { cityPath } from "@/lib/experienceGateway";
 import { Identity } from "./Identity";
 import { District } from "./District";
+import { setWeatherSound, weatherSoundEnabled } from "./WeatherAudio";
 import { Overture } from "./Reel";
 import { sections } from "./route";
 import { Directory, Pages, Process } from "./Pages";
@@ -39,7 +40,8 @@ export function City() {
     [drawn, ink] = useState(false),
     [mode, choose] = useState<LightMode>("auto"),
     [night, light] = useState(() => nightFor("auto")),
-    [menu, toggle] = useState(false);
+    [menu, toggle] = useState(false),
+    [sound, setSound] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     live = useRef<Visit>({}),
     previous = useRef(""),
@@ -61,6 +63,7 @@ export function City() {
   if (hash.startsWith("door-") && visit.distance == null)
     visit.distance = hash==="door-junction"?246:hash==="door-pier"?256:hash==="door-arena"?298:hash==="door-events"?hall:(bySlug(hash.slice(5))?.at ?? 8)-8;
   useLayoutEffect(() => {
+    setSound(weatherSoundEnabled());
     mount(true); if(new URLSearchParams(window.location.search).get("lang")==="ar") setLanguage("ar");
     const m = (new URLSearchParams(window.location.search).get("scene")==="dusk" ? "night" : initialMode());
     choose(m);
@@ -358,6 +361,12 @@ export function City() {
               </button>
             ))}
           </div>
+          <button className="weather-audio" aria-pressed={sound} onClick={()=>{
+            setWeatherSound(!sound);setSound(weatherSoundEnabled());
+          }}>
+            {sound ? <Volume2 aria-hidden="true"/> : <VolumeX aria-hidden="true"/>}
+            {ar ? "صوت الطقس" : "Weather sound"}
+          </button>
         </div>
       </dialog>
       {opening && <Overture ar={ar} dismiss={dismiss} signed={signed} />}

@@ -2,6 +2,8 @@ import * as T from "three";
 import { loadLighting } from "./pmremLighting";
 import { cullStaticBatches } from "./staticCulling";
 import { createCoast } from "./coast4";
+import { weatherSurfaces } from "./weatherSurfaces";
+import type { WeatherState } from "./seasonalWeather";
 import { detailing } from "./finishes4";
 import { polish } from "./reflection4";
 import { palette } from "./architecture";
@@ -29,6 +31,8 @@ export type WalkFrame = {
   night: boolean;
   dpr: number;
   reduced: boolean;
+  weather: WeatherState;
+  lightning: number;
 };
 type DoorPlacement = { index: number; box: string; plaque: string; tin?: string };
 type Timings = Record<string, { at: number; duration: number }>;
@@ -62,7 +66,8 @@ export function createWalk(
     renderer.capabilities.maxTextureSize < 8192 ||
     navigator.hardwareConcurrency <= 4 ||
     (mainThread && touch);
-  const scene = new T.Scene(), updateQuarters=createQuarters(scene),
+  const surfaceWeather = weatherSurfaces();
+  const scene = new T.Scene(), updateQuarters=createQuarters(scene,surfaceWeather),
     lens = new T.PerspectiveCamera(56, 1, 0.075, 520);
   lens.layers.enable(1);
   const { sky, env } = createCoast(scene);
@@ -146,6 +151,8 @@ export function createWalk(
   scene.add(street);
   addStreet(street, m, finishes);
   const updateFinale = addFinaleLandmark(street,m,finishes);
+  const weatherExclusions = new Set<T.Material>([m.signage,m.mirror,m.curtain,m.rawshan,m.linen,m.glass,m.blossom]);
+  surfaceWeather.cover(street,weatherExclusions);
   const stone = polish(renderer, scene, m.pavement, limited || touch);
   const fog = new T.FogExp2(0xc5d7eb, 0.0066);
   scene.fog = fog;
@@ -188,6 +195,8 @@ export function createWalk(
     shop.group.position.set(pos.x, 0, pos.z);
     shop.group.rotation.y = pos.rotation;
     scene.add(shop.group);
+    // The exterior uses the same weather field, with a sheltered storefront recess.
+    surfaceWeather.cover(shop.group,weatherExclusions,"shop");
     const { sign, relief } = makeSign(shop, entry, env.night, maps.front, maps.stock);
     shop.group.updateMatrixWorld(true);
     const spill = new T.Vector3(0, 3.54, 2.19).applyMatrix4(shop.group.matrixWorld);
@@ -228,7 +237,8 @@ export function createWalk(
   const movingPixels = limited ? 1220000 : touch ? 1850000 : 3700000;
   let width = 0,
     height = 0, lastFocal = 0;
-  const sunOffset = new T.Vector3(-47, 30, -23);
+  const sunOffset = new T.Vector3(-47, 30, -23), celestial=new T.Vector3();
+  const cloudAmbient=new T.Color(0xbac6d3),cloudSun=new T.Color(0xcbd4df),stormDay=new T.Color(0x78858c),stormNight=new T.Color(0x14223b);
   const a = new T.Vector3(),
     b = new T.Vector3(),
     c = new T.Vector3(),
@@ -240,6 +250,8 @@ export function createWalk(
     night,
     dpr: devicePixelRatio,
     reduced,
+    weather,
+    lightning,
   }: WalkFrame): WalkResult | undefined {
     if (stopped || !w || !h) return;
     const framed = frameStorefronts(p, frames, w,h);
@@ -302,18 +314,30 @@ export function createWalk(
     if (prevLight !== night) {
       prevLight = night;
       env.night.value = night ? 1 : 0;
-      ambient.color.setHex(night ? 0x9db8e5 : 0xe0efff);
-      ambient.intensity = night ? 0.83 : 1.38;
-      sun.color.setHex(night ? 0xabbfea : 0xffe1b7);
-      sun.intensity = night ? 0.59 : 2.73;
+
       m.blossom.color.setHex(night ? 0xccbaba : 0xfffcf6);
-      fog.color.setHex(night ? 0x223454 : 0xbacada);
-      fog.density = night ? 0.0059 : 0.0051;
-      scene.environmentIntensity = night ? 0.32 : 0.7;
+
       m.aura.opacity = night ? 0.69 : 0.18;
       m.contact.opacity = night ? 0.92 : 0.75;
       shadowAt = Infinity;
     }
+    surfaceWeather.update(weather,night);
+    env.clouds.value=weather.clouds;
+    env.rain.value=weather.rain;
+    env.flash.value=lightning;
+    env.sun.value.set(...weather.sun).normalize();
+    env.moon.value.set(...weather.moon).normalize();
+    env.moonPhase.value=weather.moonPhase;
+    const overcast=weather.clouds;
+    ambient.color.setHex(night ? 0x9db8e5 : 0xe0efff).lerp(cloudAmbient,overcast*.53);
+    ambient.intensity=(night ? .83 : 1.38)*(1-overcast*.17)+lightning*.15;
+    sun.color.setHex(night ? 0xabbfea : 0xffe1b7).lerp(cloudSun,overcast*.78);
+    sun.intensity=(night ? .59*(.65+.35*Math.sin(weather.moonPhase*Math.PI)) : 2.73)*(1-overcast*.78)+lightning*.32;
+    fog.color.setHex(night ? 0x223454 : 0xbacada).lerp(night ? stormNight : stormDay,overcast*.75);
+    fog.density=(night ? .0059 : .0051)+weather.rain*.012+weather.flakes*.004;
+    scene.environmentIntensity=(night ? .32 : .7)*(1-overcast*.28);
+    celestial.set(...(night ? weather.moon : weather.sun)).normalize().multiplyScalar(61);
+    if(sunOffset.distanceToSquared(celestial)>.16){sunOffset.copy(celestial);shadowAt=Infinity;}
     updateQuarters(p.s,night,lens,prepared);
     updateFinale(p.s);
     cache.begin();
@@ -441,7 +465,7 @@ export function createWalk(
       doors.push(door);
     }
     // Build both variants (offscreen reflection and canvas) before accepting input.
-    if (!(p as any).inGallery && !(p.s>264 && p.s<289 && p.eye<4.95 && Math.cos(p.yaw-.663225115)<.63 && Math.sin(p.yaw-.663225115)<-.8)) stone.update(lens, night, moving);
+    if (!(p as any).inGallery && !(p.s>264 && p.s<289 && p.eye<4.95 && Math.cos(p.yaw-.663225115)<.63 && Math.sin(p.yaw-.663225115)<-.8)) stone.update(lens, night, moving,weather.wet,weather.snow);
     renderer.render(scene, lens);
     if (track && !gl.isContextLost()) {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -465,6 +489,7 @@ export function createWalk(
     for (const { sync } of submitted) gl.deleteSync(sync);
     cache.dispose();
     stone.dispose();
+    surfaceWeather.dispose();
     const resources = new Set<{ dispose(): void }>();
     if (scene.environment) resources.add(scene.environment);
     scene.traverse((o) => {

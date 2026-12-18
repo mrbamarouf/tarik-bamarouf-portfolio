@@ -5,6 +5,8 @@ import type { Language } from "@/lib/language";
 import type { createWalk, WalkFrame, WalkReply, WalkSite } from "./engine3";
 import { SignatureEnd } from "./Reel";
 import { CityWeather } from "./CityWeather";
+import { lightningAt, weatherNow } from "./seasonalWeather";
+import { thunder, cancelThunder } from "./WeatherAudio";
 
 export const stride = 64;
 type Props = {
@@ -51,6 +53,7 @@ export function District({
       road.current.scrollTo({ top: live.current.top, behavior: "instant" });
     status.current = { night, active, tracing };
     if (active) invalidate.current();
+    else cancelThunder();
   }, [night, active, tracing, live]);
   useLayoutEffect(() => {
     // The head already preloads the correct scene. Wait for City to apply
@@ -98,6 +101,24 @@ export function District({
       focus = initial.current.focus;
     let w = 0,
       h = 0;
+    let weather=weatherNow(status.current.night),lastNight=status.current.night;
+    let flash=0, thundered=false;
+    let nextWeather=0;
+    function refreshWeather() {
+      if(disposed || document.hidden || !status.current.active){cancelThunder();return;}
+      const now=Date.now();
+      if(now>=nextWeather || lastNight!==status.current.night){
+        weather=weatherNow(status.current.night); lastNight=status.current.night;nextWeather=now+5000;
+        queue();
+      }
+      const indoors=stage.dataset.sheltered==="true" || stage.hasAttribute("data-finale") || !canvas.dataset.fitted;
+      if(indoors)cancelThunder();
+      const pulse= reduced() || indoors ? 0 : lightningAt(now,weather.storm);
+      if(pulse>.005 && !thundered){thundered=true;thunder();}
+      else if(pulse===0)thundered=false;
+      if(pulse!==flash){flash=pulse;queue();}
+    }
+    const weatherTimer=window.setInterval(refreshWeather,125);
     function fail(error: unknown) {
       if (disposed) return;
       console.warn("City rendering unavailable", error);
@@ -138,6 +159,10 @@ export function District({
       const stadium = stadiumProjection(painted, frame.w, frame.h);
       stage.dataset.framing = framing ? JSON.stringify(framing) : "";
       stage.dataset.camera = JSON.stringify(painted);
+      stage.dataset.sheltered=String(Boolean((painted as {inGallery?:boolean}).inGallery));
+      stage.dataset.weather=frame.weather.kind;
+      stage.dataset.weatherState=JSON.stringify(frame.weather);
+      stage.dataset.lightning=String(frame.lightning);
       stage.dataset.stadium = stadium?.join(",") ?? "";
       stage.dataset.distance = frame.p.s.toFixed(4);
       // Reveal the approved closing content as the painted camera sees the
@@ -176,6 +201,7 @@ export function District({
       const s = Math.min(END, Math.max(START, toRoad(scroll.scrollTop / stride + START)));
       const p = camera(s, w, h); survey(p,w,h);
       live.current = { districtPath:trip, distance:s, yaw: p.yaw, top: scroll.scrollTop };
+      if(lastNight!==status.current.night || Date.now()>=nextWeather){weather=weatherNow(status.current.night);lastNight=status.current.night;nextWeather=Date.now()+5000;}
       const frame: WalkFrame = {
         p,
         w,
@@ -183,6 +209,8 @@ export function District({
         night: status.current.night,
         dpr: devicePixelRatio,
         reduced: reduced(),
+        weather,
+        lightning: reduced() || (p as {inGallery?:boolean}).inGallery ? 0 : flash,
       };
       if (worker) {
         // Bound the message queue to a single outstanding render. Read the
@@ -289,6 +317,8 @@ export function District({
       window.clearTimeout(deadline);
       obs.disconnect();
       scroll.removeEventListener("scroll", queue);
+      window.clearInterval(weatherTimer);
+      cancelThunder();
       canvas.removeEventListener("webglcontextlost", fail);
       document.removeEventListener("visibilitychange", queue);
       cancelAnimationFrame(id);

@@ -64,9 +64,9 @@ function waveTile() {
 
 const shared = /* glsl */ `
   uniform sampler2D field;
-  uniform float time, night;
+  uniform float time, night, clouds, rain, flash, moonPhase;
+  uniform vec3 sun, moon;
   varying vec3 world;
-  const vec3 sun = vec3(-.882, .206, -.424);
   float hash(vec2 p){
     vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
     q += dot(q, q.yzx + 33.33);
@@ -81,7 +81,8 @@ const shared = /* glsl */ `
     day = mix(day,vec3(1.,.852,.638),(.34+.66*west)*exp(-h*6.));
     vec3 dusk = mix(vec3(.012,.032,.094), vec3(.208,.355,.602), exp(-h*5.4));
     dusk = mix(dusk, vec3(.978,.486,.357), (.16+.68*west)*exp(-h*14.));
-    return mix(day,dusk,night);
+    vec3 overcast=mix(vec3(.48,.55,.59),vec3(.063,.094,.157),night);
+    return mix(mix(day,dusk,night),overcast,clouds*.78);
   }
   vec4 display(vec3 color) {
     color += (hash(gl_FragCoord.xy) - .5) / 255.;
@@ -107,16 +108,41 @@ const skyShader = /* glsl */ `
     float fine = texture2D(field,p*1.46+wind*2.38+low*.11).b;
     float veil = texture2D(field,p*4.2-wind+fine*.09).b;
     float density = .55*low + .31*fine + .14*veil;
-    float cloud = smoothstep(.47,.75,density)*smoothstep(.008,.093,h);
+    float cloud = smoothstep(mix(.53,.16,clouds),mix(.77,.51,clouds),density)*smoothstep(.008,.093,h);
     float ray = max(0.,dot(dir,normalize(sun)));
     float rim = pow(ray,12.);
     vec3 litDay = mix(vec3(.793,.818,.85),vec3(1.,.985,.932),clamp(.55+rim+veil-density,0.,1.));
     vec3 litNight = mix(vec3(.043,.075,.152),vec3(.775,.384,.280),
                          (.22+.78*west)*exp(-h*8.)*(1.08+fine-density));
-    col = mix(col,mix(litDay,litNight,night),cloud*mix(.83,.67,night));
+    vec3 stormCloud=mix(vec3(.36,.43,.49),vec3(.075,.10,.15),night);
+    col = mix(col,mix(mix(litDay,litNight,night),stormCloud,rain*.8),cloud*mix(.83,.94,clouds));
     float radius = length(dir-normalize(sun));
-    col += (1.-night) * vec3(1.,.8,.52) * (1.-.64*cloud) *
-      (.195*rim + .32*exp(-radius*15.) + .58*exp(-radius*89.) + (1.-smoothstep(.004,.006,radius)));
+    col += (1.-night) * vec3(1.,.8,.52) * (1.-.93*cloud)*(1.-clouds*.63) *
+      (.195*rim + .32*exp(-radius*15.) + .58*exp(-radius*89.) + (1.-smoothstep(.007,.011,radius)));
+    // The moon disc shares the sky's cloud occlusion and approximate lunar phase.
+    vec3 moonDir=normalize(moon);
+    vec3 east=normalize(cross(vec3(0.,1.,0.),moonDir));
+    vec3 north=normalize(cross(moonDir,east));
+    vec2 lunar=vec2(dot(dir-moonDir,east),dot(dir-moonDir,north))/.014;
+    float moonDist=length(lunar),disc=1.-smoothstep(.94,1.04,moonDist);
+    float sphereZ=sqrt(max(0.,1.-dot(lunar,lunar)));
+    float phase=moonPhase*6.2831853;
+    float lit=smoothstep(-.10,.13,sin(phase)*lunar.x-cos(phase)*sphereZ);
+    float occlusion=(1.-cloud*.94)*(1.-clouds*.77);
+    float albedo=.81+.19*texture2D(field,lunar*.47+.5).b;
+    col+=night*occlusion*vec3(.83,.9,1.)*(disc*(.05+lit*.85)*albedo+.17*exp(-moonDist*.88));
+    // One distant diffuse pulse. No full-screen white flash.
+    col+=vec3(.35,.46,.68)*flash*(.12+.55*cloud)*pow(max(0.,dot(dir,normalize(vec3(-.5,.28,-.8)))),3.);
+    if(flash>.015 && dir.z<-.1){
+      // A narrow broken channel behind the distant cloud bank, on the same
+      // world bearing for every district. The pulse is deliberately muted.
+      float angle=atan(dir.x,-dir.z), height=dir.y;
+      float zig=.016*sin(height*119.)+.009*sin(height*217.+1.);
+      float distance=abs(angle+.48-zig);
+      float mask=smoothstep(.025,.08,height)*(1.-smoothstep(.21,.31,height));
+      float bolt=(1.-smoothstep(.001,.005,distance))+.18*exp(-distance*38.);
+      col+=vec3(.70,.78,1.)*bolt*mask*flash*.24*(1.-cloud*.4);
+    }
     if (dir.y<.12) {
       float angle = atan(-dir.x,-dir.z);
       float harbor = smoothstep(.15,.55,angle)*(1.-smoothstep(1.54,2.13,angle));
@@ -212,7 +238,7 @@ const seaShader = /* glsl */ `
     float occlusion = smoothstep(-.08,.07,reflected.y);
     vec3 color = mix(deep,sky,fresnel*(.21+.74*occlusion));
     float angular = length(reflected-normalize(sun));
-    float glare = exp(-angular*13.)*.9 + exp(-angular*65.)*9.;
+    float glare = (exp(-angular*13.)*.9 + exp(-angular*65.)*9.)*(1.-clouds*.89);
     float sparkle=1.-smoothstep(.009,.026+min(.04,fwidth(angular)),angular);
     color += (1.-night)*vec3(1.,.81,.50)*(glare+.67*sparkle)*occlusion;
     float angle = atan(-ray.x,-ray.y) + dot(slope,ray.yx)*.34;
@@ -234,6 +260,8 @@ const seaShader = /* glsl */ `
     color = marinaLight(color,p,reflected,ripple.y);
     vec3 haze = mix(vec3(.586,.655,.694),vec3(.095,.153,.252),night);
     color = mix(color,haze,.83*smoothstep(41.,249.,d));
+    color=mix(color,color*vec3(.69,.79,.88),clouds*.48);
+    color+=flash*vec3(.035,.048,.075)*fresnel;
     gl_FragColor = display(color);
     #include <colorspace_fragment>
   }
@@ -323,7 +351,7 @@ function fountain(env: { time: T.IUniform<number>; night: T.IUniform<number> }, 
 
 export function createCoast(scene: T.Scene) {
   const field = waveTile();
-  const env = { night: { value: 0 }, time: { value: 0 } };
+  const env = { night: { value: 0 }, time: { value: 0 }, clouds:{value:0},rain:{value:0},flash:{value:0},sun:{value:new T.Vector3(-.882,.206,-.424)},moon:{value:new T.Vector3(.3,.55,-.7)},moonPhase:{value:.5} };
   scene.add(fountain(env, field));
   // Mirror the marina group at (-46, -231), rotated through half a turn.
   const hulls = marina.map(

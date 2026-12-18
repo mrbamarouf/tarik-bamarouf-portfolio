@@ -63,6 +63,8 @@ export function polish(
           vec3 slope = normal - nonPerturbedNormal;
           float wear = smoothstep(.045, .30, diffuseColor.r);
           float gloss = wear * (1. - smoothstep(.48, .82, roughnessFactor));
+          gloss *= 1.-snowLayer*.94;
+          gloss=mix(gloss,1.,weatherPuddle*.72);
           st += slope.xz * vec2(.15, .68);
           vec2 smear = vec2(.001, .004 + .019 * roughnessFactor);
           vec3 image = texture2D(stoneImage, st).rgb * .44
@@ -70,7 +72,7 @@ export function polish(
                      + texture2D(stoneImage, st - smear).rgb * .28;
           float grazing = 1.-saturate(dot(normalize(vViewPosition), nonPerturbedNormal));
           float fresnel = .04 + .33 * grazing * grazing * grazing;
-          outgoingLight = mix(outgoingLight, image, fresnel * gloss * stoneGloss * fade);
+          outgoingLight = mix(outgoingLight, image, min(.82,fresnel * gloss * stoneGloss * fade));
         }
         #include <opaque_fragment>`,
       );
@@ -80,16 +82,17 @@ export function polish(
   const eye = new T.Vector3();
   const attitude = new T.Quaternion();
   let lastNight: boolean | undefined;
+  let lastWet = -1, lastSnow = -1;
   let textureCount = 0;
   let aspect = 0;
   let field = 0;
   let lastCapture = 0;
 
-  function update(lens: T.PerspectiveCamera, night: boolean, busyMotion = false) {
-    strength.value = (night ? 1 : 0.58) * (1 - T.MathUtils.smoothstep(lens.position.y, 3.4, 5));
+  function update(lens: T.PerspectiveCamera, night: boolean, busyMotion = false, wet=0, snow=0) {
+    strength.value = ((night ? 1 : .58)+wet*1.45)*(1-snow*.46) * (1 - T.MathUtils.smoothstep(lens.position.y, 3.4, 5));
     if (strength.value === 0) return;
     if (
-      night === lastNight &&
+      night === lastNight && Math.abs(lastWet-wet)<.08 && Math.abs(lastSnow-snow)<.08 &&
       aspect === lens.aspect &&
       field === lens.fov &&
       eye.distanceToSquared(lens.position) < (limited ? 0.65 : 0.18) &&
@@ -100,7 +103,7 @@ export function polish(
 
     const now = performance.now();
     if (
-      night === lastNight &&
+      night === lastNight && Math.abs(lastWet-wet)<.08 && Math.abs(lastSnow-snow)<.08 &&
       aspect === lens.aspect &&
       field === lens.fov &&
       now - lastCapture < (busyMotion ? (limited ? 145 : 100) : limited ? 75 : 54) &&
@@ -113,7 +116,7 @@ export function polish(
     attitude.copy(lens.quaternion);
     aspect = lens.aspect;
     field = lens.fov;
-    lastNight = night;
+    lastNight = night; lastWet=wet; lastSnow=snow;
     const side = limited ? 448 : 704;
     target.setSize(
       Math.max(1, Math.round(side * Math.min(aspect, 1))),
