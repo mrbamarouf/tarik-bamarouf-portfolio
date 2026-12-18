@@ -94,7 +94,7 @@ export function polish(
     if (
       night === lastNight && Math.abs(lastWet-wet)<.08 && Math.abs(lastSnow-snow)<.08 &&
       aspect === lens.aspect &&
-      field === lens.fov &&
+      Math.abs(field - lens.fov) < .7 &&
       eye.distanceToSquared(lens.position) < (limited ? 0.65 : 0.18) &&
       Math.abs(attitude.dot(lens.quaternion)) > (limited ? 0.9982 : 0.99945) &&
       textureCount === renderer.info.memory.textures
@@ -105,7 +105,7 @@ export function polish(
     if (
       night === lastNight && Math.abs(lastWet-wet)<.08 && Math.abs(lastSnow-snow)<.08 &&
       aspect === lens.aspect &&
-      field === lens.fov &&
+      Math.abs(field - lens.fov) < .7 &&
       now - lastCapture < (busyMotion ? (limited ? 145 : 100) : limited ? 75 : 54) &&
       eye.distanceToSquared(lens.position) < 24 &&
       Math.abs(attitude.dot(lens.quaternion)) > 0.978

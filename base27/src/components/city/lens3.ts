@@ -47,7 +47,7 @@ export function camera(s: number, w: number, h: number) {
   yaw += skyline * 0.145;
   // Reveal the actual aircraft before the camera turns back to Giraffe.
   const aircraft = blend((s - 583) / 12) * blend((612 - s) / 13);
-  yaw -= aircraft * (portrait ? .48 : .38);
+  yaw -= aircraft * .38;
   let pitch = 0.095 + 0.046 * blend((s - 230) / 15) + skyline * 0.185;
   const final = blend((s - (END - 13))/8);
   if(final){

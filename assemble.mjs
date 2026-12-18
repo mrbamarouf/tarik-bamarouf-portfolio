@@ -30,7 +30,11 @@ const preloadArabic='<script>try{if(localStorage.getItem("tarik-bamarouf-languag
 const workerFile=readdirSync(target+'/assets').find(f=>/^walk[.]worker-[\w-]+[.]js$/.test(f));
 if(!workerFile)throw Error("Missing city worker");
 const workerURL='/assets/'+workerFile;
-const earlyWorker='<script>(()=>{try{if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},20000)}catch{}})()</script>';
+const startupPack=json('base27/src/components/city/startupPack.json');
+// Stream from the HTML request's context while the worker bundle is still
+// compiling. Browsers without transferable streams warm inside the worker.
+const earlyWorker='<script>(()=>{try{if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;const controller=new AbortController();try{if(location.hash)throw Error("Direct address");let response,reader;const stream=new ReadableStream({async pull(c){try{reader??=(await response).body.getReader();const n=await reader.read();if(n.done)c.close();else c.enqueue(n.value)}catch(e){c.error(e)}},cancel(){controller.abort()}},{highWaterMark:0});w.postMessage({warm:true,stream},[stream]);response=fetch('+JSON.stringify(startupPack.url)+',{signal:controller.signal}).then(r=>{if(!r.ok||!r.body)throw Error("City pack unavailable");return r});response.catch(()=>{})}catch{if(!location.hash)w.postMessage({warm:true})}w.onerror=()=>{controller.abort();if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};setTimeout(()=>{if(window.__walkWorker===w){controller.abort();delete window.__walkWorker;w.terminate()}},20000)}catch{}})()</script>';
+
 for(const name of ['played','classic','city']){
  const page=target+'/_'+name+'.html';
  writeFileSync(page,read(page).replace('</head>',preloadArabic+(name==='city'?earlyWorker:'')+'</head>'));
@@ -43,8 +47,7 @@ for(const [year,name] of Object.entries(files)){
  const head=read(target+'/_'+name+'.html').split('</head>')[0];
  manifest[year]=[...head.matchAll(/<link\b[^>]* href="(\/assets\/[^"]+)"[^>]*>/g)].map(m=>m[1]).filter(path=>/\.(js|css)$|\/(cinematic-hero|signature)-[^/]+\.webp$/.test(path));
  if(year==='2027'){
-  const {marks,windows,metal}=json('base27/src/components/city/streetMaps.json');
-  manifest[year].push(workerURL,marks,windows,metal,'/walk/baked/lighting-24b10dc1f609.bin');
+  manifest[year].push(workerURL,startupPack.url);
  }
  if(!manifest[year].length||manifest[year].some(p=>!existsSync(target+p)))throw Error('Missing entry assets');
 }

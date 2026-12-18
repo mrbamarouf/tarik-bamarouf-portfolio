@@ -1,20 +1,24 @@
 import { createWalk, type WalkFrame, type WalkReply, type WalkSite } from "./engine3";
 
 import { warmStartupAssets } from "./startupAssets";
-warmStartupAssets();
+import { START } from "./road3";
 import type { DirectoryBrand } from "./brandDirectories";
-type Start = { canvas: OffscreenCanvas; sites: WalkSite[]; touch: boolean; brands:DirectoryBrand[] };
+type Start = { canvas: OffscreenCanvas; sites: WalkSite[]; touch: boolean; brands:DirectoryBrand[]; initialDistance:number };
 let engine: ReturnType<typeof createWalk> | undefined;
 function reply(data: WalkReply) {
   self.postMessage(data);
 }
 
-self.onmessage = ({ data }: MessageEvent<Start | WalkFrame>) => {
+type Warm = { warm: true; stream?: ReadableStream<Uint8Array> };
+self.onmessage = ({ data }: MessageEvent<Start | WalkFrame | Warm>) => {
   try {
-    if ("canvas" in data) {
-      const { canvas, sites, touch, brands } = data;
+    if ("warm" in data) {
+      warmStartupAssets(data.stream);
+    } else if ("canvas" in data) {
+      const { canvas, sites, touch, brands, initialDistance } = data;
+      if(initialDistance===START)warmStartupAssets();
       canvas.addEventListener("webglcontextlost", () => reply({ error: "Context lost" }));
-      engine = createWalk(canvas, sites, touch, () => reply({ wake: true }), brands);
+      engine = createWalk(canvas, sites, touch, () => reply({ wake: true }), brands, initialDistance);
     } else {
       // Acknowledge every frame, even while the first shader program is
       // preparing, so the caller can release its in-flight frame.

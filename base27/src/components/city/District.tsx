@@ -202,7 +202,7 @@ export function District({
       } else if (boot) {
         if (status.current.tracing) return;
         try {
-          engine ??= boot(canvas, sites, touch, queue, brands);
+          engine ??= boot(canvas, sites, touch, queue, brands, initial.current.distance ?? START);
           const result = engine.render(frame);
           if (result) present(result, frame);
         } catch (error) {
@@ -277,7 +277,7 @@ export function District({
           }
         };
         const offscreen = canvas.transferControlToOffscreen();
-        worker.postMessage({ canvas: offscreen, sites, touch, brands }, [offscreen]);
+        worker.postMessage({ canvas: offscreen, sites, touch, brands, initialDistance:initial.current.distance ?? START }, [offscreen]);
       } catch {
         retryWithFreshCanvas();
       }

@@ -25,7 +25,8 @@ const GOOGLE_ANALYTICS_SCRIPT_SRC = `https://www.googletagmanager.com/gtag/js?id
 const googleAnalyticsInitScript = `window.dataLayer = window.dataLayer || [];
 window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
 window.gtag('js', new Date());
-window.gtag('config', '${GOOGLE_ANALYTICS_MEASUREMENT_ID}');`;
+window.gtag('config', '${GOOGLE_ANALYTICS_MEASUREMENT_ID}');
+(()=>{const load=()=>{if(document.getElementById('google-analytics-script'))return;const s=document.createElement('script');s.id='google-analytics-script';s.async=true;s.src='${GOOGLE_ANALYTICS_SCRIPT_SRC}';document.head.appendChild(s)};if(/^\\/2027\\/?$/.test(location.pathname)){const ready=()=>{clearTimeout(timeout);observer.disconnect();load()};const observer=new MutationObserver(()=>{if(document.querySelector('canvas[data-fitted=true], .accessible-city'))ready()});observer.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['data-fitted'],childList:true});const timeout=setTimeout(ready,6000)}else load()})();`;
 const structuredData = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "ProfessionalService",
@@ -183,7 +184,6 @@ const at=Number(new URLSearchParams(location.search).get("tb-entry-at"));const n
           }}
         />
         <HeadContent />
-        <script id="google-analytics-script" async src={GOOGLE_ANALYTICS_SCRIPT_SRC} />
         <script
           id="google-analytics-init"
           dangerouslySetInnerHTML={{ __html: googleAnalyticsInitScript }}

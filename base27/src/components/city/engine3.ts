@@ -1,7 +1,7 @@
 import * as T from "three";
 import {startupFetch} from "./startupAssets";
-import { textureLoader } from "./textureLoader";
-import { END } from "./road3";
+import { textureLoader, textureUpgrades } from "./textureLoader";
+import { START, END } from "./road3";
 import {createBrandDirectories,type DirectoryBrand} from "./brandDirectories";
 import { loadLighting } from "./pmremLighting";
 import { cullStaticBatches } from "./staticCulling";
@@ -41,7 +41,7 @@ export type WalkFrame = {
 };
 type DoorPlacement = { index: number; box: string; plaque: string; tin?: string };
 type Timings = Record<string, { at: number; duration: number }>;
-type RenderStats = { geometries:number; textures:number; programs:number; calls:number; triangles:number; pixels:number };
+type RenderStats = { refinedTextures?: number; geometries:number; textures:number; programs:number; calls:number; triangles:number; pixels:number };
 export type WalkResult = { weather?: WeatherState; stats?: RenderStats; doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
 export type WalkReply = Partial<WalkResult> & { wake?: boolean; error?: string };
 
@@ -51,6 +51,7 @@ export function createWalk(
   touch: boolean,
   dirty: () => void,
   brands: DirectoryBrand[],
+  initialDistance = START,
 ) {
   const start = performance.now();
   const timings: Timings = {};
@@ -86,6 +87,7 @@ export function createWalk(
     missingFinish = false;
   const finishes = new T.LoadingManager(
     () => {
+      timings.sharedAssets = interval(start);
       lit = true;
       wake();
     },
@@ -94,6 +96,7 @@ export function createWalk(
       missingFinish = true;
     },
   );
+  const refinements = initialDistance === START ? textureUpgrades(finishes, () => wake()) : undefined;
   const m = detailing(
     palette(() => wake(), true, finishes),
     env.night,
@@ -252,9 +255,12 @@ export function createWalk(
     while (submitted.length) {
       const { sync, at } = submitted[0];
       const state = gl.clientWaitSync(sync, 0, 0);
-      if (state === gl.TIMEOUT_EXPIRED && now - at < 2400)
+      if (state === gl.TIMEOUT_EXPIRED && (firstPaint || now - at < 2400))
         return submitted.length < (moving ? 2 : 1);
-      if (state === gl.WAIT_FAILED) track = false;
+      if (state === gl.WAIT_FAILED) {
+        if (gl.isContextLost()) throw Error("City graphics context lost");
+        track = false;
+      }
       gl.deleteSync(sync);
       submitted.shift();
     }
@@ -311,6 +317,7 @@ export function createWalk(
         actual.night===night && actual.weather.kind===weather.kind &&
         Math.abs(actual.weather.snow-weather.snow)<.005 && Math.abs(actual.weather.wet-weather.wet)<.005) {
         timings.prepare=interval(start);
+        if (refinements) wake();
         return completed.result;
       }
       // The preference or viewport changed before the first frame was
@@ -455,6 +462,7 @@ export function createWalk(
       performance.clearMeasures("city:asset-decode");performance.clearMeasures("city:asset-transfer");
       startupTextures.clear();
     }
+    if (!firstFrame) refinements?.flush();
     const doors: DoorPlacement[] = [];
     cache.flush(moving && pressure > 4);
     const fx = Math.sin(p.yaw),
@@ -555,7 +563,7 @@ export function createWalk(
     if(statsAt-lastStatsAt>=1000){
       lastStatsAt=statsAt;
       const {memory,render,programs}=renderer.info;
-      stats={geometries:memory.geometries,textures:memory.textures,programs:programs?.length??0,calls:render.calls,triangles:render.triangles,pixels:gl.drawingBufferWidth*gl.drawingBufferHeight};
+      stats={refinedTextures:refinements?.completed,geometries:memory.geometries,textures:memory.textures,programs:programs?.length??0,calls:render.calls,triangles:render.triangles,pixels:gl.drawingBufferWidth*gl.drawingBufferHeight};
     }
     if (firstFrame) {
       firstFrame = false;
@@ -563,6 +571,7 @@ export function createWalk(
       timings.prepare = interval(start);
       const result={ doors, timings, pose:p, framing:framed.framing,stats,weather };
       if(track&&submitted.length){firstPaint={result,frame:{p,w,h,night,dpr:devicePixelRatio,reduced,weather,lightning}};wake();return;}
+      if (refinements) wake();
       return result;
     }
     return { doors, pose:p, framing:framed.framing,stats };
@@ -571,6 +580,7 @@ export function createWalk(
     stopped = true;
     self.clearTimeout(settle);
     controller.abort();
+    finishes.abort();
     regional.abort();
     regionalJobs.length=0;
     for (const { sync } of submitted) gl.deleteSync(sync);
@@ -592,6 +602,7 @@ export function createWalk(
       }
     });
     resources.forEach((o) => o.dispose());
+    refinements?.dispose();
     sun.shadow.dispose();
     renderer.dispose();
   }

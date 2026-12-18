@@ -1,15 +1,11 @@
 import * as T from "three";
 import { measureStorefront, screenBounds, type CameraPose, type FrameBounds } from "./framing";
-import { point } from "./road3";
-import { plazaStart } from "./Blocks";
+import { bearing } from "./lens3";
 
-// Only the non-gateway landmark compositions use this portrait lens.
-// Every gateway is crossed with the original walking camera.
+// The aircraft is the only additional portrait composition. The stadium
+// and closing sequence retain their existing surveyed camera and focal length.
 const approaches = [
-  {name:"Jewel", at:plazaStart, range:[359,361,365,368]},
-  {name:"Airport terminal", at:616, range:[598,600,601,606]},
-  {name:"Saudi aircraft", at:615, range:[600,604,606,614]},
-  {name:"Tarik Bamarouf signature wall", at:703, range:[685,690,692,695]},
+  {name:"Saudi aircraft", at:615, range:[597,602,602.7,612]},
 ];
 type Landmark = FrameBounds & {range:number[]};
 
@@ -17,18 +13,6 @@ export function measureLandmarks(scene:T.Scene):Landmark[] {
   return approaches.map(({name,at,range})=>{
     const group=scene.getObjectByName(name);
     if(!(group instanceof T.Group))throw Error("Missing city landmark: "+name);
-    // The stadium includes interior and decorative ground meshes. Frame
-    // the actual elliptical crown, rather than its surrounding plaza.
-    if(name==="Jewel"){
-      const origin=point(plazaStart),angle=38*Math.PI/180;
-      const center=new T.Vector3(origin.x+54*Math.cos(angle),8.5,origin.z+54*Math.sin(angle));
-      const corners:T.Vector3[]=[];
-      for(let i=0;i<48;i++){
-        const a=i*Math.PI/24;
-        for(const y of [.28,16.90])corners.push(new T.Vector3(center.x+32.4*Math.cos(a),y,center.z+32.4*Math.sin(a)));
-      }
-      return {at,slug:name,center,corners,tower:false,range};
-    }
     let frame=measureStorefront(group,at,name,false);
     if(name==="Saudi aircraft"){
       // Project the swept wing and tapered fuselage themselves rather than
@@ -53,26 +37,29 @@ export function frameLandmarks(base:CameraPose,landmarks:Landmark[],w:number,h:n
     const [start,full,hold,end]=target.range;
     if(base.s<start||base.s>=end)continue;
     const fade=(full===start?1:T.MathUtils.smoothstep(base.s,start,full))*(1-T.MathUtils.smoothstep(base.s,hold,end));
-    // Use the unmodified road pose as the reference for the subject.
-    const {x,z}=original;
-    const eye=target.slug==="Saudi aircraft"?3.65:original.eye;
+    // Keep the normal portrait lens fixed. A modest lateral offset within
+    // the pedestrian route and an oblique sight line fit the aircraft without
+    // the former terminal-to-aircraft zoom pulse. Ease out before the next door.
+    const direction=bearing(base.s);
+    const setback=3.25;
+    const x=original.x+3.60*Math.cos(direction)-setback*Math.sin(direction);
+    const z=original.z+3.60*Math.sin(direction)+setback*Math.cos(direction);
+    const eye=original.eye;
     const c=target.center;
     const ahead=Math.hypot(c.x-x,c.z-z);
-    const yaw=Math.atan2(c.x-x,z-c.z);
-    const pitch=Math.atan2(c.y-eye,ahead)-(target.slug==="Jewel"?0:.055);
-    const shot={...original,eye,yaw,pitch,focal:1};
-    const bounds=screenBounds(shot,target.corners,w,h);
-    if(!bounds)continue;
-    const extentX=Math.max(w/2-bounds.left,bounds.right-w/2);
-    const extentY=Math.max(h/2-bounds.top,bounds.bottom-h/2);
-    const fit=Math.min(w*.447/extentX,h*.36/extentY);
-    // Do not increase magnification during close passage. The localized
-    // lens widens only as much as the actual landmark envelope requires.
-    const focal=Math.min(fit,original.focal*1.10);
+    let yaw=Math.atan2(c.x-x,z-c.z);
+    const pitch=Math.atan2(c.y-eye,ahead)-.035;
+    // Align the visual silhouette rather than the asymmetric bounding box.
+    // The tail and swept wings remain inside the fixed portrait projection.
+    for(let i=0;i<3;i++){
+      const bounds=screenBounds({...original,x,z,eye,yaw,pitch},target.corners,w,h);
+      if(!bounds)break;
+      yaw+=Math.atan((bounds.left+bounds.right-w)/(2*original.focal));
+    }
     const blend=(a:number,b:number)=>T.MathUtils.lerp(a,b,fade);
     const turn=Math.atan2(Math.sin(yaw-pose.yaw),Math.cos(yaw-pose.yaw));
-    pose={...pose,x:blend(pose.x,x),z:blend(pose.z,z),eye:blend(pose.eye,eye),yaw:pose.yaw+turn*fade,pitch:blend(pose.pitch,pitch),focal:blend(pose.focal,focal)};
-    framing={slug:target.slug,bounds:screenBounds(pose,target.corners,w,h)};
+    pose={...pose,x:blend(pose.x,x),z:blend(pose.z,z),yaw:pose.yaw+turn*fade,pitch:blend(pose.pitch,pitch),focal:blend(pose.focal,original.focal)};
+    if(fade>.55)framing={slug:target.slug,bounds:screenBounds(pose,target.corners,w,h)};
   }
   return {pose,framing};
 }
