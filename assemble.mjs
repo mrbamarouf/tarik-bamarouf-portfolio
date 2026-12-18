@@ -1,0 +1,79 @@
+import {cpSync, readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, readdirSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {createRequire} from 'node:module';
+const dir='.vercel/output',target=dir+'/static';
+const read=path=>readFileSync(path,'utf8'), json=path=>JSON.parse(read(path));
+rmSync(dir,{recursive:true,force:true});
+mkdirSync(target,{recursive:true});
+const versions=[26,27].map(year=>json('base'+year+'/'+target+'/build-version.json').version);
+if(versions[0]!==versions[1])throw Error('Release version mismatch');
+for(const year of [26,27]){
+ const base='base'+year+'/'+dir;
+ cpSync(base+'/static',target,{recursive:true,filter:(src,dest)=>{
+   if(existsSync(dest)&&!src.endsWith('/build-version.json')&&!src.endsWith('/sitemap.xml')&&readableFile(dest)) {
+     if(!readFileSync(src).equals(readFileSync(dest)))throw Error('Conflicting assets '+src);
+     return false;
+   }
+   return true;
+ }});
+ cpSync(base+'/functions/__server.func',dir+'/functions/__server'+year+'.func',{recursive:true});
+ execFileSync(process.execPath,['render.mjs',String(year)],{stdio:'inherit'});
+}
+function readableFile(dest) { try { readdirSync(dest); return false } catch {return true} }
+cpSync('gateway',target,{recursive:true});
+// Start fetching Arabic type while the document is parsed, before hydration.
+const arabicFonts=readdirSync(target+'/assets')
+  .filter(f=>/^noto-(naskh|sans)-arabic-arabic-wght-normal-.*\.woff2$/.test(f))
+  .map(f=>'/assets/'+f);
+const preloadArabic='<script>try{if(localStorage.getItem("tarik-bamarouf-language")==="ar"){for(const href of '+JSON.stringify(arabicFonts)+'){const link=document.createElement("link");link.rel="preload";link.as="font";link.type="font/woff2";link.crossOrigin="anonymous";link.href=href;document.head.appendChild(link)}}}catch{}</script>';
+// Begin parsing Three in its own worker before React hydrates the entry screen.
+const workerFile=readdirSync(target+'/assets').find(f=>/^walk[.]worker-[\w-]+[.]js$/.test(f));
+if(!workerFile)throw Error("Missing city worker");
+const workerURL='/assets/'+workerFile;
+const earlyWorker='<script>(()=>{try{if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},20000)}catch{}})()</script>';
+for(const name of ['played','classic','city']){
+ const page=target+'/_'+name+'.html';
+ writeFileSync(page,read(page).replace('</head>',preloadArabic+(name==='city'?earlyWorker:'')+'</head>'));
+}
+for(const dep of Object.keys(json('package.json').dependencies)){
+ cpSync('node_modules/'+dep+'/LICENSE',target+'/licenses/'+dep.split('/').pop()+'.txt');
+}
+const files={2026:'played',2027:'city'},manifest={};
+for(const [year,name] of Object.entries(files)){
+ const head=read(target+'/_'+name+'.html').split('</head>')[0];
+ manifest[year]=[...head.matchAll(/<link\b[^>]* href="(\/assets\/[^"]+)"[^>]*>/g)].map(m=>m[1]).filter(path=>/\.(js|css)$|\/(cinematic-hero|signature)-[^/]+\.webp$/.test(path));
+ if(year==='2027'){
+  const {marks,windows,metal}=json('base27/src/components/city/streetMaps.json');
+  manifest[year].push(workerURL,marks,windows,metal,'/walk/baked/lighting-24b10dc1f609.bin');
+ }
+ if(!manifest[year].length||manifest[year].some(p=>!existsSync(target+p)))throw Error('Missing entry assets');
+}
+const lobby=read(target+'/index.html').replace('/*ENTRY_ASSETS*/{}',JSON.stringify(manifest)).replace('</title>','</title>\n<link rel="canonical" href="https://tarikbamarouf.com/">\n<meta property="og:url" content="https://tarikbamarouf.com/">');
+if(!lobby.includes('cinematic-hero-')||lobby.includes('_vercel_share'))throw Error('Incorrect gateway');
+writeFileSync(target+'/index.html',lobby);
+// Calculate the local sunrise on every visit, even when the initial HTML is edge-cached.
+const bundle=createRequire(new URL('./base27/package.json',import.meta.url))('esbuild').buildSync({stdin:{contents:'import {isNight} from "./base27/src/components/city/sun.ts";export const dark=isNight(new Date());',resolveDir:process.cwd()},bundle:true,minify:true,format:'iife',globalName:'jeddah',write:false}).outputFiles[0].text;
+const city=read(target+'/_city.html').replace(/const t=Date\.now\(\);const dark=m==="night"\|\|\(m!=="day"&&\(t<\d+\|\|t>=\d+\)\);/,()=>bundle+'const dark=m==="night"||(m!=="day"&&jeddah.dark);');
+if (!city.includes('jeddah.dark')) throw Error('Sunrise logic missing');
+writeFileSync(target+'/_city.html',city);
+const home='https://tarikbamarouf.com';
+const sitemap=read('base26/'+target+'/sitemap.xml');
+const slugs=[...sitemap.matchAll(/<loc>https:\/\/tarikbamarouf\.com(\/[^<]*)<\/loc>/g)].map(m=>m[1]);
+const extra=['/2026',...slugs.map(path=>'/2027'+(path==='/'?'':path))];
+writeFileSync(target+'/sitemap.xml',sitemap.replace('</urlset>',extra.map(path=>'  <url><loc>'+home+path+'</loc></url>').join('\n')+'\n</urlset>'));
+const original=json('base27/'+dir+'/config.json');
+const headers=original.routes.slice(0,original.routes.findIndex(r=>r.handle==='filesystem'));
+const entryHeaders={'cache-control':'public, max-age=120, must-revalidate','content-type':'text/html; charset=utf-8'};
+const conf={version:3,routes:[
+ {src:'^/$',dest:'/index.html',headers:{...entryHeaders,'cache-control':'public, max-age=0, must-revalidate'}},
+ {src:'^/2026/?$',has:[{type:'query',key:'tb-intro',value:'played'}],dest:'/_played.html',headers:entryHeaders},
+ {src:'^/2026/?$',dest:'/_classic.html',headers:entryHeaders},
+ {src:'^/2027/?$',dest:'/_city.html',headers:entryHeaders},
+ {src:'/intro/(.*)',headers:{'cache-control':'public, max-age=86400, stale-while-revalidate=604800'},continue:true},
+ {src:'^/(scene(-phone|-wide|-tablet)?[.]webp|years[.]woff|opening/first/.*[.]webp)$',headers:{'cache-control':'public, max-age=86400, stale-while-revalidate=86400'},continue:true},
+ ...headers,{handle:'filesystem'},
+ {src:'^/2027/(.*)$',dest:'/__server27'},
+ {src:'/(.*)',dest:'/__server26'}
+]};
+writeFileSync(dir+'/config.json',JSON.stringify(conf,null,2)+'\n');
+console.log('Lobby, both entry pages and '+(slugs.length+extra.length)+' sitemap URLs ready.');

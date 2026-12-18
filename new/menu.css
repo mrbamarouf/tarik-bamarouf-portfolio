@@ -1,0 +1,312 @@
+/* 2027 | The city keeps its walking controls. Work stays in the menu. */
+.jc.v2[data-page="/"] .mast .switcher{display:none}
+
+.jc.v2 dialog.walk-menu[open]{
+  --brass:#efc286;
+  --paper:#fff4e4;
+  --hair:rgb(252 218 168 / 19%);
+  --gutter:clamp(25px,5.6vw,120px);
+  --pad:clamp(16px,4.8dvh,75px);
+  --panel:45%;
+  --flow:to right;
+  --arrow:0deg;
+  position:fixed;
+  isolation:isolate;
+  margin:0;
+  inset:0;
+  width:100%;
+  height:100%;
+  height:100dvh;
+  max-width:none;
+  max-height:none;
+  border:0;
+  border-radius:0;
+  padding:0;
+  background:#100e0c;
+  color:var(--paper);
+  overflow:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y pinch-zoom;
+  scrollbar-width:thin;
+  scrollbar-color:#775f3e transparent;
+  text-shadow:none;
+}
+.jc.v2 dialog.walk-menu[open][dir=rtl]{
+  --flow:to left;
+  --arrow:180deg;
+}
+.jc.v2 .walk-menu::backdrop{
+  background:#100e0c;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.jc .walk-menu[open]>div{
+  min-width:0;
+  box-sizing:border-box;
+  position:relative;
+  isolation:isolate;
+  min-height:100%;
+  display:grid;
+  align-items:stretch;
+  justify-items:stretch;
+  column-gap:0;
+  row-gap:0;
+  grid-template-columns:minmax(0,1fr) minmax(0,var(--panel));
+  grid-template-rows:auto repeat(7,minmax(46px,1fr)) auto;
+  padding:max(var(--pad),env(safe-area-inset-top)) max(var(--gutter),env(safe-area-inset-right)) max(var(--pad),env(safe-area-inset-bottom)) max(var(--gutter),env(safe-area-inset-left));
+  background:radial-gradient(ellipse at center,#241b14 0%,transparent 73%);
+}
+.jc .walk-menu[open]>div::before{
+  content:"";
+  position:absolute;
+  inset-block:0;
+  inset-inline-start:0;
+  width:59%;
+  z-index:-1;
+  background:
+    linear-gradient(var(--flow),transparent 48%,rgb(16 14 12 / 38%) 70%,#100e0c 99%),
+    linear-gradient(0deg,#100e0c 0%,rgb(16 14 12 / 56%) 15%,transparent 45%,rgb(16 14 12 / 14%) 85%,rgb(16 14 12 / 55%)),
+    url("/scene-tablet.webp") center 46%/cover no-repeat;
+  mask-image:linear-gradient(var(--flow),black 68%,transparent 100%);
+  -webkit-mask-image:linear-gradient(var(--flow),black 68%,transparent 100%);
+  pointer-events:none;
+}
+.jc .walk-menu[open] .walk-menu-head{
+  grid-column:2;
+  gap:clamp(12px,2vw,38px);
+  grid-row:1;
+  margin:0 0 clamp(10px,2.5dvh,44px);
+  font-size:15px;
+  color:var(--brass);
+}
+.jc .walk-menu[dir=ltr] .walk-menu-head span{
+  text-transform:uppercase;
+  letter-spacing:.26em;
+  font-size:12px;
+}
+.jc .walk-menu .walk-menu-head::after{
+  content:"";
+  background:var(--hair);
+  height:1px;
+  flex:1;
+}
+.jc .walk-menu .menu-close{
+  order:1;
+  position:static;
+  color:var(--paper);
+  border:1px solid #f5d6a66b;
+  background:rgb(20 16 11 / 45%);
+  width:46px;
+  height:46px;
+  flex:0 0 46px;
+  border-radius:50%;
+  transition:color .22s,border-color .22s,background .22s;
+}
+.jc .walk-menu .menu-close svg{width:23px;height:23px;stroke-width:1.45}
+.jc .walk-menu[open] .experience-gateway{
+  align-self:end;
+  justify-self:start;
+  grid-column:1;
+  grid-row:1/-1;
+  gap:12px;
+  display:flex;
+  justify-content:flex-start;
+  align-items:center;
+  color:var(--paper);
+  background:transparent;
+  border:0;
+  border-bottom:1px solid #f5d6a66b;
+  padding:5px 0 8px;
+  margin:0;
+  min-height:48px;
+  max-width:92%;
+  font-size:clamp(14px,1.1vw,20px);
+  border-radius:0;
+  transition:color .2s,border-color .2s;
+}
+.jc .walk-menu[open] .experience-gateway bdi{
+  color:var(--brass);
+  font-family:"Cormorant Garamond",serif;
+  font-size:1.28em;
+  font-weight:500;
+  letter-spacing:.055em;
+  font-variant-numeric:lining-nums;
+}
+.jc .walk-menu[open] .experience-gateway svg{color:var(--brass);stroke-width:1.4}
+.jc .walk-menu[open]>div>button{
+  grid-column:2;
+  width:100%;
+  display:flex;
+  justify-content:space-between;
+  text-align:start;
+  min-width:0;
+  padding-inline:0 3px;
+  border-radius:0;
+  border-bottom:1px solid var(--hair);
+  font-family:"Cormorant Garamond",Georgia,serif;
+  font-size:clamp(28px,min(4.35vw,5.85dvh),100px);
+  font-weight:450;
+  line-height:1.12;
+  letter-spacing:-.025em;
+  transition:color .25s,border-color .25s,padding-inline-start .25s;
+}
+.jc .walk-menu[open][dir=rtl]>div>button{
+  font-family:"Noto Naskh Arabic","Noto Sans Arabic",serif;
+  font-size:clamp(26px,min(3.7vw,4.65dvh),84px);
+  font-weight:500;
+  line-height:1.42;
+  letter-spacing:normal;
+}
+.jc .walk-menu[open]>div>button::after{
+  content:"";
+  display:block;
+  width:clamp(20px,2.2vw,39px);
+  aspect-ratio:1.6;
+  flex:none;
+  background:currentColor;
+  --icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='20' fill='none' viewBox='0 0 32 20'%3E%3Cpath stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.35' d='M2 10H30M21 2l9 8-9 8'/%3E%3C/svg%3E");
+  -webkit-mask:var(--icon) center/contain no-repeat;
+  mask:var(--icon) center/contain no-repeat;
+  transform:rotate(var(--arrow));
+  color:var(--brass);
+  opacity:.76;
+  transition:opacity .22s;
+}
+.jc.v2[data-page="/"] .walk-menu>div>button:nth-of-type(1),
+.jc.v2[data-page="/work"] .walk-menu>div>button:nth-of-type(2),
+.jc.v2[data-page="/about"] .walk-menu>div>button:nth-of-type(3),
+.jc.v2[data-page="/about#services"] .walk-menu>div>button:nth-of-type(4),
+.jc.v2[data-page="/about#process"] .walk-menu>div>button:nth-of-type(5),
+.jc.v2[data-page="/about#credentials"] .walk-menu>div>button:nth-of-type(6),
+.jc.v2[data-page="/contact"] .walk-menu>div>button:nth-of-type(7){color:var(--brass)}
+.jc .walk-menu[open] .lights{
+  grid-column:2;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:4px;
+  margin:clamp(12px,3.5dvh,55px) 0 0;
+  padding:0;
+  border:0;
+  font-size:clamp(13px,1.1vw,20px);
+}
+.jc .walk-menu[open] .lights button{
+  flex:1;
+  min-width:0;
+  flex-direction:row;
+  gap:clamp(5px,.7vw,14px);
+  height:clamp(44px,5.8dvh,66px);
+  border:1px solid transparent;
+  border-radius:100px;
+  color:#ecdfcd;
+  transition:color .22s,border-color .22s,background .22s;
+}
+.jc .walk-menu[open] .lights button svg{width:1.3em;height:1.3em}
+.jc .walk-menu[open] .lights button[aria-pressed=true]{
+  color:#ffdaa0;
+  border-color:#ebc08082;
+  background:#e6ad5817;
+}
+@media(hover:hover){
+  .jc .walk-menu[open] .menu-close:hover,
+  .jc .walk-menu[open] .lights button:hover{background:#e9b4651c;border-color:#e9b465a6;color:var(--brass)}
+  .jc .walk-menu[open] .experience-gateway:hover{color:var(--brass);border-color:var(--brass)}
+  .jc .walk-menu[open]>div>button:hover{padding-inline-start:10px;color:#ffd89c;border-color:#e9b465a6}
+  .jc .walk-menu[open]>div>button:hover::after{opacity:1}
+}
+@media(max-width:740px),(max-aspect-ratio:6/7){
+  .jc.v2 dialog.walk-menu[open]{
+    --pad:clamp(12px,2.4dvh,32px);
+    --gutter:clamp(20px,6.2vw,68px);
+    --hero:clamp(12px,calc(32dvh - 116px),19dvh);
+  }
+  .jc .walk-menu[open]>div{
+    background:#100e0c;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto repeat(7,minmax(45px,1fr)) auto;
+  }
+  .jc .walk-menu[open]>div::before{
+    width:100%;
+    height:calc(var(--hero) + 182px);
+    background:
+      linear-gradient(0deg,#100e0c 0%,#100e0cf9 23%,#100e0c9e 45%,#100e0c45 63%,#100e0cb3 100%),
+      url("/scene-phone.webp") center 43%/cover no-repeat;
+    -webkit-mask-image:none;
+    mask-image:none;
+  }
+  .jc .walk-menu[open] .walk-menu-head{
+    grid-column:1;
+    margin:0 0 var(--hero);
+    font-size:16px;
+    color:var(--paper);
+    text-shadow:0 1px 5px #000;
+  }
+  .jc .walk-menu .walk-menu-head::after{background:#ffebc754}
+  .jc .walk-menu[open] .experience-gateway{
+    grid-row:2;
+    align-self:center;
+    width:100%;
+    max-width:none;
+    font-size:14px;
+    padding-block:0;
+    margin:0;
+    color:#ffdaa0;
+    border-color:#efc28663;
+    gap:9px;
+    min-height:44px;
+  }
+  .jc .walk-menu[open] .experience-gateway bdi{
+    margin:0;
+    letter-spacing:.06em;
+    font-size:18px;
+  }
+  .jc .walk-menu[open]>div>button{
+    grid-column:1;
+    font-size:clamp(25px,min(8.5vw,4.3dvh),50px);
+  }
+  .jc .walk-menu[open][dir=rtl]>div>button{
+    font-size:clamp(23px,min(7.1vw,3.8dvh),48px);
+  }
+  .jc .walk-menu[open] .lights{grid-column:1;margin-top:clamp(10px,2.3dvh,34px)}
+}
+@media(max-width:340px){
+  .jc .walk-menu[open] .lights,.jc .walk-menu[open] .experience-gateway{font-size:12px}
+  .jc .walk-menu[open] .experience-gateway bdi{font-size:15px}
+  .jc .walk-menu[open] .experience-gateway svg{display:none}
+}
+@media(max-height:535px) and (min-width:520px){
+  .jc.v2 dialog.walk-menu[open]{--gutter:4vw;--pad:8px}
+  .jc .walk-menu[open]>div{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto repeat(4,minmax(44px,1fr)) auto;
+    column-gap:6vw;
+    background:#100e0c;
+  }
+  .jc .walk-menu[open]>div::before{
+    width:100%;
+    height:100%;
+    mask-image:none;
+    -webkit-mask-image:none;
+    background:linear-gradient(90deg,#100e0cee,#100e0cbf,#100e0cee),url("/scene-tablet.webp") center 46%/cover no-repeat;
+  }
+  .jc .walk-menu[open] .walk-menu-head{grid-column:1/-1;grid-row:1;margin-bottom:4px}
+  .jc .walk-menu[open] .experience-gateway{
+    grid-column:1;grid-row:2;min-height:44px;width:100%;max-width:none;height:100%;font-size:13px;padding:0;
+    gap:8px;color:var(--brass);
+  }
+  .jc .walk-menu[open] .experience-gateway bdi{margin:0;font-size:16px}
+  .jc .walk-menu[open]>div>button{grid-column:auto;font-size:clamp(22px,3vw,31px)}
+  .jc .walk-menu[open][dir=rtl]>div>button{font-size:clamp(21px,2.7vw,28px)}
+  .jc .walk-menu[open] .lights{grid-column:1/-1;justify-self:center;width:min(70%,440px);margin-top:8px}
+}
+@keyframes jc-menu-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  .jc .walk-menu[open]>div{animation:jc-menu-in .34s cubic-bezier(.21,.72,.22,1) both}
+}
+@media(prefers-reduced-motion:reduce){
+  .jc.v2 .walk-menu[open] :is(a,button){transition:none}
+}
+@media(max-width:740px),(max-aspect-ratio:6/7),(max-height:535px) and (min-width:520px){
+  .jc .walk-menu[open] .experience-gateway span{margin-inline-end:auto}
+}

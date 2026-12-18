@@ -1,9 +1,1 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "{ [ \"$VERCEL_GIT_COMMIT_REF\" = \"preview/jeddah-first-advance-2027\" ] || [ \"$VERCEL_GIT_COMMIT_REF\" = \"preview/jeddah-v2-walk\" ] || [ \"$VERCEL_GIT_COMMIT_REF\" = \"preview/jeddah-v6-review\" ]; } && [ \"$VERCEL_PROJECT_ID\" = \"prj_KHjCeapY5oxBaoa27KzEHq8RwtYE\" ]",
-  "git": {
-    "deploymentEnabled": {
-      "preview/jeddah-v6-review": false
-    }
-  }
-}
+{"framework":null,"buildCommand":"npm run build","installCommand":"echo Installing pinned dependencies for each experience during build","outputDirectory":null}

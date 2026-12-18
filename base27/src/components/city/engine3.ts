@@ -1,0 +1,477 @@
+import * as T from "three";
+import { loadLighting } from "./pmremLighting";
+import { cullStaticBatches } from "./staticCulling";
+import { createCoast } from "./coast4";
+import { detailing } from "./finishes4";
+import { polish } from "./reflection4";
+import { palette } from "./architecture";
+import { addStreet } from "./streets3";
+import { buildShop } from "./facades3";
+import { makeSign } from "./signage5";
+import { roomUrl } from "./exposures5";
+import { frontage } from "./lens3";
+import plans from "./streetMaps.json";
+import { residency } from "./streetDetail";
+import type { Tenant, camera } from "./route";
+import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
+
+// Only send the rendering data across the worker boundary. The full project
+// entries include gallery metadata and the rest of the page's UI content.
+export type WalkSite = Omit<Tenant, "entry"> & {
+  entry: Pick<Tenant["entry"], "slug" | "order">;
+};
+export type WalkFrame = {
+  p: ReturnType<typeof camera>;
+  w: number;
+  h: number;
+  night: boolean;
+  dpr: number;
+  reduced: boolean;
+};
+type DoorPlacement = { index: number; box: string; plaque: string; tin?: string };
+type Timings = Record<string, { at: number; duration: number }>;
+export type WalkResult = { doors: DoorPlacement[]; timings?: Timings };
+export type WalkReply = Partial<WalkResult> & { wake?: boolean; error?: string };
+
+export function createWalk(
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  sites: WalkSite[],
+  touch: boolean,
+  dirty: () => void,
+) {
+  const start = performance.now();
+  const timings: Timings = {};
+  const interval = (at: number) => ({
+    at: performance.timeOrigin + at,
+    duration: performance.now() - at,
+  });
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: !touch,
+    alpha: false,
+    powerPreference: "high-performance",
+  });
+  // Keep the heavier work off the UI thread whenever possible. Native
+  // graphics resolution is restored when the camera is idle; on a busy GPU
+  // spend the pixel budget on motion instead of oversized offscreen buffers.
+  const parallelShaders = renderer.extensions.has("KHR_parallel_shader_compile");
+  const mainThread = typeof document !== "undefined";
+  const limited =
+    renderer.capabilities.maxTextureSize < 8192 ||
+    navigator.hardwareConcurrency <= 4 ||
+    (mainThread && touch);
+  const scene = new T.Scene(), updateQuarters=createQuarters(scene),
+    lens = new T.PerspectiveCamera(56, 1, 0.075, 520);
+  lens.layers.enable(1);
+  const { sky, env } = createCoast(scene);
+  // A fresh street needs its shared finishes and HDR lighting before reveal.
+  // Streaming other blocks later must never put the curtain back.
+  let lit = false,
+    missingFinish = false;
+  const finishes = new T.LoadingManager(
+    () => {
+      lit = true;
+      wake();
+    },
+    undefined,
+    () => {
+      missingFinish = true;
+    },
+  );
+  const m = detailing(
+    palette(() => wake(), true, finishes),
+    env.night,
+    () => wake(),
+    finishes,
+  );
+  const cache = residency(renderer, finishes, limited || touch, () => wake());
+  const controller = new AbortController();
+  finishes.itemStart(plans.metal);
+  async function metal() {
+    try {
+      const response = await fetch(plans.metal, { signal: controller.signal });
+      if (!response.ok) throw Error("Missing relief");
+      const packed =
+        response.body && typeof DecompressionStream !== "undefined"
+          ? new Uint8Array(
+              await new Response(
+                response.body.pipeThrough(new DecompressionStream("gzip")),
+              ).arrayBuffer(),
+            )
+          : gunzipSync(new Uint8Array(await response.arrayBuffer()));
+      const expected = Object.values(plans.bays).reduce((sum, bay) => sum + bay.count * 20, 0);
+      if (packed.length !== expected) throw Error("Incomplete relief");
+      const data = new ArrayBuffer(packed.length);
+      const bytes = new Uint8Array(data);
+      // Inverse of the offline lane packing, once before the first frame.
+      for (const { offset, count } of Object.values(plans.bays)) {
+        let at = offset;
+        for (const [stride, size] of [
+          [6, count * 6],
+          [3, count * 3],
+          [3, count * 3],
+          [24, count * 8],
+        ]) {
+          const base = at;
+          for (let i = 0; i < stride; i++) {
+            let prev = 0;
+            for (let j = i; j < size; j += stride) bytes[base + j] = prev += packed[at++];
+          }
+        }
+      }
+      if (stopped) return;
+      for (const store of stores) {
+        store.relief(data);
+        store.shop.group.updateMatrixWorld(true);
+      }
+    } catch {
+      if (!stopped) finishes.itemError(plans.metal);
+    } finally {
+      finishes.itemEnd(plans.metal);
+    }
+  }
+  let stopped = false;
+  const wake = () => {
+    if (!stopped) dirty();
+  };
+  // Begin both independent transfers before building thousands of rigid parts.
+  void loadLighting(finishes, plans.sky, controller.signal, (tex) => {
+    scene.environment = tex;
+    wake();
+  });
+  void metal();
+  const street = new T.Group();
+  scene.add(street);
+  addStreet(street, m);
+  const stone = polish(renderer, scene, m.pavement, limited || touch);
+  const fog = new T.FogExp2(0xc5d7eb, 0.0066);
+  scene.fog = fog;
+  const sun = new T.DirectionalLight(0xffedce, 2.3);
+  const ambient = new T.HemisphereLight(0xe0f3ff, 0xf5c399, 1.14);
+  const lamps = Array.from({ length: 3 }, () => new T.PointLight(0xffdfb8, 0, 11, 2));
+  scene.add(ambient, sun, sun.target, ...lamps);
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.02;
+  sun.castShadow = renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  sun.shadow.mapSize.setScalar(limited ? 1024 : touch ? 1280 : 1792);
+  sun.shadow.radius = 1.45;
+  Object.assign(sun.shadow.camera, {
+    left: -24,
+    right: 24,
+    top: 24,
+    bottom: -24,
+    near: 0.5,
+    far: 126,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.033;
+  sun.shadow.bias = -0.00015;
+
+  let shadowAt = Infinity,
+    prevLight: boolean | undefined;
+  const stores = sites.map((plot, index) => {
+    const { entry, at, side } = plot;
+    const pos = frontage(at, side);
+    const maps = cache.address(entry.slug, entry.order, roomUrl(entry), at);
+    const shop = buildShop(plot, m, maps.recess.base, env.night, maps.side.base, finishes);
+    const room = shop.group.getObjectByName("recess:" + entry.slug) as T.Mesh<
+      T.BufferGeometry,
+      T.MeshBasicMaterial
+    >;
+    maps.recess.bind(room.material);
+    maps.side.bind(shop.bayMat);
+    shop.group.position.set(pos.x, 0, pos.z);
+    shop.group.rotation.y = pos.rotation;
+    scene.add(shop.group);
+    const { sign, relief } = makeSign(shop, entry, env.night, maps.front, maps.stock);
+    shop.group.updateMatrixWorld(true);
+    const spill = new T.Vector3(0, 3.54, 2.19).applyMatrix4(shop.group.matrixWorld);
+    return { index, at, shop, sign, maps, relief, spill };
+  });
+  let compiling = false,
+    prepared = false;
+  let lastFrame = 0,
+    previousS = NaN,
+    velocity = 0,
+    pressure = 0,
+    scaleFactor = 1;
+  // The worker reply means commands were submitted, not that the GPU
+  // finished. Keep one slot for an immediate swipe during background uploads.
+  // On an overloaded GPU, sample the latest scroll again on the next rAF
+  // instead of queuing stale positions. clientWaitSync never waits here.
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const submitted: { sync: WebGLSync; at: number }[] = [];
+  let track = typeof gl.fenceSync === "function";
+  function canDraw(moving: boolean, now: number) {
+    while (submitted.length) {
+      const { sync, at } = submitted[0];
+      const state = gl.clientWaitSync(sync, 0, 0);
+      if (state === gl.TIMEOUT_EXPIRED && now - at < 2400)
+        return submitted.length < (moving ? 2 : 1);
+      if (state === gl.WAIT_FAILED) track = false;
+      gl.deleteSync(sync);
+      submitted.shift();
+    }
+    return true;
+  }
+  let settle = 0;
+  timings.geometry = interval(start);
+  let firstFrame = true;
+  const pixels = limited ? 3100000 : touch ? 5400000 : 3840 * 2160;
+  const movingPixels = limited ? 1220000 : touch ? 1850000 : 3700000;
+  let width = 0,
+    height = 0;
+  const sunOffset = new T.Vector3(-47, 30, -23);
+  const a = new T.Vector3(),
+    b = new T.Vector3(),
+    c = new T.Vector3(),
+    d = new T.Vector3();
+  function render({
+    p,
+    w,
+    h,
+    night,
+    dpr: devicePixelRatio,
+    reduced,
+  }: WalkFrame): WalkResult | undefined {
+    if (stopped || !w || !h) return;
+    if (missingFinish) throw Error("City material unavailable");
+    const now = performance.now(),
+      elapsed = now - lastFrame;
+    const delta = p.s - previousS;
+    const moving = Number.isFinite(delta) && delta !== 0;
+    if (!canDraw(moving, now)) {
+      wake();
+      return;
+    }
+    velocity =
+      moving && elapsed < 110 && Math.abs(delta) < 14
+        ? 0.64 * velocity + (0.36 * delta * 1000) / Math.max(8, elapsed)
+        : 0;
+    
+    if (moving && prepared) {
+      // Settle back to the full-size canvas once per gesture. Start heavy
+      // phones at a smaller pixel budget, then react to several slow frames.
+      const pixelsWanted=renderer.domElement.width*renderer.domElement.height;
+      const heavy=pixelsWanted>(limited?1.25e6:touch?1.65e6:3.6e6);
+      if(elapsed>0 && elapsed<165) {
+        pressure=Math.max(0,Math.min(20,pressure+(elapsed>38?2.5:elapsed>21?1.35:-.55)));
+      }
+      // Keep native detail on fast devices. Hold the chosen level for
+      // the rest of this gesture instead of resizing on every frame.
+      const ceiling=pressure>=11?.78:pressure>=5?.89:heavy&&pressure>=2.7?.97:1;
+      if(ceiling<scaleFactor){scaleFactor=ceiling;width=0}
+      self.clearTimeout(settle);
+      if(pressure>0 || scaleFactor<1){
+        settle=self.setTimeout(()=>{
+          pressure=0;
+          if(scaleFactor<1){scaleFactor=1;width=0;wake()}
+        },260);
+      }
+    }
+    lastFrame = now;
+    previousS = p.s;
+    if (width !== w || height !== h) {
+      width = w;
+      height = h;
+      const budget = scaleFactor < 1 ? movingPixels : pixels;
+      const native = Math.min(devicePixelRatio || 1, 3);
+      const dpr = Math.max(0.75, Math.min(native, Math.sqrt(budget / (w * h))) * scaleFactor);
+      renderer.setDrawingBufferSize(w,h,Math.max((dpr), touch && scaleFactor===1 && w*h<680000 ? 1.275 : 0.85));
+      lens.aspect = w / h;
+      lens.fov = (2 * Math.atan(h / (2 * p.focal)) * 180) / Math.PI;
+      lens.updateProjectionMatrix();
+    }
+    lens.position.set(p.x, p.eye, p.z);
+    lens.rotation.set(p.pitch, -p.yaw, 0, "YXZ");
+    lens.updateMatrixWorld();
+    sky.position.copy(lens.position);
+    env.time.value = reduced ? 0 : performance.now() / 1000;
+    if (prevLight !== night) {
+      prevLight = night;
+      env.night.value = night ? 1 : 0;
+      ambient.color.setHex(night ? 0x9db8e5 : 0xe0efff);
+      ambient.intensity = night ? 0.83 : 1.38;
+      sun.color.setHex(night ? 0xabbfea : 0xffe1b7);
+      sun.intensity = night ? 0.59 : 2.73;
+      m.blossom.color.setHex(night ? 0xccbaba : 0xfffcf6);
+      fog.color.setHex(night ? 0x223454 : 0xbacada);
+      fog.density = night ? 0.0059 : 0.0051;
+      scene.environmentIntensity = night ? 0.32 : 0.7;
+      m.aura.opacity = night ? 0.69 : 0.18;
+      m.contact.opacity = night ? 0.92 : 0.75;
+      shadowAt = Infinity;
+    }
+    updateQuarters(p.s,night,lens,prepared); cache.begin();
+    for (const store of stores) store.maps.update(p.s, velocity, night, now);
+    if (!lit || !prepared) {
+      // Upload one nearby detail per tick during lighting and program setup,
+      // so the first swipe doesn't have to upload the storefront from scratch.
+      cache.flush(false, true);
+      if (lit && !compiling) {
+        compiling = true;
+        // The geometry is rigid. Freeze its transforms once. Only warm
+        // off-screen materials when the driver can compile in parallel.
+        street.updateMatrixWorld(true);
+        for (const group of [street, ...stores.map((s) => s.shop.group)]) {
+          group.traverse((o) => {
+            o.matrixAutoUpdate = false;
+            o.matrixWorldAutoUpdate = false;
+          });
+        }
+        cullStaticBatches(scene, [street, ...stores.map((s) => s.shop.group)]);
+        const compileStart = performance.now();
+        if (!parallelShaders) {
+          prepared = true;
+          wake();
+          return;
+        }
+        void renderer.compileAsync(scene, lens).then(
+          () => {
+            timings.compile = interval(compileStart);
+            prepared = true;
+            wake();
+          },
+          () => {
+            missingFinish = true;
+            wake();
+          },
+        );
+      }
+      return;
+    }
+    const renderStart = performance.now();
+    const doors: DoorPlacement[] = [];
+    cache.flush(moving && pressure > 4);
+    const fx = Math.sin(p.yaw),
+      fz = -Math.cos(p.yaw);
+    // The light stays at each entrance as the viewer passes. Fade only
+    // outside its useful range and reuse a fixed set of scene lights.
+    let lampIndex = 0;
+    for (const { at, spill } of stores) {
+      const gap = Math.abs(at - p.s);
+      if (gap >= 15 || lampIndex === lamps.length) continue;
+      const lamp = lamps[lampIndex++];
+      lamp.position.copy(spill);
+      lamp.intensity = (night ? 22 : 4.2) * (1 - T.MathUtils.smoothstep(gap, 10, 15));
+    }
+    for (; lampIndex < lamps.length; lampIndex++) lamps[lampIndex].intensity = 0;
+    if (Math.abs(shadowAt-p.s) > (moving && pressure>4 ? 10 : 7)) {
+      shadowAt = p.s;
+      sun.target.position.set(p.x + fx * 8, 2, p.z + fz * 8);
+      sun.position.copy(sun.target.position).add(sunOffset);
+      renderer.shadowMap.needsUpdate = true;
+    }
+    for (const { index, at, shop, sign } of stores) {
+      const gap = at - p.s;
+      shop.group.visible = gap > -12 && gap < (at >= 240 ? 185 : 104);
+
+      if (gap < 1 || gap > 26 || p.s < -0.5) {
+        continue;
+      }
+      const pos = shop.anchor;
+      a.copy(pos).applyMatrix4(shop.group.matrixWorld).project(lens);
+      if (a.z < 0 || a.z > 1 || Math.abs(a.x) > 1.05 || Math.abs(a.y) > 1) {
+        continue;
+      }
+      b.set(-3.7, 2.3, pos.z).applyMatrix4(shop.group.matrixWorld).project(lens);
+      c.set(3.7, 2.3, pos.z).applyMatrix4(shop.group.matrixWorld).project(lens);
+      d.set(0, 0.07, pos.z).applyMatrix4(shop.group.matrixWorld).project(lens);
+      const x = (a.x + 1) * w * 0.5,
+        y = (1 - a.y) * h * 0.5;
+      const scale = ((d.y - a.y) * h * -0.5) / pos.y;
+      if (scale <= 0) {
+        continue;
+      }
+      const bw = Math.max(46, Math.min(w, Math.abs(b.x - c.x) * w * 0.5));
+      const rise = shop.logoHeight * 0.5 + 0.15;
+      const bh = Math.max(46, scale * (pos.y + rise));
+      const top = y - rise * scale;
+      const box =
+        "left:0;top:0;transform:translate3d(" +
+        (x - bw * 0.5) +
+        "px," +
+        top +
+        "px,0);width:" +
+        bw +
+        "px;height:" +
+        bh +
+        "px;z-index:" +
+        Math.round(34 - gap);
+      const pw = Math.min(bw, Math.max(15, (sign.scale.x * bw) / 7.4));
+      const ph = scale * sign.scale.y;
+      const plaque =
+        "left:" +
+        (bw - pw) / 2 +
+        "px;top:" +
+        (y - top - ph / 2) +
+        "px;width:" +
+        pw +
+        "px;height:" +
+        ph +
+        "px";
+      const door: DoorPlacement = { index, box, plaque };
+      if (shop.can) {
+        a.copy(shop.can.position).applyMatrix4(shop.group.matrixWorld).project(lens);
+        door.tin =
+          "left:" +
+          (((a.x + 1) * w) / 2 - x + bw / 2 - scale * 0.76) +
+          "px;top:" +
+          (((1 - a.y) * h) / 2 - top - scale * 1.14) +
+          "px;width:" +
+          scale * 1.52 +
+          "px;height:" +
+          scale * 2.28 +
+          "px";
+      }
+      doors.push(door);
+    }
+    // Build both variants (offscreen reflection and canvas) before accepting input.
+    if (!(p as any).inGallery && !(p.s>264 && p.s<289 && p.eye<4.95 && Math.cos(p.yaw-.663225115)<.63 && Math.sin(p.yaw-.663225115)<-.8)) stone.update(lens, night, moving);
+    renderer.render(scene, lens);
+    if (track && !gl.isContextLost()) {
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (sync) {
+        submitted.push({ sync, at: performance.now() });
+        gl.flush();
+      } else track = false;
+    }
+    if (firstFrame) {
+      firstFrame = false;
+      timings.firstRender = interval(renderStart);
+      timings.prepare = interval(start);
+      return { doors, timings };
+    }
+    return { doors };
+  }
+  function destroy() {
+    stopped = true;
+    self.clearTimeout(settle);
+    controller.abort();
+    for (const { sync } of submitted) gl.deleteSync(sync);
+    cache.dispose();
+    stone.dispose();
+    const resources = new Set<{ dispose(): void }>();
+    if (scene.environment) resources.add(scene.environment);
+    scene.traverse((o) => {
+      const mesh = o as T.Mesh;
+      if ((mesh as T.InstancedMesh).isInstancedMesh) resources.add(mesh as T.InstancedMesh);
+      if (mesh.geometry) resources.add(mesh.geometry);
+      if (!mesh.material) return;
+      for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        if (resources.has(mat)) continue;
+        resources.add(mat);
+        for (const value of Object.values(mat))
+          if (value instanceof T.Texture) resources.add(value);
+      }
+    });
+    resources.forEach((o) => o.dispose());
+    sun.shadow.dispose();
+    renderer.dispose();
+  }
+  return { render, destroy };
+}
+
+import {createQuarters} from "./PortDistrict";

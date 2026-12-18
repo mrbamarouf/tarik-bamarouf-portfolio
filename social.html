@@ -1,0 +1,176 @@
+<template id="tb-intro-template">
+<style>
+@font-face{font-family:TbHand;src:url("@@ARFONT@@") format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:TbRoman;src:url("@@ENFONT@@") format("woff2");font-weight:300 700;font-display:swap}
+#tb-offer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;border:0;overflow:auto;overscroll-behavior:contain;isolation:isolate;background:#0d0d10;color:#fff6e6;text-align:center;font:400 16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color-scheme:dark}
+#tb-offer::backdrop{background:#0d0d10}
+#tb-offer:not([open]),#tb-offer [hidden]{display:none!important}
+#tb-offer :is(button,a){display:inline-flex;align-items:center;justify-content:center;font:inherit;line-height:1.5;text-decoration:none;border:0;margin:0;cursor:pointer;color:inherit;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#tb-offer :is(a,button):focus-visible{outline:2px solid #ffddab;outline-offset:5px}
+#tb-offer a:focus-visible:after{display:none}
+#tb-offer .tb-bg{z-index:-1;position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 74% 54% at 88% 8%,#90582035,transparent 82%),radial-gradient(ellipse 82% 50% at 0% 75%,#0f213659,transparent 88%),linear-gradient(145deg,#0b0d11,#12100f 52%,#080b10);overflow:hidden}
+#tb-offer .tb-bg:before{content:"";position:absolute;inset:0;background-image:var(--tb-picture);background-size:cover;background-position:center 36%;opacity:.23;mask-image:linear-gradient(180deg,#0009,transparent 48%,#0004 90%,transparent);-webkit-mask-image:linear-gradient(180deg,#0009,transparent 48%,#0004 90%,transparent)}
+#tb-offer .tb-rays{position:absolute;inset:0;width:100%;height:100%}
+#tb-offer .tb-frame{display:flex;position:relative;flex-flow:column;align-items:center;justify-content:center;min-height:100%;padding:max(64px,calc(52px + env(safe-area-inset-top))) max(20px,env(safe-area-inset-right)) max(60px,calc(30px + env(safe-area-inset-bottom))) max(20px,env(safe-area-inset-left))}
+#tb-offer #tb-exit{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(13px,env(safe-area-inset-right));width:44px;height:44px;border-radius:50%;color:#f3dfbd}
+#tb-exit svg{border:1px solid #ffdfae40;background:#1e1c1b77;border-radius:50%;padding:8px;width:35px;height:35px}
+#tb-offer .tb-sheet{width:min(100%,490px);display:flex;flex-direction:column;align-items:center}
+#tb-offer .tb-sign{width:min(75%,32vh,290px);height:auto;aspect-ratio:1008/433;object-fit:contain;filter:drop-shadow(0 0 15px #dfa04e38)}
+#tb-offer .tb-gem{width:151px;height:18px;margin:clamp(16px,3.7vh,39px) auto clamp(14px,2.7vh,32px);display:flex;align-items:center;gap:13px;color:#f1c17d}
+#tb-offer .tb-gem:before,#tb-offer .tb-gem:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#dbad699e,transparent)}
+#tb-title{font:500 clamp(34px,8.8vw,50px)/1.35 TbHand,serif;text-wrap:balance;margin:0;color:#ffefda}
+#tb-offer[lang="en"] #tb-title{font:500 clamp(35px,9.1vw,54px)/1.04 TbRoman,Georgia,serif;letter-spacing:-.025em;max-width:10em}
+#tb-text{font-size:clamp(15px,3.7vw,17px);max-width:22em;text-wrap:balance;color:#ddd4c9;margin:12px 0 clamp(25px,4.4vh,44px);line-height:1.85}
+#tb-offer[lang="en"] #tb-text{max-width:19em;line-height:1.55;margin-top:20px}
+#tb-offer #tb-open{gap:12px;min-height:56px;width:min(100%,300px);padding:13px 19px;border:1px solid #ffe4ab;border-radius:100px;background:linear-gradient(104deg,#f7d69b 0%,#ffeac6 34%,#edc080 100%);color:#271a0f;font-size:17px;font-weight:600;box-shadow:0 7px 36px #bc833a21,inset 0 1px #fff5;}
+#tb-offer #tb-open:active{transform:scale(.98)}
+#tb-offer #tb-stay{gap:9px;min-height:48px;margin-top:12px;color:#f3ddbc;padding:9px 15px;font-size:15px;border-radius:12px}
+#tb-offer[dir="rtl"] #tb-stay svg{transform:rotate(180deg)}
+#tb-help{width:min(100%,320px);color:#f1e9dd;font-size:15px;line-height:1.8;margin:16px auto 0}
+#tb-offer #tb-copy{gap:7px;text-decoration:underline;text-underline-offset:4px;color:#f4d194;min-height:44px;font-size:14px;padding:7px 16px}
+#tb-manual{display:block;margin:7px auto;text-align:center;user-select:all;color:#fff6e7;font-size:16px;background:#090a0b;border:1px solid #f4d19470;border-radius:5px;max-width:100%;width:100%;padding:8px}
+#tb-offer .tb-foot{position:absolute;bottom:max(18px,calc(8px + env(safe-area-inset-bottom)));font:500 10px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:.24em;color:#dfc3a1ac;text-transform:uppercase}
+@media(max-width:365px){#tb-title{font-size:clamp(27px,8.6vw,32px)}#tb-offer #tb-stay{font-size:14px}#tb-text{font-size:14px}}
+@media(max-height:610px){#tb-offer .tb-sign{width:min(64%,198px)}#tb-offer .tb-gem{margin:10px auto}#tb-text{margin:6px 0 16px}#tb-offer #tb-stay{margin-top:4px}#tb-offer .tb-frame{padding-block:48px}#tb-offer[data-help] :is(.tb-sign,.tb-gem,.tb-foot){display:none}}
+@media(max-height:460px) and (min-width:480px){#tb-offer .tb-sign,#tb-offer .tb-gem,#tb-offer .tb-foot{display:none}#tb-offer .tb-frame{padding:25px 58px}#tb-offer #tb-title{font-size:32px;max-width:none}#tb-offer #tb-text{margin:8px auto 14px;max-width:27em;font-size:14px}#tb-offer[data-help] #tb-text{display:none}#tb-offer #tb-open{min-height:46px;padding-block:8px}#tb-help{margin-top:8px;font-size:14px}}
+@media(max-height:460px) and (min-width:560px){
+ #tb-offer .tb-frame{padding:16px max(58px,env(safe-area-inset-right)) 16px max(32px,env(safe-area-inset-left))}
+ #tb-offer .tb-sheet{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);width:min(100%,760px);gap:0 5vw;direction:ltr;align-items:center;justify-items:center}
+ #tb-offer .tb-sheet>*{grid-column:2}
+ #tb-offer[dir="rtl"] .tb-sheet>*{direction:rtl}
+ #tb-offer .tb-sheet .tb-sign{display:block;grid-row:1/7;grid-column:1;width:100%}
+ #tb-offer .tb-sheet:after{content:"";position:absolute;left:calc(35.714% + .714vw);width:1px;height:72%;background:linear-gradient(transparent,#f8d19961,transparent)}
+ #tb-offer #tb-title{font-size:clamp(24px,4.5vw,32px);line-height:1.2}
+ #tb-offer #tb-text{line-height:1.55;margin:8px 0 14px}
+ #tb-offer #tb-stay{font-size:14px;padding:5px 8px;min-height:44px}
+ #tb-offer[data-help] #tb-title{margin-bottom:10px}
+ #tb-help{line-height:1.5;font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){#tb-offer .tb-sheet{animation:tb-appear .48s cubic-bezier(.19,.68,.22,1) both}#tb-offer .tb-gem svg{animation:tb-glow 4.5s ease-in-out infinite alternate}}
+@keyframes tb-appear{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@keyframes tb-glow{0%{opacity:.58}100%{opacity:1;filter:drop-shadow(0 0 5px #ffca76)}}
+</style>
+<dialog id="tb-offer" aria-labelledby="tb-title" aria-describedby="tb-text">
+ <div aria-hidden="true" class="tb-bg">
+  <svg viewBox="0 0 450 900" preserveAspectRatio="none" class="tb-rays" fill="none">
+   <defs>
+    <linearGradient id="tb-foil" x1="0" x2="1" y1=".2" y2=".85">
+     <stop stop-color="#a46923" stop-opacity=".1"/><stop offset=".45" stop-color="#d39246" stop-opacity=".65"/><stop offset=".58" stop-color="#ffedb9"/><stop offset=".76" stop-color="#cf903d" stop-opacity=".45"/><stop offset="1" stop-color="#e2a862" stop-opacity=".12"/>
+    </linearGradient>
+    <g id="tb-lines" stroke="url(#tb-foil)" stroke-width=".7">
+     <path d="M-35 186C135 206 180 41 308 87C382 114 421 172 495 126" vector-effect="non-scaling-stroke"/>
+     <path d="M-35 199C135 214 187 36 312 84C391 113 424 161 495 109" opacity=".54" vector-effect="non-scaling-stroke"/>
+     <path d="M-35 211C135 222 193 32 318 80C400 112 430 148 495 91" opacity=".29" vector-effect="non-scaling-stroke"/>
+     <path d="M-35 227C135 232 199 27 324 75C411 108 438 136 495 68" opacity=".16" vector-effect="non-scaling-stroke"/>
+    </g>
+   </defs>
+   <use href="#tb-lines" opacity=".68"/><use href="#tb-lines" transform="translate(450 900) rotate(180)" opacity=".72"/>
+  </svg>
+ </div>
+ <div class="tb-frame">
+  <button type="button" id="tb-exit"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true" stroke-width="1.45" stroke-linecap="round"><path d="m4 4 12 12m0-12L4 16"/></svg></button>
+  <div class="tb-sheet">
+   <img class="tb-sign" alt="Tarik Bamarouf" width="1008" height="433"/>
+   <div class="tb-gem" aria-hidden="true"><svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor"><path d="M7 0Q7.8 8 14 9Q7.8 10 7 18Q6.2 10 0 9Q6.2 8 7 0Z"/></svg></div>
+   <h1 id="tb-title"></h1>
+   <p id="tb-text"></p>
+   <a id="tb-open" autofocus><svg aria-hidden="true" width="25" height="25" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45"><circle cx="14" cy="14" r="11.6"/><path d="M20.7 7.3 16 16l-8.7 4.7L12 12Z" stroke-linejoin="round"/><path fill="currentColor" d="M12 12 20.7 7.3 16 16Z" stroke="none"/></svg><span></span></a>
+   <div id="tb-help" hidden role="status"><div id="tb-tip"></div>
+    <button id="tb-copy" type="button"><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" stroke-width="1.35" fill="none"><rect x="7" y="7" width="11" height="11" rx="2"/><path d="M13 5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h2"/></svg><span></span></button>
+    <input id="tb-manual" hidden readonly dir="ltr" aria-label="tarikbamarouf.com"/>
+   </div>
+   <button id="tb-stay" type="button"><span></span><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></button>
+  </div>
+  <div aria-hidden="true" dir="ltr" class="tb-foot">tarikbamarouf.com</div>
+ </div>
+</dialog>
+</template>
+<script>
+(()=>{
+ 'use strict';
+ const ua=navigator.userAgent||'';
+ const sample=@@PREVIEW@@ && /^#try-(instagram|linkedin)$/.test(location.hash) && location.hash.slice(5);
+ if(/bot\b|facebookexternalhit|meta-externalagent|crawler|spider/i.test(ua))return;
+ let app=sample||(/\bInstagram\b/i.test(ua)?'instagram':/\bLinkedIn(?:App)?\b/i.test(ua)?'linkedin':'');
+ if(!app&&/\bwv\b/i.test(ua)){
+   if(/^android-app:\/\/com\.instagram\.android(?:\/|$)/i.test(document.referrer))app='instagram';
+   if(/^android-app:\/\/com\.linkedin\.android(?:\/|$)/i.test(document.referrer))app='linkedin';
+ }
+ if(!app)return;
+ const seen='tb:browser-choice:1:'+app;
+ try{if(!sample&&sessionStorage.getItem(seen))return}catch{}
+ if(!sample && window.performance?.getEntriesByType?.('navigation')?.[0]?.type==='back_forward')return;
+ const source=document.querySelector('#tb-intro-template');
+ if(!source?.content)return;
+ const part=source.content.cloneNode(true);
+ const item=id=>part.querySelector('#tb-'+id);
+ const panel=item('offer'),exit=item('exit'),stay=item('stay'),open=item('open'),help=item('help'),copy=item('copy'),input=item('manual');
+ const ios=/iPhone|iPod|iPad/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
+ const android=/Android/i.test(ua);
+ let language='';
+ try{language=localStorage.getItem('tarik-bamarouf-language')||''}catch{}
+ const ar=language==='ar'||(language!=='en'&&/^ar\b/i.test(navigator.language));
+ const name=app==='instagram'?(ar?'إنستغرام':'Instagram'):(ar?'لينكدإن':'LinkedIn');
+ const dest='https://tarikbamarouf.com/';
+ panel.lang=ar?'ar':'en';
+ panel.dir=ar?'rtl':'ltr';
+ panel.dataset.app=app;
+ exit.setAttribute('aria-label',ar?'إغلاق ومتابعة':'Close and continue');
+ item('title').textContent=ar?'تجربة تستحق أن تعيشها':'An experience worth exploring';
+ item('text').textContent=ar?'لأفضل تجربة بصرية، افتح الموقع في متصفحك.':'For the best view, open this portfolio in your browser.';
+ open.querySelector('span').textContent=ios?(ar?'فتح في Safari':'Open in Safari'):(ar?'فتح في المتصفح':'Open in browser');
+ stay.querySelector('span').textContent=(ar?'المتابعة داخل ':'Continue in ')+name;
+ item('tip').textContent=ar?'إذا ما فتح، اضغط على ⋯ في '+name+' واختر «فتح في المتصفح»، أو انسخ الرابط.':'Still here? Tap ⋯ in '+name+' and choose “Open in browser”, or copy the link.';
+ const copyLabel=copy.querySelector('span');
+ copyLabel.textContent=ar?'نسخ الرابط':'Copy link';
+ const sign=panel.querySelector('.tb-sign');
+ sign.src=document.querySelector('#entry-city image')?.getAttribute('href')||'/assets/signature-CB0seyCC.webp';
+ sign.alt=ar?'طارق بامعروف':'Tarik Bamarouf';
+ const photo=document.getElementById('scene');
+ function setPhoto(){
+  if(photo?.currentSrc)panel.style.setProperty('--tb-picture','url("'+photo.currentSrc+'")');
+ }
+ setPhoto();
+ if(!photo?.complete)photo?.addEventListener('load',setPhoto,{once:true});
+ const scheme=ios?'x-safari-https://tarikbamarouf.com/':android?'intent://tarikbamarouf.com/#Intent;scheme=https;action=android.intent.action.VIEW;end':'';
+ open.href=scheme||'#tb-help';
+ open.setAttribute('aria-controls','tb-help');
+ open.setAttribute('aria-expanded','false');
+ open.addEventListener('click',e=>{
+  if(!scheme)e.preventDefault();
+  panel.dataset.help='';
+  help.hidden=false;
+  open.setAttribute('aria-expanded','true');
+  requestAnimationFrame(()=>{if(stay.getBoundingClientRect().bottom>innerHeight)stay.scrollIntoView({block:'nearest'})});
+ });
+ copy.addEventListener('click',async()=>{
+  try{
+    await navigator.clipboard.writeText(dest);
+    copyLabel.textContent=ar?'تم نسخ الرابط':'Link copied';
+  }catch{
+    input.hidden=false;
+    input.value=dest;
+    input.focus();input.select();input.setSelectionRange(0,dest.length);
+    copyLabel.textContent=ar?'اضغط مطوّلًا لنسخ الرابط':'Press and hold to copy';
+  }
+ });
+ const main=document.querySelector('main');
+ let fallback=false;
+ function close(){
+   try{sessionStorage.setItem(seen,'1')}catch{}
+   if(sample)try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
+   if(fallback){main.inert=false;main.removeAttribute('aria-hidden')}
+   if(panel.open&&typeof panel.close==='function')panel.close();
+   panel.remove();
+ }
+ panel.addEventListener('cancel',e=>{e.preventDefault();close()});
+ exit.addEventListener('click',close);
+ stay.addEventListener('click',close);
+ document.body.append(part);
+ try{panel.showModal()}catch{
+   fallback=true;panel.setAttribute('open','');panel.setAttribute('role','dialog');
+   panel.setAttribute('aria-modal','true');panel.style.zIndex='100';
+   main.inert=true;main.setAttribute('aria-hidden','true');open.focus();
+ }
+})();
+</script>

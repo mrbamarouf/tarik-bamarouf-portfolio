@@ -1,0 +1,684 @@
+.site-main > .jc.v2 {
+  background: #160e0c;
+  color: #fff3df;
+  --gold: #f7cb86;
+  --rim: clamp(16px, 3vw, 68px);
+  --top: max(10px, env(safe-area-inset-top));
+  --head: calc(var(--top) + clamp(54px, 6vw, 86px));
+  --bottom: max(14px, env(safe-area-inset-bottom));
+  user-select: auto;
+}
+.v2 :where(h1, h2, h3, p, figure) {
+  margin: 0;
+}
+.v2 button,
+.v2 a,
+.walk {
+  user-select: none;
+}
+.walk,
+.vpage {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  overflow-anchor: none;
+}
+.walk::-webkit-scrollbar,
+.vpage::-webkit-scrollbar {
+  display: none;
+}
+.mast {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--head);
+  padding: var(--top) max(var(--rim), env(safe-area-inset-right)) 0
+    max(var(--rim), env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 10;
+  color: #fff5e3;
+  text-shadow: 0 1px 6px #20100b;
+}
+.mast button,
+.mast nav {
+  pointer-events: auto;
+  text-shadow: inherit;
+}
+.v2 .mast .identity {
+  width: clamp(118px, 12vw, 225px);
+}
+.utilities {
+  display: flex;
+  gap: 18px;
+}
+.utilities button {
+  min-width: 40px;
+}
+.v2 .hamburger svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.1;
+}
+.switcher {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  padding: 0 12px;
+  gap: 6px;
+  border-radius: 40px;
+  border: 1px solid #f6ddb457;
+  background: #190d0c45;
+  backdrop-filter: blur(15px);
+  box-shadow: 0 6px 22px #170d0b25;
+}
+.switcher button {
+  min-width: clamp(92px, 9vw, 155px);
+  position: relative;
+  font-size: clamp(15px, 1.24vw, 22px);
+}
+.switcher button[aria-current]:after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 22%;
+  right: 22%;
+  height: 1px;
+  background: #fff8ee;
+}
+.walk-menu,
+.project-info {
+  margin: auto;
+  inset: 0;
+  position: fixed;
+  background: #24150ff7;
+  color: #fff1d9;
+  border: 1px solid #e7c18955;
+  border-radius: 18px;
+  padding: 24px;
+  max-width: 94vw;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+}
+.walk-menu::backdrop,
+.project-info::backdrop {
+  background: #160e0cb8;
+  backdrop-filter: blur(9px);
+}
+.walk-menu > div {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: min(350px, 75vw);
+  font-size: 20px;
+}
+.walk-menu button:hover,
+.walk-menu button[aria-pressed="true"] {
+  color: var(--gold);
+}
+.walk-menu .walk-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+.walk-menu .menu-close {
+  position: static;
+  flex: 0 0 44px;
+  width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid #e7c18944;
+}
+.walk-menu .experience-gateway,
+.mast .mast-gateway {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffe1af;
+  border: 1px solid #e7c18970;
+  font-size: 14px;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.walk-menu .experience-gateway {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 52px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  background: #e7c18912;
+  border-radius: 10px;
+  text-align: start;
+}
+.walk-menu .experience-gateway bdi {
+  white-space: nowrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.mast .mast-gateway {
+  min-height: 44px;
+  padding-inline: 14px;
+  background: #190e0bbb;
+  white-space: nowrap;
+  border-radius: 32px;
+  font-size: 13px;
+}
+.mast-gateway bdi { display: none; }
+.walk-menu .experience-gateway svg,
+.mast .mast-gateway svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+  flex-shrink: 0;
+}
+.walk-menu .experience-gateway:hover,
+.mast .mast-gateway:hover {
+  color: #fff1d9;
+  border-color: #efcc8d;
+  background: #4c3126ec;
+}
+@media (max-width: 940px) {
+  .mast .utilities { gap: 5px; }
+  .mast .mast-gateway { padding-inline: 9px; gap: 5px; font-size: 12px; }
+}
+@media (max-width: 379px), (min-width: 531px) and (max-width: 780px) and (orientation: landscape) {
+  .mast .mast-gateway span { display: none; }
+  .mast .mast-gateway bdi { display: inline; font-size: 11px; }
+  .mast .mast-gateway { padding-inline: 8px; }
+  .mast .utilities { gap: 2px; }
+}
+@media (max-width: 340px), (min-width: 531px) and (max-width: 684px) and (orientation: landscape) {
+  .mast .mast-gateway bdi { display: none; }
+  .mast .mast-gateway { width: 44px; padding-inline: 0; }
+}
+@media (max-width: 420px) {
+  .walk-menu { padding: 16px; }
+  .walk-menu .experience-gateway { font-size: 13px; padding-inline: 10px; }
+}
+@media (max-width: 359px) {
+  .walk-menu .experience-gateway { grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; }
+  .walk-menu .experience-gateway svg { grid-row: span 2; }
+  .walk-menu .experience-gateway bdi { justify-self: start; }
+}
+@media (max-width: 300px) {
+  .v2 .mast .identity { max-width: 34vw; }
+}
+
+.lights {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #ffffff38;
+}
+.lights button {
+  flex: 1;
+  flex-direction: column;
+}
+@media (max-width: 530px), (max-width: 900px) and (orientation: portrait) {
+  .v2 .mast .identity {
+    width: clamp(110px, 32vw, 165px);
+  }
+  .utilities {
+    gap: 6px;
+  }
+  .switcher {
+    position: fixed;
+    top: auto;
+    bottom: var(--bottom);
+    background: #27140f9e;
+  }
+  .v2:not([data-page="/"]) .switcher {
+    display: none;
+  }
+}
+@media (max-height: 530px) {
+  .site-main > .jc.v2 {
+    --head: 54px;
+    --top: 4px;
+    --bottom: max(5px, env(safe-area-inset-bottom));
+  }
+  .v2 .mast .identity {
+    width: 95px;
+  }
+  .switcher button {
+    min-width: 72px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2 *,
+  .v2 *:before,
+  .v2 *:after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .walk-menu {
+    padding: 12px 22px;
+  }
+  .walk-menu > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+    font-size: 16px;
+    min-width: 55vw;
+  }
+  .walk-menu .walk-menu-head,
+  .walk-menu .experience-gateway {
+    grid-column: 1/-1;
+    margin-bottom: 6px;
+  }
+  .walk-menu .experience-gateway { min-height: 44px; padding-block: 6px; }
+  .walk-menu .lights {
+    grid-column: 1/-1;
+    margin-top: 6px;
+    padding-top: 8px;
+  }
+}
+.v2 .mast {
+  background: linear-gradient(#160d0c42, transparent);
+}
+.v2 .walk {
+  overflow-x: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+.v2 .walk[inert] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.v2 .walk:focus {
+  outline: 0;
+}
+.viewport {
+  position: sticky;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: #152232;
+}
+.viewport canvas,
+.shop-doors,
+.viewport:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.viewport:after {
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(#100e2259, transparent 17%, transparent 83%, #100b1659);
+  z-index: 2;
+}
+.shop-doors {
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+}
+.v2 .shop-doors button {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
+  border-radius: 5px;
+}
+.v2 .shop-doors button[hidden] {
+  display: none;
+}
+.shop-doors .plaque,
+.shop-doors .tin {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.shop-doors .plaque img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* No overlays or shop outlines on hover/tap. Keep keyboard focus visible. */
+.v2 .shop-doors button:focus-visible,
+.jc.v2 :is(button, a):focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 1px #10151b;
+}
+/* A single signature is written over the street, then settles in the mast. */
+.v2[data-ready="false"][data-page="/"] .mast,
+.v2[data-opening="true"] :is(.mast, .shop-doors) {
+  visibility: hidden;
+}
+.v2 .overture {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  pointer-events: none;
+}
+.v2 .overture::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 66% 72%, #081018b8, #11162140),
+    linear-gradient(120deg, #211919, #0e2132);
+  transition: opacity 440ms ease-in;
+  z-index: -1;
+}
+.v2 .overture svg {
+  display: block;
+  width: min(77vw, 90dvh, 650px);
+  height: auto;
+  transform-origin: 0 0;
+  filter: drop-shadow(0 1px 2px #08141ebb);
+}
+.v2 .overture path {
+  stroke-dasharray: 1 1;
+  animation-name: traceSignature;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+.v2 .overture button {
+  position: absolute;
+  bottom: var(--bottom);
+  right: max(var(--rim), env(safe-area-inset-right));
+  min-width: 50px;
+  pointer-events: auto;
+  color: #fff;
+  text-shadow: 0 1px 4px #000;
+  transition: opacity 0.24s;
+}
+.v2 .overture[data-reveal]::before,
+.v2 .overture[data-reveal] button {
+  opacity: 0;
+}
+@keyframes traceSignature {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+/* Revealed by the last clear metres of the route, always reversible. */
+.v2 .walk-finale {
+  display: flex;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: clamp(10px, 2.2dvh, 32px);
+  color: #fffbf4;
+  pointer-events: none;
+}
+.viewport .walk-finale {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  visibility: hidden;
+  opacity: 0;
+  background: radial-gradient(ellipse 90% 72% at center, #080e17fa, #0a101bed 54%, #101620c7);
+  padding: var(--head) var(--rim) calc(28px + var(--bottom));
+}
+.walk:not([inert]):has(.viewport[data-finale]) ~ .mast > button:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+.v2 .walk-finale .identity {
+  width: min(66vw, 61dvh, 620px);
+  height: auto;
+  object-fit: contain;
+  min-height: 0;
+}
+.v2 .walk-finale p {
+  font-size: clamp(22px, min(3.36vw, 5.3dvh), 58px);
+  font-weight: 400;
+  text-wrap: balance;
+  line-height: 1.45;
+}
+.v2 .walk-finale[dir="ltr"] p {
+  font-family: Georgia, "Times New Roman", serif;
+}
+.v2 .walk-finale small {
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+  font-size: clamp(15px, min(1.3vw, 2.6dvh), 24px);
+  color: #f5dbb8;
+}
+.v2 .walk-finale[dir="ltr"] small {
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-size: clamp(12px, min(1.1vw, 2.4dvh), 18px);
+}
+.v2 .walk-finale small::before,
+.v2 .walk-finale small::after {
+  content: "";
+  height: 1px;
+  width: 2em;
+  background: currentColor;
+  opacity: 0.52;
+}
+.v2 .walk-finale .finale-contacts {
+  display: grid;
+  width: min(100%, clamp(226px, 18vw, 310px));
+  gap: clamp(8px, 1.4dvh, 16px);
+}
+.v2 .walk-finale .finale-contacts a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  pointer-events: auto;
+  padding: clamp(7px, 1.3dvh, 15px) 12px;
+  border: 1px solid #ffebc9;
+  border-radius: 999px;
+  background: linear-gradient(115deg, #ffeccc, #edc589);
+  color: #17181b;
+  font-size: clamp(16px, 1.15vw, 21px);
+  font-weight: 500;
+  box-shadow: 0 4px 20px #080e1755;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.v2 .walk-finale .finale-contacts .finale-instagram {
+  background: #0e142080;
+  border-color: #edc589a8;
+  color: #ffdfb0;
+  box-shadow: none;
+}
+.v2 .walk-finale .finale-contacts svg { flex-shrink: 0; }
+.v2 .walk-finale .finale-contacts a:focus-visible {
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .v2 .walk-finale .finale-contacts a:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 26px #fac78335;
+  }
+}
+@media (max-width: 530px), (max-width: 900px) and (orientation: portrait) {
+  .viewport .walk-finale {
+    padding-bottom: calc(66px + var(--bottom));
+  }
+  .v2 .walk-finale .identity {
+    width: min(79vw, 52dvh, 470px);
+  }
+}
+@media (max-height: 410px) {
+  .v2 .walk-finale .identity {
+    width: 40dvh;
+  }
+  .v2 .walk-finale p {
+    font-size: clamp(16px, 5dvh, 20px);
+  }
+  .v2 .walk-finale {
+    gap: 5px;
+  }
+}
+@media (max-height: 450px) {
+  .viewport .walk-finale { padding-bottom: calc(var(--bottom) + 7px); }
+  .v2 .walk-finale .finale-contacts { gap: 5px; }
+  .v2 .walk-finale .finale-contacts a { padding-block: 4px; min-height: 44px; font-size: 15px; }
+}
+@media (max-height: 360px) {
+  .v2 .walk-finale .identity { width: min(30dvh, 140px); }
+  .v2 .walk-finale { gap: 3px; }
+  .v2 .walk-finale small { font-size: 12px; }
+}
+@media (max-width: 530px) and (max-height: 450px) {
+  .viewport .walk-finale { padding-bottom: calc(var(--bottom) + 52px); }
+  .v2 .walk-finale .identity { max-height: 11dvh; }
+}
+.v2 .accessible-city {
+  padding: var(--head) var(--rim) calc(120px + var(--bottom));
+  background: linear-gradient(#122636, #0d1728);
+}
+@media (max-height: 450px) and (min-width: 531px) {
+  .v2 .accessible-city { padding-bottom: calc(30px + var(--bottom)); }
+}
+.accessible-city section {
+  max-width: 1060px;
+  margin: 24px auto 68px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 13px;
+}
+.v2 .accessible-city button {
+  background: #ffffff0e;
+  border-radius: 8px;
+  padding: 16px;
+  justify-content: flex-start;
+  text-align: start;
+}
+.accessible-city img {
+  width: 84px;
+  height: 66px;
+  object-fit: contain;
+  padding: 8px;
+  background: #110f0f;
+}
+.accessible-city .light {
+  background: #ffefdb;
+}
+
+/* Hold the last panorama while the first complete WebGL frame is prepared. */
+.viewport .street-arrival {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, #29323d, #0e1622);
+}
+.street-arrival picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.street-arrival img[hidden] {
+  display: none;
+}
+/* An arrival photo is not a ready 3D scene. Never accumulate a fling
+   against the still image and replay it on the first live frame. */
+.v2 .walk[data-stride]:not(:has(canvas[data-fitted])) {
+  overflow: hidden;
+  touch-action: pinch-zoom;
+}
+.street-arrival .arrival-caption {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff2dc;
+  font-size: 15px;
+  background: #09121ed1;
+  text-shadow: 0 1px 5px #000;
+}
+.viewport:has(canvas[data-fitted]) .arrival-caption { display: none; }
+.street-arrival[data-from="contact"] {
+  background: #091328 url(/walk/v3/contact.webp) 20% center / cover;
+}
+.street-arrival[data-from="about"] {
+  background: #061b21 url(/walk/v3/about.webp) 20% center / cover;
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .street-arrival:is([data-from="contact"], [data-from="about"]) {
+    height: clamp(210px, 50dvh, 650px);
+    background-position: left center;
+    mask-image: linear-gradient(black 56%, transparent);
+  }
+}
+.v2 .overture[data-waiting]:not([data-reveal])::after,
+.viewport:not(:has(canvas[data-fitted]))::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: calc(50% + 26px);
+  left: 50%;
+  pointer-events: none;
+  height: 2px;
+  width: min(24vw, 130px);
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #efcc8840, #ffdfae, #efcc8840) 0 / 200% 100%;
+  animation: street-light 1.4s ease-in-out infinite alternate;
+}
+.v2 .overture[data-waiting]:not([data-reveal])::after {
+  top: calc(50% + min(17vw, 20dvh, 150px) + 12px);
+}
+@keyframes street-light {
+  to {
+    background-position: 100%;
+  }
+}
+.viewport canvas {
+  opacity: 0;
+  transition: opacity 340ms ease-out;
+}
+.viewport canvas[data-fitted] {
+  opacity: 1;
+}
+.viewport:has(canvas[data-fitted]) .street-arrival {
+  visibility: hidden;
+  transition: visibility 0s 340ms;
+}
+.viewport:not(:has(canvas[data-fitted])) .shop-doors {
+  visibility: hidden;
+}
+
+/* The server has neither localStorage nor URL fragments. Avoid painting the
+   default article while the first client layout resolves both. */
+html[data-resolving] .site-main > .jc[data-ready="false"] {
+  visibility: hidden;
+}
+html[data-resolving] body {
+  background: #091318;
+}
+
+/* Keep the SSR signature accessible immediately, without playing motion for visitors who opt out. */
+@media (prefers-reduced-motion: reduce) {
+ .v2 .overture {display:none}
+ .v2[data-ready="false"] .mast{visibility:visible}
+}
