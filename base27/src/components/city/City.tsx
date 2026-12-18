@@ -182,8 +182,8 @@ export function City() {
   useLayoutEffect(()=>{
     if(!showHouse||!ready)return;
     const el=shell.current!;
-    const check=()=>cityPrepared(Boolean(el.querySelector('.walk:not(.house-walk) canvas[data-fitted="true"], .walk.accessible-city:not(.house-fallback)')));
-    const observer=new MutationObserver(check);observer.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:["data-fitted"]});check();return()=>observer.disconnect();
+    const check=()=>cityPrepared(Boolean(el.querySelector('.walk:not(.house-walk) canvas[data-fitted="true"][data-aligned], .walk.accessible-city:not(.house-fallback)')));
+    const observer=new MutationObserver(check);observer.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:["data-fitted","data-aligned"]});check();return()=>observer.disconnect();
   },[cityJourney,showHouse,ready,housePage]);
   function layer(name: string) {
     history.push(publicUrl(path + "#" + name), {

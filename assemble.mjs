@@ -79,9 +79,22 @@ const recoveryScript=`<script>(()=>{
  const hydrated=new MutationObserver(()=>{if(ready()){hydrated.disconnect();try{sessionStorage.removeItem(key)}catch{}}});
  hydrated.observe(document.documentElement,{attributes:true,childList:true,subtree:true,attributeFilter:['data-ready']});
 })()</script>`;
+// Use the browser's prior document only for the return from the exhibition.
+// The view underneath stays live. Release the prior page as soon as the
+// courtyard paints, with a bounded native fade if WebGL is unavailable.
+const sharedTransition='<style>@view-transition{navigation:auto}</style>';
+const returnTransition=sharedTransition+`<style>
+::view-transition-group(root){animation:none}
+::view-transition-old(root){z-index:2;mix-blend-mode:normal;animation:exitGallery 180ms 950ms both}
+::view-transition-new(root){mix-blend-mode:normal;animation:none}
+html:has(.house-viewport canvas[data-fitted],.house-fallback)::view-transition-old(root){animation:plazaReady 180ms both}
+@keyframes exitGallery{from{opacity:1}to{opacity:0}}
+@keyframes plazaReady{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){::view-transition-old(root){animation-duration:1ms!important}}
+</style>`;
 for(const name of ['played','classic','city','arrival-played']){
  const page=target+'/_'+name+'.html';
- writeFileSync(page,read(page).replace('</head>',preloadArabic+((name==='city'||name==='arrival-played')?earlyPlaza+earlyWorker+recoveryScript:'')+'</head>'));
+ writeFileSync(page,read(page).replace('</head>',preloadArabic+(name==='arrival-played'?returnTransition:name==='played'||name==='classic'?sharedTransition:'')+((name==='city'||name==='arrival-played')?earlyPlaza+earlyWorker+recoveryScript:'')+'</head>'));
 }
 for(const dep of Object.keys(json('package.json').dependencies)){
  cpSync('node_modules/'+dep+'/LICENSE',target+'/licenses/'+dep.split('/').pop()+'.txt');

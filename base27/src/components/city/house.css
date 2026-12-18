@@ -414,3 +414,15 @@
 .v2 .walk[data-portal="true"] .viewport:after {
   visibility: hidden;
 }
+
+/* Returning from an active street keeps its WebGL surface in the same
+   stacking context. Release it on the courtyard's first painted frame. */
+.v2[data-opening="false"] .walk[data-portal="true"]:has(canvas[data-fitted])
+  + .house-walk .house-viewport:not(:has(canvas[data-fitted])) {
+  background: transparent;
+  visibility: hidden;
+}
+.v2 .house-viewport:has(canvas[data-fitted]) .street-arrival,
+.v2 .walk[data-portal="true"] canvas[data-fitted] {
+  transition: none;
+}

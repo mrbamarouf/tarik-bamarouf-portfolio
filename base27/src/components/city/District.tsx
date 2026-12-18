@@ -40,17 +40,19 @@ export function District({
   const portal=useRef<import('./houseRoute').HousePose | undefined>(undefined);
   const preview=useRef(throughGate);
   useLayoutEffect(()=>{
-    if(throughGate && !preview.current && road.current){
-      // The next trip through the arch starts on the first street, even if
-      // the previous visit ended at the stadium or in a different district.
-      restoreTrip(START);
-      road.current.scrollTo({top:0,behavior:"instant"});
-      initial.current={};
-      live.current={};
-    }
+    let returning = throughGate && !preview.current;
     preview.current=throughGate;
     if(!throughGate){portal.current=undefined;invalidate.current();return}
     const move=(e:Event)=>{
+      // Keep the last real street view on screen until the courtyard has
+      // rendered. Only then align the city with the new gate perspective.
+      if (returning && road.current) {
+        returning = false;
+        restoreTrip(START);
+        road.current.scrollTo({top:0,behavior:"instant"});
+        initial.current={};
+        live.current={};
+      }
       portal.current=(e as CustomEvent).detail;
       if(portal.current && portal.current.z>-22)invalidate.current();
     };
@@ -165,6 +167,10 @@ export function District({
       // Acknowledge the actual painted frame, not where the user has scrolled
       // in the meantime. This keeps the touch regions attached to their shops.
       if (!visible || disposed) return;
+      // A fitted city canvas can still be looking at a previous district.
+      const aligned = Boolean(frame.portal && preview.current);
+      if (canvas.hasAttribute("data-aligned") !== aligned)
+        canvas.toggleAttribute("data-aligned", aligned);
       if (timings) {
         for (const [name, { at, duration }] of Object.entries(timings)) {
           performance.measure("city:" + name, {
