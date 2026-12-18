@@ -5,14 +5,11 @@ import plans from "./streetMaps.json";
 const pending = new Map<string, Promise<Response | undefined>>();
 const lightCache = "/walk/baked/lighting-24b10dc1f609.bin";
 const core = [plans.marks, plans.windows, plans.metal, lightCache];
-const finishes = ["stone_wall_03","wood_table_001","marble_01","plastered_wall_02","pavement_02"];
-const materialUrls = finishes.flatMap(base => ["Diffuse","nor_gl","arm"].map(suffix => {
-  const key=base+"-"+suffix;
-  return (plans.materials as Record<string,string>)[key] ?? "/walk/v3/finish/"+key+".webp";
-}));
+// Limit early requests so they cannot crowd the document's critical
+// application and font downloads on a constrained mobile connection.
 export function warmStartupAssets() {
-  for (const url of [...core,...materialUrls,"/walk/v4/rawashin.webp","/walk/v4/curtain.webp","/walk/v4/bougainvillea.webp"]) {
-    if (!pending.has(url)) pending.set(url,fetch(url).catch(()=>undefined));
+  for (const url of core) {
+    if (!pending.has(url)) pending.set(url,fetch(url,{priority:"low"}).catch(()=>undefined));
   }
 }
 export async function startupFetch(url: string, signal?: AbortSignal) {

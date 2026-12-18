@@ -378,7 +378,7 @@ export function createWalk(
     if (!lit || !prepared) {
       // Upload one nearby detail per tick during lighting and program setup,
       // so the first swipe doesn't have to upload the storefront from scratch.
-      cache.flush(false, true);
+      if(lit)cache.flush(false, true);
       if(!mainThread)uploadPrepared();
       if (lit && !compiling) {
         compiling = true;
