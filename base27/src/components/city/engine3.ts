@@ -106,7 +106,7 @@ export function createWalk(
     finishes,
   );
   const cache = residency(renderer, finishes, limited || touch, () => wake());
-  const directories=createBrandDirectories(brands,cache.marks,finishes,()=>wake());
+  const directories=createBrandDirectories(finishes,brands,()=>wake());
   const controller = new AbortController();
   finishes.itemStart(plans.metal);
   async function metal() {
@@ -313,7 +313,7 @@ export function createWalk(
       const actual=completed.frame;
       if(actual.p.s===p.s && actual.w===w && actual.h===h &&
         actual.night===night && actual.weather.kind===weather.kind &&
-        Math.abs(actual.weather.snow-weather.snow)<.005 && Math.abs(actual.weather.wet-weather.wet)<.005) {
+        Math.abs(actual.weather.wet-weather.wet)<.005) {
         timings.prepare=interval(start);
         if (refinements) wake();
         return completed.result;
@@ -392,7 +392,7 @@ export function createWalk(
       m.contact.opacity = night ? 0.92 : 0.75;
       shadowAt = Infinity;
     }
-    surfaceWeather.update(weather,night);
+    surfaceWeather.update(weather);
     env.clouds.value=weather.clouds;
     env.rain.value=weather.rain;
     env.flash.value=lightning;
@@ -405,7 +405,7 @@ export function createWalk(
     sun.color.setHex(night ? 0xabbfea : 0xffe1b7).lerp(cloudSun,overcast*.78);
     sun.intensity=(night ? .59*(.65+.35*Math.sin(weather.moonPhase*Math.PI)) : 2.73)*(1-overcast*.78)+lightning*.32;
     fog.color.setHex(night ? 0x223454 : 0xbacada).lerp(night ? stormNight : stormDay,overcast*.75);
-    fog.density=((night ? .0059 : .0051)+weather.rain*.012+weather.flakes*.004) * (1-.55*T.MathUtils.smoothstep(p.eye,20,75));
+    fog.density=((night ? .0059 : .0051)+weather.rain*.012) * (1-.55*T.MathUtils.smoothstep(p.eye,20,75));
     scene.environmentIntensity=(night ? .32 : .7)*(1-overcast*.28);
     celestial.set(...(night ? weather.moon : weather.sun)).normalize().multiplyScalar(61);
     if(sunOffset.distanceToSquared(celestial)>.16){sunOffset.copy(celestial);shadowAt=Infinity;}
@@ -554,7 +554,7 @@ export function createWalk(
       doors.push(door);
     }
     // Build both variants (offscreen reflection and canvas) before accepting input.
-    if (!(p as any).inGallery && !(p.s>264 && p.s<289 && p.eye<4.95 && Math.cos(p.yaw-.663225115)<.63 && Math.sin(p.yaw-.663225115)<-.8)) stone.update(lens, night, moving,weather.wet,weather.snow);
+    if (!(p as any).inGallery && !(p.s>264 && p.s<289 && p.eye<4.95 && Math.cos(p.yaw-.663225115)<.63 && Math.sin(p.yaw-.663225115)<-.8)) stone.update(lens, night, moving,weather.wet);
     renderer.render(scene, lens);
     if (track && !gl.isContextLost()) {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);

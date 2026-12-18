@@ -145,7 +145,7 @@ export function survey(p:{s:number,x:number,z:number,yaw:number,pitch:number,eye
  const m=smooth((1.18-w/h)/.725);
  if(prev!==m){paths={port:itinerary(m,'port'),arena:itinerary(m,'arena'),towers:itinerary(m,'towers')};prev=m}
  // Only the short existing entrance canopy is covered. The bowl, seating
- // and exit route are open air, including in snow and rain.
+ // and exit route are open air, including in rain.
 
  const [x,z,eye,yaw,pitch]=pose(paths[trip],s);
  (p as any).inGallery=trip!=="port"&&s>=304+morePort&&s<333+morePort&&z>=16.03&&z<=26.03&&Math.abs(x-(59+morePort))<4.1;

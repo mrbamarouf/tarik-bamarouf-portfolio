@@ -124,6 +124,15 @@ function paving(stage: T.Group, m: Palette) {
     return [x, y, z, x / 3.8, z / 3.8];
   });
   floor.geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  // Inlaid, flush stone bands define the small market street and keep the
+  // central walking area continuous. They do not add raised obstacles.
+  for(const side of [-1,1]){
+    grid(stage,m.limestone,105,2,(i,j)=>{
+      const s=i, d=side*(4.65+j*.095);
+      return [...P(s,d,.006),s/1.45,j*.085];
+    });
+  }
+
   for (const sign of [-1, 1]) {
     grid(stage, m.limestone, length, 1, (i, j) => {
       const s = i + from,
@@ -400,15 +409,45 @@ function oldTown(stage: T.Group, k: Build, m: Palette) {
         { at, yaw } = frame(s);
       const rows = 2 + ((i + (side > 0 ? 1 : 0)) % 3),
         h = 3.3 * rows + 3.45;
-      const face = 16.35 + 0.86 * Math.sin(i * 7 + side);
-      const finish = i % 3 ? 0xffefd8 : 0xe5cdad;
-      const timber = i % 4 === 0 ? 0x38746d : i % 2 ? 0x7d533d : 0x5e412f;
-      k.box(...at(side * (face + 3.4), h / 2), 6.8, h, 12.2, finish, m.stucco, yaw);
-      k.box(...at(side * (face + 3.4), h), 7.1, 0.23, 12.38, sand, m.limestone, yaw);
-      k.box(...at(side * (face + 3.4), 0.58), 7.12, 1.16, 12.32, sand, m.limestone, yaw);
-      for (const a of [-2.35, 1.75]) {
+      const face = 15.45 + .89 * Math.sin(i * 7 + side);
+      const finish = [0xf5e9d4,0xe6d1b6,0xfff2df,0xdcc4a6][(i+rows)%4];
+      const timber = [0x4e6a59,0x73523a,0x684638,0x536b74,0x8b6346][(i+rows)%5];
+      const length=9.8+.27*Math.sin(i*3.9+side);
+      const stone=0xe5d0b1;
+      // Close the distant view through adjoining structures with a recessed
+      // masonry service wall, leaving each traditional side alley legible.
+      k.box(...at(side*(face+4.7),2.75),2.8,5.5,11.5,finish,m.stucco,yaw);
+      k.box(...at(side*(face+4.7),5.55),3.04,.17,11.68,stone,m.limestone,yaw);
+
+      k.box(...at(side * (face + 3.4), h / 2), 6.8, h, length, finish, m.stucco, yaw);
+      k.box(...at(side * (face + 3.4), h), 7.1, 0.23, length+.16, stone, m.limestone, yaw);
+      k.box(...at(side * (face + 3.4), 0.58), 7.12, 1.16, length+.04, stone, m.limestone, yaw);
+      // Coral-rubble masonry is exposed at street level. Thin plaster string
+      // courses and individual footing stones vary with the house age.
+      const exposed = i%4===1?1.85:1.12;
+      k.box(...at(side*(face-.035),exposed*.5),.10,exposed,length-.11,[0xe1ceb2,0xd2b99a,0xe7d8be][i%3],m.limestone,yaw);
+      k.box(...at(side*(face-.095),exposed+.045),.16,.09,length+.03,finish,m.stucco,yaw);
+      for(let level=0;level<rows;level++){
+        const y=3.45+level*3.3;
+        k.box(...at(side*(face-.04),y),.14,.105,length-.12,stone,m.limestone,yaw);
+      }
+      // Parapet silhouettes: roof terraces, stepped coping and stone vents.
+      if(i%3===0){
+        for(let vent=-3;vent<=3;vent++){
+          k.box(...at(side*(face-.02),h+.28,vent*1.22),.38,.57,.78,finish,m.stucco,yaw);
+          k.box(...at(side*(face-.02),h+.59,vent*1.22),.53,.11,.89,stone,m.limestone,yaw);
+        }
+      }else{
+        k.box(...at(side*(face-.03),h+.29),.26,.58,length,finish,m.stucco,yaw);
+        k.box(...at(side*(face-.03),h+.60),.39,.105,length+.14,stone,m.limestone,yaw);
+      }
+      for(const a of [-length*.48,length*.48]){
+        k.box(...at(side*(face-.055),h/2,a),.19,h,.22,stone,m.limestone,yaw);
+      }
+      for (const a of (i%3===2?[-2.85,0,2.85]:[-2.35,1.75])) {
         // Double leaf joinery and a deep lintel in the alleys between shops.
         k.box(...at(side * (face - 0.05), 1.56, a), 0.2, 3.12, 2.05, timber, m.wood, yaw);
+        k.box(...at(side*(face-.18),2.97,a),.20,.18,2.24,0xb5a184,m.limestone,yaw);
         k.box(...at(side * (face - 0.18), 0.056, a), 0.58, 0.112, 2.3, sand, m.limestone, yaw);
         k.box(...at(side * (face - 0.194), 3.14, a), 0.356, 0.162, 2.452, sand, m.limestone, yaw);
         for (const sign of [-1, 1]) {
@@ -423,8 +462,11 @@ function oldTown(stage: T.Group, k: Build, m: Palette) {
           );
           const u = a + sign * 0.47;
           k.box(...at(side * (face - 0.151), 1.538, u), 0.054, 2.87, 0.914, 0xb68761, m.wood, yaw);
-          for (const y of [0.738, 1.562, 2.383])
+          for (const y of [0.738, 1.562, 2.383]) {
             k.box(...at(side * (face - 0.18), y, u), 0.042, 0.708, 0.726, timber, m.wood, yaw);
+            k.box(...at(side*(face-.21),y,u),.038,.58,.59,0x946d48,m.wood,yaw);
+            for(const v of [-.24,.24])k.box(...at(side*(face-.24),y,u+v),.024,.55,.035,timber,m.wood,yaw);
+          }
           k.box(
             ...at(side * (face - 0.214), 1.471, a + sign * 0.139),
             0.067,
@@ -435,10 +477,30 @@ function oldTown(stage: T.Group, k: Build, m: Palette) {
             yaw,
           );
         }
+        if(i%4===1&&a<0){
+          // Canvas awning on a recessed souq doorway: supported by timber
+          // braces, free of branding and outside the main walking route.
+          const canopy=0x9b8061;
+          k.box(...at(side*(face-.87),3.52,a),1.62,.075,2.23,canopy,m.linen,yaw);
+          k.box(...at(side*(face-1.69),3.43,a),.10,.18,2.23,canopy,m.linen,yaw);
+          for(const u of [-.96,.96]){
+            k.beam(at(side*(face-.12),3.12,a+u),at(side*(face-1.52),3.50,a+u),.075,timber,m.wood);
+            k.beam(at(side*(face-.08),3.55,a+u),at(side*(face-1.7),3.55,a+u),.053,timber,m.wood);
+          }
+          for(let j=-2;j<=2;j++)k.box(...at(side*(face-1.72),3.40,a+j*.42),.055,.24,.20,0xbb9b73,m.linen,yaw);
+          // Small timber stand and woven-like clay jars sit under shade.
+          k.box(...at(side*(face-.91),.48,a+1.54),.64,.89,.73,timber,m.wood,yaw);
+          k.box(...at(side*(face-.91),.95,a+1.54),.79,.13,.85,0xb38e68,m.wood,yaw);
+          for(const u of [1.32,1.73]){
+            const [x,y,z]=at(side*(face-.91),1.13,a+u);
+            k.put(k.sphere,m.limestone,0xc19162,x,y,z,.18,.24,.18);
+            k.put(k.cylinder,m.wood,0x815638,x,y+.16,z,.095,.08,.095);
+          }
+        }
         for (let level = 0; level < rows; level++) {
           const mid = 5.1 + level * 3.3;
           k.box(...at(side * (face - 0.31), mid, a), 0.79, 2.83, 2.84, timber, m.wood, yaw);
-          const tone = m.windowTypes[(i + 3 + (side > 0 ? 1 : 0)) % 6];
+          const tone = m.windowTypes[(i + level + 3 + (side > 0 ? 1 : 0)) % 6];
           k.box(...at(side * (face - 0.734), mid, a), 0.094, 2.81, 2.81, tone, m.rawshan, yaw);
           for (const sign of [-1, 1])
             k.box(
@@ -450,6 +512,13 @@ function oldTown(stage: T.Group, k: Build, m: Palette) {
               m.wood,
               yaw,
             );
+          // Real raised rim shutters, crossbars and corbels over the carved
+          // bay texture, giving readable depth under grazing illumination.
+          for(const u of [-1.32,0,1.32]){
+            k.box(...at(side*(face-.812),mid,a+u),.08,2.73,.061,timber,m.wood,yaw);
+          }
+          for(const y of [-1.06,-.54,.67,1.18])k.box(...at(side*(face-.818),mid+y,a),.08,.047,2.72,timber,m.wood,yaw);
+          for(const u of [-.96,.96])k.beam(at(side*(face-.18),mid-1.82,a+u),at(side*(face-.86),mid-1.39,a+u),.105,timber,m.wood);
           if (level === 0 && (i % 2 === 0 || a > 0))
             k.put(
               m.spray,
@@ -908,9 +977,12 @@ export function addStreet(stage: T.Group, m: Palette, aviationDetails: Loader) {
     const k=kit(string,m);
     const endpoints=[P(left,-5.65,anchorHeight),P(right,5.65,anchorHeight)];
     for(const [x,y,z] of endpoints){
+      k.shadow(x,z,.93,.93);
       k.put(k.cylinder,m.limestone,0xc5ab86,x,.19,z,.29,.38,.29);
+      k.put(k.cylinder,m.metal,brass,x,.42,z,.152,.11,.152);
       k.put(k.cylinder,m.metal,basalt,x,4.04,z,.105,7.46,.105);
       k.put(k.cylinder,m.metal,brass,x,7.91,z,.145,.28,.145);
+      k.put(k.cylinder,m.metal,basalt,x,7.99,z,.174,.09,.174);
       k.put(k.sphere,m.metal,brass,x,y+.15,z,.16,.16,.16);
     }
     const a=new T.Vector3(...endpoints[0]),b=new T.Vector3(...endpoints[1]);
@@ -996,20 +1068,24 @@ export function addStreet(stage: T.Group, m: Palette, aviationDetails: Loader) {
   yachts(boats, m);
   boats.finish();
 
-  // Keep the former MB Noor tower's silhouette, podium and glass cladding.
-  // It is now ordinary background architecture, with no brand or project door.
+  // Rebalance the vacant MB Noor address as a neutral glazed lobby with
+  // the existing tower silhouette, no second branded fascia or project stop.
   for(const plot of plots.filter(p=>!p.slug&&zoneAt(p.at)==="towers")){
     const root=new T.Group(),pos=frontage(plot.at,plot.side);
     root.name="unoccupied-office";
     root.position.set(pos.x,0,pos.z);root.rotation.y=pos.rotation;
     stage.add(root);
-    const k=kit(root,m);
-    k.box(0,.07,-3.175,8.3,.14,6.35,0xe5a886,m.marble);
-    k.box(0,1.79,-3.175,8.3,3.58,6.35,0x763e42,m.curtain);
-    k.box(0,4.93,-3.175,8.3,2.7,6.35,0x763e42,m.metal);
-    k.box(0,4.93,.085,8.3,2.7,.23,0x61353c,m.metal);
-    for(const x of [-4.05,-2.8,-1.4,0,1.4,2.8,4.05])k.box(x,1.79,.05,.09,3.58,.13,0x763e42,m.metal);
-    upperStoreys(k,m,plot,6.28,0x65372c,0x763e42,0xe5a886,3);
+    const k=kit(root,m), frame=0x7b898a, stone=0xc9ba9f;
+    k.box(0,.07,-3.175,8.3,.14,6.35,stone,m.marble);
+    k.box(0,1.79,-3.175,8.3,3.58,6.35,0x52646d,m.curtain);
+    k.box(0,4.93,-3.175,8.3,2.7,6.35,frame,m.curtain);
+    k.box(0,3.62,.075,8.38,.18,.27,stone,m.marble);
+    k.box(0,6.22,.085,8.36,.15,.28,stone,m.marble);
+    for(const x of [-4.05,-2.8,-1.4,0,1.4,2.8,4.05]){
+      k.box(x,1.79,.05,.09,3.58,.13,frame,m.metal);
+      k.box(x,4.92,.13,.09,2.56,.13,frame,m.metal);
+    }
+    upperStoreys(k,m,plot,6.28,0x52646d,frame,0xc9b997,3);
     k.finish();
   }
   const towers = kit(stage, m);

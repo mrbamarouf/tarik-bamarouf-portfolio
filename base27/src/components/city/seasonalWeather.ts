@@ -1,13 +1,11 @@
 import { jeddahSun } from "./sun";
 
-export type Weather = "clear" | "clouds" | "rain" | "heavy-rain" | "storm" | "snow";
+export type Weather = "clear" | "clouds" | "rain" | "heavy-rain" | "storm";
 export type WeatherState = {
   kind: Weather;
-  snow: number;
   wet: number;
   clouds: number;
   rain: number;
-  flakes: number;
   storm: number;
   sun: [number, number, number];
   moon: [number, number, number];
@@ -29,19 +27,13 @@ function noise(seed: number) {
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 }
-const fronts: Record<Weather, [number, number, number, number]> = {
-  clear: [0.08, 0, 0, 0],
-  clouds: [0.73, 0, 0, 0],
-  rain: [0.82, 0.32, 0, 0],
-  "heavy-rain": [0.94, 0.78, 0, 0],
-  storm: [1, 1, 0, 1],
-  snow: [0.83, 0, 0.62, 0],
+const fronts: Record<Weather, [number, number, number]> = {
+  clear: [0.08, 0, 0],
+  clouds: [0.73, 0, 0],
+  rain: [0.82, 0.32, 0],
+  "heavy-rain": [0.94, 0.78, 0],
+  storm: [1, 1, 1],
 };
-function winterAt(ms: number) {
-  const date = new Date(ms + offset);
-  const month = date.getUTCMonth();
-  return month === 11 || month <= 1;
-}
 type RainPeriod = {start:number;end:number;kind:"rain"|"heavy-rain"|"storm"};
 // Three daily weather windows are seeded by the Jeddah calendar date. Start
 // times and duration vary around morning, afternoon and evening. Periods
@@ -58,14 +50,6 @@ function dailyRain(d:number):RainPeriod[] {
   });
 }
 
-function snowCover(ms: number) {
-  if (!winterAt(ms)) return 0;
-  // Snowpack remains through dry fronts. Day-to-day fluctuations are smooth.
-  const localDay = (ms + offset) / day;
-  const d = Math.floor(localDay);
-  const depth = mix(noise(d + 419), noise(d + 420), smooth(localDay - d));
-  return 0.72 + 0.24 * depth;
-}
 function skyPositions(now: Date, night: boolean) {
   const ms = now.getTime(),
     { sunrise, sunset } = jeddahSun(now);
@@ -88,12 +72,10 @@ export function weatherAt(now: Date, night: boolean, override?: string): Weather
   const localDay=Math.floor((ms+offset)/day);
   // Include yesterday for midnight-crossing events and their drying surfaces.
   const windows=[...dailyRain(localDay-1),...dailyRain(localDay)];
-  const cover=snowCover(ms);
   const cloudTime=(ms+offset)/(6*hour),cloudIndex=Math.floor(cloudTime);
   const clearClouds=.08+.48*mix(noise(cloudIndex+25),noise(cloudIndex+26),smooth(cloudTime-cloudIndex));
-  let clouds=cover?.72:clearClouds, rain=0, storm=0, wet=0;
-  let flakes=cover?.62:0;
-  let kind:Weather=cover?"snow":clearClouds>.42?"clouds":"clear";
+  let clouds=clearClouds, rain=0, storm=0, wet=0;
+  let kind:Weather=clearClouds>.42?"clouds":"clear";
   for(const period of windows){
     const front=fronts[period.kind];
     if(ms>=period.start&&ms<period.end){
@@ -102,40 +84,26 @@ export function weatherAt(now: Date, night: boolean, override?: string): Weather
       // During the soft boundary precipitation changes smoothly, rather than
       // abruptly swapping the shared materials and sky lighting.
       rain=front[1]*envelope;
-      storm=front[3]*envelope;
+      storm=front[2]*envelope;
       clouds=mix(clouds,front[0],envelope);
-      flakes=cover?.62*(1-envelope):0;
       wet=Math.max(wet,clamp(front[1]*1.8)*smooth((ms-period.start)/fadeTime));
     } else if(ms>=period.end) {
       wet=Math.max(wet,Math.min(1,front[1]*1.8)*Math.exp(-(ms-period.end)/(2.7*hour)));
     }
   }
   wet=Math.max(wet,clamp(rain*1.8));
-  const state: WeatherState={kind,snow:cover,wet,clouds,rain,flakes,storm,...skyPositions(now,night)};
+  const state: WeatherState={kind,wet,clouds,rain,storm,...skyPositions(now,night)};
   if (override === "summer")
-    return { ...state, kind: "clear", snow: 0, wet: 0, clouds: 0.08, rain: 0, flakes: 0, storm: 0 };
-  if (override === "winter")
-    return {
-      ...state,
-      kind: "snow",
-      snow: 0.91,
-      wet: 0,
-      clouds: 0.72,
-      rain: 0,
-      flakes: 0.62,
-      storm: 0,
-    };
+    return { ...state, kind: "clear", wet: 0, clouds: 0.08, rain: 0, storm: 0 };
   if (override && Object.hasOwn(fronts, override)) {
     const kind = override as Weather;
-    const [clouds, rain, flakes, storm] = fronts[kind];
+    const [clouds, rain, storm] = fronts[kind];
     return {
       ...state,
       kind,
       clouds,
       rain,
-      flakes,
       storm,
-      snow: kind === "snow" ? 0.93 : cover,
       wet: rain ? Math.min(1, rain * 1.8) : 0,
     };
   }

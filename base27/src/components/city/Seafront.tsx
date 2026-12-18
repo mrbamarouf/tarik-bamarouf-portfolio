@@ -1,12 +1,11 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { targetBounds, rayHitsTarget } from './districtTargets';
 import type { CameraPose } from './framing';
-import { ArrowUp, ArrowUpLeft, ArrowUpRight, CornerDownLeft, MousePointerClick } from 'lucide-react';
+import { ArrowUp, ArrowUpLeft, ArrowUpRight, CornerDownLeft } from 'lucide-react';
 import { trip, selectTrip, fromRoad, toRoad, morePort, venues, operators, fork, pier, quay, projectCount, stadiumProjectAt, isStadiumShowcase } from './Blocks';
 
-type Scene='invite'|'pier'|'port'|'port-return'|'stands'|'walk';
+type Scene='pier'|'port'|'port-return'|'stands'|'walk';
 function scene(s:number):Scene {
-  if(s>=0&&s<41)return 'invite';
   if(s>=239&&s<=260)return 'pier';
   if(trip==='port'&&s>260&&s<304+morePort)return s>=277&&s<290+morePort?'port':'port-return';
   if(isStadiumShowcase(s))return 'stands';
@@ -108,7 +107,6 @@ export function Seafront({ar,active,enter}:{ar:boolean;active:boolean;enter:(slu
   const portProject=()=>operators.length===1?enter(operators[0].slug):choose(true);
   const screenName=ar?selected.ar:selected.en;
   return <div ref={root} className="district-access" data-scene={current} dir={ar?'rtl':'ltr'} hidden={!active||moving}>
-    {current==='invite'&&<div className="walk-invite"><MousePointerClick size={18}/>{ar?'اضغط على أي واجهة لاستكشاف المشروع':'Tap any storefront to explore the project'}</div>}
     {current==='pier'&&<>
       <nav className="quay-fork" aria-label={ar?'الميناء أو متابعة الجولة':'Enter the port or continue'} dir="ltr">
         <button data-route="port" onClick={()=>go(quay,3820,true)}><ArrowUpLeft/><span><bdi>{ar?'الميناء':'Port'}</bdi><small dir={ar?'rtl':'ltr'}>{projectCount(operators.length,ar)}</small></span></button>

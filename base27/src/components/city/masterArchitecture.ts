@@ -293,54 +293,122 @@ export function aviationOffice(k: Kit, m: Finishes, top: number) {
   box(0,top+.045,-.22,8.38,.09,.29,0xcf9d66,m.metal);
 }
 
+// Each independent private law office has its own monumental stone portico.
 export function legalOffice(k: Kit, m: Finishes, id: string, top: number) {
-  const { box, beam, put, cylinder } = k;
-  const classical=id==="osama-bin-mahfouz-law-firm";
-  const h=classical?9.3:7.5,w=classical?10.6:10.2,stone=classical?0xd9c6ac:0xb9b8ae;
-  const trim=classical?0xf1e0c7:0xd5c9b5;
-  // Single monumental portico. The independent glass entrance remains at
-  // grade between the two outer columns, beneath the client's real sign.
-  box(0,top+h/2,-3.7,w,h,7.2,stone,m.limestone);
-  for(const x of [-3.55,0,3.55])for(let y=top+1.46;y<top+h-1.2;y+=3){
-    box(x,y,-.08,2.25,2.23,.07,0x536873,m.curtain);
-    box(x,y-1.17,.07,2.65,.16,.34,trim,m.marble);
-    if(classical){
-      box(x,y+1.18,.04,2.58,.19,.35,trim,m.limestone);
-      for(let i=0;i<9;i++){
-        const a=i*Math.PI/9,b=(i+1)*Math.PI/9;
-        beam([x+1.13*Math.cos(a),y+1.13*Math.sin(a),.14],[x+1.13*Math.cos(b),y+1.13*Math.sin(b),.14],.11,trim,m.marble);
+  const { box, beam, put, cylinder, shadow, glow } = k;
+  const classical = id === "osama-bin-mahfouz-law-firm";
+  const w = classical ? 12.9 : 12.3;
+  const crown = classical ? 12.5 : 11.85;
+  const stone = classical ? 0xe7d6bc : 0xd5cbb7;
+  const trim = classical ? 0xffeacb : 0xece5d3;
+  const brass = 0xb39460, bronze = 0x77634a, wall = m.stucco;
+  // A deep masonry building and wings around the existing brand entrance.
+  box(0,crown/2,-8.05,w,crown,3.1,stone,wall);
+  box(0,(top+crown)/2,-3.35,w,crown-top,6.7,stone,wall);
+  box(0,.10,-4.65,w+.65,.20,10,trim,m.marble);
+  for(const side of sides){
+    const x=side*(w/2-1.05);
+    box(x,top/2,-3.16,2.1,top,6.35,stone,wall);
+    box(x,.43,-3.12,2.32,.65,6.67,trim,m.marble);
+    box(x,top-.29,-3.13,2.30,.46,6.62,trim,m.marble);
+    for(let y=1.03;y<top-.5;y+=.58){
+      box(x,y,.035,1.99,.024,.042,0x9a8a72,m.stucco);
+      box(side*(w/2+.017),y,-3.17,.035,.024,6.3,0x9a8a72,m.stucco);
+    }
+    box(x,2.43,.073,1.4,2.61,.11,0x9e8a69,m.marble);
+    box(x,2.43,.143,1.13,2.35,.075,0x293737,m.mirror);
+    for(const dx of [-.38,0,.38])box(x+dx,2.44,.19,.039,2.34,.08,bronze,m.metal);
+    for(const y of [1.34,2.44,3.54])box(x,y,.20,1.12,.045,.08,bronze,m.metal);
+    box(x,1.15,.26,1.66,.16,.45,trim,m.marble);
+    // Fluted columns, stone bases and stepped capitals.
+    for(const a of [4.55,w/2-.42]){
+      const cx=side*a,cz=.79;
+      box(cx,.20,cz,1.02,.4,1.02,trim,m.marble);
+      put(cylinder,m.marble,trim,cx,.48,cz,.48,.18,.48);
+      put(cylinder,wall,stone,cx,(crown-.41)/2,cz,.35,crown-1.45,.35);
+      for(let j=0;j<12;j++){
+        const angle=j*Math.PI/6;
+        put(cylinder,wall,trim,cx+.35*Math.cos(angle),(crown-.41)/2,cz+.35*Math.sin(angle),.032,crown-1.67,.032);
+      }
+      for(const [dy,r,h] of [[-1.01,.39,.14],[-.87,.43,.16],[-.69,.47,.19],[-.48,.55,.25]])
+        put(cylinder,m.marble,trim,cx,crown+dy,cz,r,h,r);
+      box(cx,crown-.28,cz,1.18,.25,1.18,trim,m.marble);
+      box(cx,.06,cz+.40,.26,.12,.26,bronze,m.metal);
+      box(cx,.13,cz+.4,.18,.038,.18,0xffdab0,m.warm);
+      glow(cx,1.1,cz+.35,.8,2.6);
+    }
+    for(const z of [-2.1,-5,-7.8])for(const y of [7.8,10.1]){
+      if(y>crown-1.15)continue;
+      box(side*(w/2+.03),y,z,.07,1.75,1.32,0x6d6a58,m.marble);
+      box(side*(w/2+.085),y,z,.045,1.54,1.1,0x415662,m.mirror);
+      box(side*(w/2+.14),y-.92,z,.34,.12,1.65,trim,m.marble);
+    }
+    // Stone door surround, with solid timber panels beside the active door.
+    const jamb=side*1.23;
+    box(jamb,1.81,.20,.31,3.62,.42,trim,m.marble);
+    box(jamb,.22,.25,.45,.44,.48,trim,m.marble);
+    box(jamb,3.51,.26,.47,.21,.58,trim,m.marble);
+    const panel=side*2.63;
+    box(panel,1.84,.078,1.9,3.3,.18,bronze,m.wood);
+    for(const v of [.83,1.78,2.73]){
+      box(panel,v,.19,1.62,.76,.065,0xb18b61,m.wood);
+      box(panel,v,.24,1.42,.61,.06,0x594634,m.wood);
+    }
+    box(panel-side*.69,1.7,.27,.065,.49,.081,brass,m.metal);
+  }
+  box(0,3.57,.26,2.91,.21,.55,trim,m.marble);
+  box(0,3.72,.30,3.07,.09,.52,stone,m.limestone);
+  // Arched upper windows with masonry voussoirs and bronze mullions.
+  const shape=new T.Shape();
+  shape.moveTo(-.84,-1.02);shape.lineTo(.84,-1.02);shape.lineTo(.84,.38);
+  shape.absarc(0,.38,.84,0,Math.PI,false);shape.lineTo(-.84,-1.02);
+  const arch=new T.ShapeGeometry(shape,20);
+  const windowY=top+2.1;
+  for(const x of [-3.05,0,3.05]){
+    put(arch,m.mirror,0x394d54,x,windowY,.11,1,1,1);
+    for(const sign of sides){
+      box(x+sign*.92,windowY-.30,.14,.16,1.44,.26,trim,m.marble);
+      for(let j=0;j<12;j++){
+        const a=j*Math.PI/24,b=(j+1)*Math.PI/24;
+        beam([x+sign*.92*Math.cos(a),windowY+.38+.92*Math.sin(a),.16],[x+sign*.92*Math.cos(b),windowY+.38+.92*Math.sin(b),.16],.16,trim,m.marble);
       }
     }
+    box(x,windowY-1.06,.23,2.17,.18,.48,trim,m.marble);
+    for(const dx of [-.42,0,.42])box(x+dx,windowY-.28,.15,.047,1.48,.06,bronze,m.metal);
+    box(x,windowY+.39,.16,1.67,.07,.09,bronze,m.metal);
   }
-  for(const side of sides) {
-    const x=side*(w/2-.38);
-    box(x,.24,.64,1.23,.48,1.17,trim,m.marble);
-    if(classical){
-      put(cylinder,m.limestone,stone,x,(top+h)/2,.64,.41,top+h-.7,.41);
-      for(let i=0;i<12;i++){
-        const a=i*Math.PI/6;
-        put(cylinder,m.limestone,trim,x+.41*Math.sin(a),(top+h)/2,.64+.41*Math.cos(a),.042,top+h-1.18,.042);
-      }
-      for(const y of [.56,top+h-.29])put(cylinder,m.marble,trim,x,y,.64,.59,.19,.59);
-    }else{
-      box(x,(top+h)/2,.54,.64,top+h-.46,.69,stone,m.marble);
-      for(const dx of [-.2,0,.2])box(x+dx,(top+h)/2,.9,.035,top+h-1.08,.05,trim,m.limestone);
-      box(x,top+h-.2,.6,1.03,.4,1.04,trim,m.marble);
-    }
-    box(x,3.78,.75,.16,.74,.11,0x927a55,m.metal);
-    box(x,3.8,.825,.085,.55,.035,0xffdeb0,m.warm);
-  }
-  box(0,top+h+.18,-3.16,w+.65,.36,8.3,trim,m.marble);
-  box(0,top+h+.65,-3.16,w+.42,.58,8.02,stone,m.limestone);
-  box(0,top+h+.99,-3.16,w+.75,.14,8.22,trim,m.marble);
-  if(classical) {
-    const points=new T.Shape();
-    points.moveTo(-5.7,0);points.lineTo(0,1.57);points.lineTo(5.7,0);points.closePath();
-    const tympanum=new T.ExtrudeGeometry(points,{depth:.7,bevelEnabled:false});
-    put(tympanum,m.limestone,stone,0,top+h+1.05,-.42,1,1,1);
-    for(const side of sides)beam([side*5.7,top+h+1.05,.33],[0,top+h+2.62,.33],.2,trim,m.marble);
+  // Dentil course, deep entablature, classical pediment or stepped parapet.
+  box(0,crown+.05,-3.4,w+.6,.36,9.4,trim,m.marble);
+  box(0,crown+.45,-3.4,w+.36,.45,9.14,stone,wall);
+  box(0,crown+.76,-3.4,w+.72,.19,9.54,trim,m.marble);
+  for(let x=-w/2+.3;x<w/2;x+=.39)box(x,crown+.11,1.33,.19,.15,.19,brass,m.marble);
+  const roof=crown+.86;
+  if(classical){
+    const pediment=new T.Shape();
+    pediment.moveTo(-w/2-.24,0);pediment.lineTo(0,1.78);pediment.lineTo(w/2+.24,0);pediment.closePath();
+    put(new T.ExtrudeGeometry(pediment,{depth:.6,bevelEnabled:false}),wall,stone,0,roof,.61,1,1,1);
+    for(const side of sides)beam([side*(w/2+.27),roof,1.26],[0,roof+1.78,1.26],.18,trim,m.marble);
   }else{
-    box(0,top+h+1.27,-3.55,w-1.2,.45,6.7,0x827c70,m.marble);
-    box(0,top+h+1.55,-3.55,w-1,.12,7.05,trim,m.marble);
+    box(0,roof+.59,-2.87,w-1.22,1.16,8.12,stone,wall);
+    box(0,roof+1.2,-2.87,w-1,.18,8.34,trim,m.marble);
+    box(0,roof+.53,1.26,4.1,.85,.18,0xbda98a,m.marble);
+  }
+  // Raised scales of justice in the cornice; no state seal or official title.
+  const cy=classical?roof+.82:roof+.54,cz=classical?1.29:1.41;
+  const scale=classical?1.13:.85, y=(v:number)=>cy+v*scale;
+  box(0,y(-.28),cz,1.08*scale,.065,.1,brass,m.metal);
+  box(0,cy,cz,.096*scale,.74*scale,.1,brass,m.metal);
+  put(k.sphere,m.metal,brass,0,y(.4),cz,.09,.11,.074);
+  beam([-.65*scale,y(.2),cz],[.65*scale,y(.2),cz],.053,brass,m.metal);
+  const bowl=new T.LatheGeometry([[0,0],[.16,.036],[.27,.11],[.28,.14]].map(([r,v])=>new T.Vector2(r,v)),24);
+  for(const side of sides){
+    const x=side*.65*scale;
+    for(const dx of [-.24,.24])beam([x,y(.2),cz],[x+dx*scale,y(-.2),cz],.019,bronze,m.metal);
+    put(bowl,m.metal,brass,x,y(-.34),cz,scale,scale,scale);
+    const px=side*(w/2-.75);
+    box(px,.19,1.65,1.14,.38,1.24,trim,m.marble);
+    box(px,.39,1.65,1,.045,1.08,0x6b6950,m.stucco);
+    k.shrub(px,1.65,.43,.53,px);
+    shadow(px,1.65,1.65,1.74);
   }
 }

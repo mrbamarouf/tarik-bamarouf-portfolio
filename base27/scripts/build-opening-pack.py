@@ -11,7 +11,8 @@ public = app / 'public'
 city = app / 'src/components/city'
 plans = json.loads((city / 'streetMaps.json').read_text())
 manifest = city / 'startupPack.json'
-paths = [plans['marks'], plans['metal'], '/walk/baked/lighting-24b10dc1f609.bin',
+directories = json.loads((city / 'directoryMarks.json').read_text())
+paths = [plans['marks'], directories['url'], plans['metal'], '/walk/baked/lighting-24b10dc1f609.bin',
          '/walk/v4/rawashin.webp', '/walk/v3/finish/stone_wall_03-Diffuse.webp',
          '/walk/v3/finish/pavement_02-Diffuse.webp', plans['windows'],
          '/walk/v4/bougainvillea.webp', '/walk/v4/curtain.webp']
@@ -26,6 +27,12 @@ for name in ['stone_wall_03', 'wood_table_001', 'marble_01', 'plastered_wall_02'
 # original size. Keep the exact logos, HDR, relief and near pavement.
 # All originals continue to be delivered before close inspection.
 levels = {
+    # Preserve the full near pavement and all storefront lettering. The
+    # room atlas is only visible far down the opening street and refines
+    # to its original resolution as soon as the entrance is presented.
+    plans['windows']: (1024, 88),
+    plans['materials']['pavement_02-nor_gl']: (768, 91),
+
     '/walk/v4/rawashin.webp': (768, 85),
     '/walk/v4/bougainvillea.webp': (876, 87),
     '/walk/v4/curtain.webp': (887, 84),

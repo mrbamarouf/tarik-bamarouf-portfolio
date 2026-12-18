@@ -7,14 +7,14 @@ let packing: AbortController | undefined;
 
 // Bound the whole response, including its body. A resolved fetch only means
 // headers arrived; the connection can still stop delivering texture data.
-export async function readAsset<T>(url: string, read: (response: Response) => Promise<T>, signal?: AbortSignal): Promise<T> {
+export async function readAsset<T>(url: string, read: (response: Response) => Promise<T>, signal?: AbortSignal, refresh = false): Promise<T> {
   if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
   const controller = new AbortController();
   const abort=()=>controller.abort();
   signal?.addEventListener("abort",abort,{once:true});
   const timer=setTimeout(abort, 9000);
   try {
-    const response=await fetch(url,{signal:controller.signal});
+    const response=await fetch(url,{signal:controller.signal,cache:refresh?"reload":"default"});
     if(!response.ok)throw Error(`City asset ${response.status}: ${url}`);
     return await read(response);
   } finally {
@@ -27,7 +27,7 @@ export async function retryAsset<T>(url:string,read:(response:Response)=>Promise
   try { return await readAsset(url,read,signal); }
   catch(cause) {
     if(signal?.aborted)throw cause;
-    return readAsset(url,read,signal);
+    return readAsset(url,read,signal,true);
   }
 }
 

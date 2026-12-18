@@ -21,9 +21,9 @@ const inventory = JSON.parse(readFileSync("PORTFOLIO_2027_INVENTORY.json", "utf8
 
 test("all canonical projects have one independent master-plan address", () => {
   const expected = {
-    "al-balad": ["opal-stones","couture-experience","lily-home-spa","pikmon-store"],
+    "al-balad": ["opal-stones","couture-experience","lily-home-spa","noor-bamarouf","pikmon-store"],
     waterfront: ["circle-section","tarta-de-amor","sip"],
-    towers: ["first-advance","mohammed-bawazir-trading","bama-smart-solution","mahn-platform","noor-bamarouf","khalid-bamarouf","double-act","bamarouf-studio"],
+    towers: ["first-advance","mohammed-bawazir-trading","bama-smart-solution","mahn-platform","khalid-bamarouf","double-act","bamarouf-studio"],
     industrial: ["jorof","pakman","norx-paints"],
     aviation: ["giraffe-travel-tourism"],
     legal: ["sultan-maarouf-law-office","osama-bin-mahfouz-law-firm"],
@@ -34,7 +34,7 @@ test("all canonical projects have one independent master-plan address", () => {
   assert.deepEqual(tenants.map(t=>t.slug).sort(),entrances.map(t=>t.slug).sort());
   for (const [zone,slugs] of Object.entries(expected))
     assert.deepEqual(tenants.filter(t=>t.zone===zone).map(t=>t.slug).sort(),slugs.sort());
-  assert.equal(plots.filter(p=>p.at===62&&p.slug===null).length,1);
+  assert.equal(plots.filter(p=>p.at===62&&p.slug==="noor-bamarouf").length,1);
   assert.equal(new Set(tenants.map(t=>t.at)).size,23);
   assert.ok(!tenants.some(t=>t.slug.includes("salmina")));
   assert.deepEqual(districts.slice(-3).map(d=>d.key),["industrial","aviation","legal"]);

@@ -37,6 +37,7 @@ export function District({
     invalidate = useRef<() => void>(() => {});
   const [attempt, setAttempt] = useState({id:0,main:false});
   const failures=useRef(0);
+  const lastRecovery=useRef(-Infinity);
   const [fallback, fallbackToList] = useState(false);
   const ar = language === "ar";
   useLayoutEffect(() => {
@@ -111,7 +112,10 @@ export function District({
       if(fitted)initial.current={...initial.current,...live.current};
       worker?.terminate();
       worker=undefined;
-      if(++failures.current<=1){
+      const now=performance.now();
+      if(now-lastRecovery.current>30000)failures.current=0;
+      lastRecovery.current=now;
+      if(++failures.current<=(fitted?2:1)){
         setAttempt(previous=>({id:previous.id+1,main:true}));
       }else fallbackToList(true);
     }
@@ -146,8 +150,8 @@ export function District({
         performance.measure("city:ready", { start: started });
         stage.dataset.thread = worker ? "worker" : "main";
         stage.dataset.renderer = "webgl";
-        // A genuinely completed frame resets the consecutive-failure count.
-        failures.current=0;
+        // Keep the recent recovery count until a healthy interval passes.
+        // Rapid context loss on a low-memory device must not cause a loop.
       }
       if (!status.current.active) {
         if(timings) canvas.dataset.fitted = "true";
@@ -188,6 +192,9 @@ export function District({
         if (button.hidden) button.hidden = false;
         controls[door.index].previous = door;
       }
+      const approaching=framing && tenants.some(tenant=>isStorefront(tenant)&&tenant.entry.slug===framing.slug);
+      const cinematic=painted.s>=227&&painted.s<=businessGateAt+9;
+      stage.toggleAttribute("data-storefront-hint", Boolean(approaching) && visible.some(door=>controls[door.index].button.dataset.door===framing?.slug) && !fade && !cinematic && painted.s < END-10);
       if (focus) {
         stage
           .querySelector<HTMLButtonElement>('[data-door="' + focus + '"]')
@@ -328,7 +335,7 @@ export function District({
     return (
       <div className="walk accessible-city" dir={ar ? "rtl" : "ltr"} inert={!active}>
         <button className="retry-city" onClick={()=>{
-          failures.current=0;
+          failures.current=0;lastRecovery.current=-Infinity;
           setAttempt(previous=>({id:previous.id+1,main:false}));
           fallbackToList(false);
         }}>{ar?"إعادة تشغيل المدينة":"Retry the city"}</button>
@@ -399,7 +406,7 @@ export function District({
           </span>
         </div>
         <canvas key={attempt.id} aria-hidden="true" />
-        <CityWeather active={active} night={night} />
+        <CityWeather active={active} />
         <Seafront {...{ar,enter,active}} />
         <div className="shop-doors">
           {tenants.filter(isStorefront).map(({ entry, at }) => (
@@ -424,6 +431,9 @@ export function District({
             </button>
           ))}
         </div>
+        <div className="storefront-hint" dir={ar ? "rtl" : "ltr"}>
+          {ar ? "اضغط على واجهة المتجر لاستكشاف عالمه" : "Select a storefront to explore its world"}
+        </div>
         <SignatureEnd ar={ar} />
       </div>
       <div aria-hidden style={{ height: fromRoad(END)*stride }} />
@@ -432,4 +442,4 @@ export function District({
 }
 
 import {Seafront} from "./Seafront";
-import {isStorefront,survey,restoreTrip,trip,fromRoad,toRoad} from "./Blocks";
+import {isStorefront,survey,restoreTrip,trip,fromRoad,toRoad,businessGateAt} from "./Blocks";

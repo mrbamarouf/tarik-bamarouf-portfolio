@@ -1,38 +1,56 @@
 import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Zone } from "./road3";
 import { textureLoader } from "./textureLoader";
-import plans from "./streetMaps.json";
+import directory from "./directoryMarks.json";
 
 export type DirectoryBrand = { slug: string; zone: Zone; panel: "light" | "dark" };
 
-// Use the same approved baked marks already resident for the storefronts.
-// Individual marks are only fetched for future addresses missing from the atlas.
+// Architectural cut lettering uses one neutral substrate and one baked alpha
+// atlas. The project artwork and full-colour storefronts are left untouched.
 export function createBrandDirectories(
-  brands: DirectoryBrand[],
-  marks: T.Texture,
   manager: T.LoadingManager,
+  brands: DirectoryBrand[],
   wake: () => void,
 ) {
-  const bronze = new T.MeshStandardMaterial({ color: 0x9c7c53, metalness: .58, roughness: .38 });
-  const backing = new T.MeshStandardMaterial({ color: 0x17232b, roughness: .64 });
+  const bronze = new T.MeshStandardMaterial({ color: 0x8e7956, metalness: .65, roughness: .33 });
+  const backing = new T.MeshStandardMaterial({ color: 0x202b2e, roughness: .52, metalness: .31 });
   const light = new T.MeshBasicMaterial({ color: 0xffd9a2, toneMapped: false });
-  const ivory = new T.MeshBasicMaterial({ color: 0xece3cf, toneMapped: false });
-  const dark = new T.MeshBasicMaterial({ color: 0x20272c, toneMapped: false });
-  const atlas = new T.MeshBasicMaterial({
-    map: marks, alphaTest: .12, transparent:true, depthWrite:false, toneMapped: false,
-  });
-  atlas.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <map_fragment>",
-      `#include <map_fragment>
-      diffuseColor.rgb=sRGBTransferEOTF(vec4(clamp(diffuseColor.rgb/max(diffuseColor.a,.001),0.,1.),1.)).rgb;`,
-    );
-  };
-  atlas.customProgramCacheKey = () => "directory-original-mark";
-  const cube = new T.BoxGeometry(1, 1, 1);
   const loader = textureLoader(manager);
-  const fallback = new Map<string, T.Material>();
+  const marks = loader.load(directory.url, () => wake());
+  marks.anisotropy = 8;
+  const cube = new T.BoxGeometry(1, 1, 1);
+  const mats = new Map<T.Texture, ReturnType<typeof letteringMaterials>>();
 
+  function letteringMaterials(map: T.Texture) {
+    const gold = new T.MeshStandardMaterial({ color: 0xdcc097, metalness: .74, roughness: .28,
+      map, alphaTest: .025, transparent: true, depthWrite: false, emissive: 0x5f4329, emissiveIntensity: .36, envMapIntensity: 1.75 });
+    gold.userData.weatherProtected = true;
+    gold.customProgramCacheKey = () => "directory-brushed-brass-2";
+    gold.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <map_fragment>", `vec4 mark=texture2D(map,vMapUv,-.22);diffuseColor.a*=clamp(mark.a*1.24,0.,1.);`)
+        .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+          vec2 edge=vec2(dFdx(mark.a),dFdy(mark.a));
+          normal=normalize(normal-vec3(edge*.65,0.));`)
+        .replace("#include <opaque_fragment>", `
+          float grazing=abs(dot(normalize(vViewPosition),normal));
+          vec3 base=diffuseColor.rgb*(.45+.18*grazing);
+          outgoingLight=base+min(outgoingLight*.72,diffuseColor.rgb*.6)+vec3(.04,.025,.009);
+          #include <opaque_fragment>`);
+    };
+    const rim = new T.MeshStandardMaterial({map,color:0x876441,metalness:.72,roughness:.4,alphaTest:.42});
+    rim.userData.weatherProtected=true;
+    rim.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>","diffuseColor.a*=texture2D(map,vMapUv).a;")};
+    const shadow=new T.MeshBasicMaterial({map,color:0x0a0d0c,transparent:true,depthWrite:false,opacity:.62});
+    shadow.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>","diffuseColor.a*=texture2D(map,vMapUv,.7).a;")};
+    return {gold,rim,shadow};
+  }
+  function materialFor(map:T.Texture) {
+    let result=mats.get(map);
+    if(!result){result=letteringMaterials(map);mats.set(map,result);}
+    return result;
+  }
   function box(root: T.Group, mat: T.Material, x: number, y: number, z: number, w: number, h: number, d: number) {
     const mesh = new T.Mesh(cube,mat);
     mesh.position.set(x,y,z);
@@ -49,41 +67,72 @@ export function createBrandDirectories(
     root.rotation.y = yaw;
     parent.add(root);
     box(root,bronze,0,0,0,width,height,.085);
-    box(root,backing,0,0,.046,width-.07,height-.07,.025);
-    box(root,light,0,height/2-.045,.063,width-.12,.013,.006);
+    box(root,backing,0,0,.046,width-.055,height-.055,.025);
+    // Small recessed linear illumination across the shared backing.
+    box(root,light,0,height/2-.046,.069,width-.11,.012,.008);
     const cols = Math.min(projects.length, zone === "al-balad" ? 5 : width/height > 2.7 ? 4 : 2);
     const rows = Math.ceil(projects.length / cols);
-    const cellW = (width-.16)/cols, cellH=(height-.16)/rows;
+    const cellW = (width-.14)/cols, cellH=(height-.14)/rows;
+    const batch=new Map<T.Material,T.BufferGeometry[]>();
     projects.forEach((brand,i) => {
-      const row=Math.floor(i/cols);
-      const length=Math.min(cols,projects.length-row*cols);
-      const px=(i%cols-(length-1)/2)*cellW, py=height/2-.08-(row+.5)*cellH;
-      box(root,brand.panel==="light"&&brand.slug!=="kayan-tuwaiq"?ivory:dark,px,py,.071,cellW-.048,cellH-.048,.018);
-      const known=plans.bays[brand.slug as keyof typeof plans.bays];
+      const row=Math.floor(i/cols),length=Math.min(cols,projects.length-row*cols);
+      const px=(i%cols-(length-1)/2)*cellW, py=height/2-.07-(row+.5)*cellH;
+      const stock=directory.marks[brand.slug as keyof typeof directory.marks];
       const geometry=new T.PlaneGeometry(1,1);
-      const logo=new T.Mesh(geometry,atlas);
-      const fit=(ratio:number)=>{
-        const w=Math.min(cellW*.84,cellH*.78*ratio);
-        logo.scale.set(w,w/ratio,1);
-      };
-      if(known){
-        const r=known.rect,uv=geometry.getAttribute("uv");
-        for(let j=0;j<uv.count;j++)uv.setXY(j,r[0]+uv.getX(j)*r[2],r[1]+uv.getY(j)*r[3]);
-        fit(r[2]/r[3]);
-      } else {
-        const map=loader.load("/district/marks/"+brand.slug+".webp",texture=>{
-          const image=texture.image as ImageBitmap|HTMLImageElement;
-          fit(image.width/image.height);wake();
-        });
-        map.colorSpace=T.SRGBColorSpace;
-        if(!fallback.has(brand.slug))fallback.set(brand.slug,new T.MeshBasicMaterial({map,alphaTest:.35,toneMapped:false}));
-        logo.material=fallback.get(brand.slug)! as T.MeshBasicMaterial;
-        fit(1);
+      const map=stock?marks:loader.load("/district/marks/"+brand.slug+".webp",texture=>{
+        const image=texture.image as ImageBitmap|HTMLImageElement;
+        fit(image.width/image.height,1,1);wake();
+      });
+      const materials=materialFor(map);
+      const assembly=new T.Group();assembly.name="directory-mark:"+brand.slug;
+      assembly.position.set(px,py,.087);
+      const contact=new T.Mesh(geometry,materials.shadow);
+      contact.position.set(.012,-.015,-.016);contact.renderOrder=2;
+      assembly.add(contact);
+      // Raised brass faces, a dark cut edge and contact shading give the
+      // lettering real stand-off depth while preserving fine counters.
+      for(const z of [0,.014]){
+        const edge=new T.Mesh(geometry,materials.rim);edge.position.z=z;
+        assembly.add(edge);
       }
-      logo.name="directory-mark:"+brand.slug;
-      logo.position.set(px,py,.084);
-      root.add(logo);
+      const logo=new T.Mesh(geometry,materials.gold);logo.position.z=.024;logo.renderOrder=4;
+      assembly.add(logo);
+      function fit(ratio:number,u:number,v:number){
+        const w=Math.min(cellW*.88,cellH*.82*ratio);
+        assembly.scale.set(w*u,w/ratio*v,1);
+        assembly.updateMatrixWorld(true);
+      }
+      if(stock){
+        const r=stock.rect,uv=geometry.getAttribute("uv");
+        for(let j=0;j<uv.count;j++)uv.setXY(j,r[0]+uv.getX(j)*r[2],r[1]+uv.getY(j)*r[3]);
+        fit(stock.ratio,stock.uScale,stock.vScale);
+      }else fit(1,1,1);
+      root.add(assembly);
+      if(stock){
+        // Merge the mounted letter faces, edges and shadows on each common
+        // backplate. Runtime directory layout remains data-driven and each
+        // complete sign costs only a few draws, even with many brands.
+        assembly.updateMatrix();
+        for(const child of assembly.children){
+          const mesh=child as T.Mesh<T.BufferGeometry,T.Material>;
+          mesh.updateMatrix();
+          // The local depth includes the per-layer offset before scaling.
+          const matrix=new T.Matrix4().multiplyMatrices(assembly.matrix,mesh.matrix);
+          const baked=mesh.geometry.clone().applyMatrix4(matrix);
+          let list=batch.get(mesh.material);if(!list){list=[];batch.set(mesh.material,list);}
+          list.push(baked);
+        }
+        assembly.clear();geometry.dispose();
+      }
     });
+    for(const [material,parts] of batch){
+      const geometry=mergeGeometries(parts);
+      parts.forEach(part=>part.dispose());
+      if(!geometry)throw Error("Invalid directory geometry: "+zone);
+      const mesh=new T.Mesh(geometry,material);
+      if(material.transparent)mesh.renderOrder=material instanceof T.MeshBasicMaterial?2:4;
+      root.add(mesh);
+    }
     return root;
   }
 

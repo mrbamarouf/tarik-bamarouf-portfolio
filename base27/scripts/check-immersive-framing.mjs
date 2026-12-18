@@ -6,7 +6,7 @@ const server=await createServer({configFile:false,server:{middlewareMode:true,hm
 after(()=>server.close());
 const { camera,frontage }=await server.ssrLoadModule("/src/components/city/lens3.ts");
 const { measureStorefront,frameStorefronts }=await server.ssrLoadModule("/src/components/city/framing.ts");
-const { survey,selectTrip,stadium,hall,quay }=await server.ssrLoadModule("/src/components/city/Blocks.ts");
+const { survey,selectTrip,seats,quay,pier }=await server.ssrLoadModule("/src/components/city/Blocks.ts");
 const { targetBounds,rayHitsTarget }=await server.ssrLoadModule("/src/components/city/districtTargets.ts");
 const sizes=[[1440,900],[390,844],[344,882],[768,1024],[884,720]];
 test("measure solid instanced geometry; transparent light and ground decal never alter framing",()=>{
@@ -29,7 +29,7 @@ test("measure solid instanced geometry; transparent light and ground decal never
  }
 });
 test("ray-tested real gate and project surfaces accept centered taps in all aspect ratios",()=>{
- for(const [w,h] of sizes)for(const [kind,s,trip] of [["gate",stadium,"towers"],["hall",hall,"arena"],["port",quay,"port"]]){
+ for(const [w,h] of sizes)for(const [kind,s,trip] of [["screen",seats,"arena"],["marker",pier,"arena"],["port",quay,"port"]]){
   selectTrip("towers");survey(camera(0,w,h),w,h);
   selectTrip(trip);
   const p=camera(s,w,h);survey(p,w,h);

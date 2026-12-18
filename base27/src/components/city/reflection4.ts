@@ -63,7 +63,6 @@ export function polish(
           vec3 slope = normal - nonPerturbedNormal;
           float wear = smoothstep(.045, .30, diffuseColor.r);
           float gloss = wear * (1. - smoothstep(.48, .82, roughnessFactor));
-          gloss *= 1.-snowLayer*.94;
           gloss=mix(gloss,1.,weatherPuddle*.72);
           st += slope.xz * vec2(.15, .68);
           vec2 smear = vec2(.001, .004 + .019 * roughnessFactor);
@@ -82,17 +81,17 @@ export function polish(
   const eye = new T.Vector3();
   const attitude = new T.Quaternion();
   let lastNight: boolean | undefined;
-  let lastWet = -1, lastSnow = -1;
+  let lastWet = -1;
   let textureCount = 0;
   let aspect = 0;
   let field = 0;
   let lastCapture = 0;
 
-  function update(lens: T.PerspectiveCamera, night: boolean, busyMotion = false, wet=0, snow=0) {
-    strength.value = ((night ? 1 : .58)+wet*1.45)*(1-snow*.46) * (1 - T.MathUtils.smoothstep(lens.position.y, 3.4, 5));
+  function update(lens: T.PerspectiveCamera, night: boolean, busyMotion = false, wet=0) {
+    strength.value = ((night ? 1 : .58)+wet*1.45) * (1 - T.MathUtils.smoothstep(lens.position.y, 3.4, 5));
     if (strength.value === 0) return;
     if (
-      night === lastNight && Math.abs(lastWet-wet)<.08 && Math.abs(lastSnow-snow)<.08 &&
+      night === lastNight && Math.abs(lastWet-wet)<.08 &&
       aspect === lens.aspect &&
       Math.abs(field - lens.fov) < .7 &&
       eye.distanceToSquared(lens.position) < (limited ? 0.65 : 0.18) &&
@@ -103,7 +102,7 @@ export function polish(
 
     const now = performance.now();
     if (
-      night === lastNight && Math.abs(lastWet-wet)<.08 && Math.abs(lastSnow-snow)<.08 &&
+      night === lastNight && Math.abs(lastWet-wet)<.08 &&
       aspect === lens.aspect &&
       Math.abs(field - lens.fov) < .7 &&
       now - lastCapture < (busyMotion ? (limited ? 145 : 100) : limited ? 75 : 54) &&
@@ -116,7 +115,7 @@ export function polish(
     attitude.copy(lens.quaternion);
     aspect = lens.aspect;
     field = lens.fov;
-    lastNight = night; lastWet=wet; lastSnow=snow;
+    lastNight = night; lastWet=wet;
     const side = limited ? 448 : 704;
     target.setSize(
       Math.max(1, Math.round(side * Math.min(aspect, 1))),

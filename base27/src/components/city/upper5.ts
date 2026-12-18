@@ -51,6 +51,9 @@ function townhouse(k: Tools, m: Finishes, id: string, top: number, upper: number
   const roof = top + height;
   const cy = top + height / 2;
   box(0, cy, -3.25, 8.24, height, 6.18, lime, m.stucco);
+  // Weathered exposed coral-stone course at the timber/stone transition.
+  box(0,top+.38,-.12,8.23,.47,.14,0xe4c7a4,m.limestone);
+  for(const side of both)box(side*4.13,top+.38,-3.17,.16,.47,6.1,0xe4c7a4,m.limestone);
   // A recessed shadow joint and stone drip edge separate the two trades.
   box(0, top + 0.064, -3.07, 8.43, 0.128, 6.52, 0x7f7364, m.limestone);
   box(0, top + 0.174, -3.07, 8.48, 0.102, 6.6, lime, m.marble);
@@ -76,7 +79,7 @@ function townhouse(k: Tools, m: Finishes, id: string, top: number, upper: number
       const center = !wide && j === 1;
       const x = span * (j - (bays - 1) / 2);
       const w = span - (wide ? 0.78 : 0.44);
-      const front = (center ? 0.72 : 0.43) + 0.047 * (floor % 2);
+      const front = (center ? 0.72 : 0.43) + 0.047 * (floor % 2) + (style%3)*.075;
       const z = (front - 0.156) / 2;
       const d = front + 0.19;
       // Shadowed wood return, through-tenons, sill, jambs and ventilated sides.
@@ -105,6 +108,15 @@ function townhouse(k: Tools, m: Finishes, id: string, top: number, upper: number
       }
       box(x, y + 1.349, z + 0.117, w + 0.28, 0.084, d + 0.43, oak, m.wood);
       box(x, y - 0.672, front + 0.091, w, 0.042, 0.052, oak, m.wood);
+      // Substantial carved face framing, with weathered upper/lower lattice
+      // rails and mullions projecting beyond the photographic timber grain.
+      for(const dy of [-.93,-.48, .49,1.02])box(x,y+dy,front+.11,w-.17,.056,.085,oak,m.wood);
+      for(const dx of [-.29,.29])box(x+w*dx,y+.24,front+.11,.052,1.42,.084,upper,m.wood);
+      for(const s of both){
+        const px=x+s*(w*.40);
+        beam([px,y-1.63,-.12],[px,y-1.23,front+.05],.125,upper,m.wood);
+        box(px,y-1.62,.09,.19,.12,.39,oak,m.wood);
+      }
       if (
         floor === 0 &&
         ((id === "tarta-de-amor" && j === 0) ||

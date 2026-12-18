@@ -692,3 +692,29 @@ html[data-resolving] body {
   border: 1px solid #e7c18970;
   border-radius: 24px;
 }
+
+/* Quiet context-sensitive instruction, below the actual painted storefront. */
+.v2 .storefront-hint {
+  display: none;
+  position: absolute;
+  bottom: max(16px, calc(env(safe-area-inset-bottom) + 10px));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 30px);
+  padding: 7px 15px;
+  border: 1px solid #e7caa63d;
+  border-radius: 24px;
+  background: #11191dd9;
+  color: #ffedcf;
+  font-size: clamp(11px, 2.9vw, 13px);
+  line-height: 1.4;
+  text-align: center;
+  width: max-content;
+  pointer-events: none;
+  z-index: 4;
+}
+.v2[data-page="/"][data-opening="false"] .viewport[data-storefront-hint]:has(canvas[data-fitted=true]):not(:has(.district-access[data-scene]:not([data-scene="walk"]))) .storefront-hint {
+  display: block;
+}
+.v2[data-page="/"] .walk[inert] .storefront-hint,
+.v2 .viewport[data-finale] .storefront-hint { display: none !important; }

@@ -303,7 +303,7 @@ export function buildShop(
     if (id === "lily-home-spa")
       for (const s of sides)
         put(m.spray, m.blossom, 0xaacc84, s * 4.01, top - 0.12, -0.45, 1.62, 1.52, 1, 0, s * 1.1);
-  } else if (zone === "towers" || zone === "legal" || zone === "aviation" || zone === "industrial") {
+  } else if (zone === "towers" || zone === "aviation" || zone === "industrial") {
     const bench = [
       "first-advance",
       "sultan-maarouf-law-office",

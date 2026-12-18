@@ -2,8 +2,8 @@ import * as T from "three";
 import type { WeatherState } from "./seasonalWeather";
 
 // One low-frequency world-space noise tile, shared by existing opaque batches.
-// No duplicate snow meshes, per-building texture downloads or render targets.
-function snowField() {
+// Shared puddle variation, with no per-building maps or render targets.
+function wetField() {
   const n = 128,
     data = new Uint8Array(n * n * 4);
   let seed = 24021;
@@ -51,10 +51,8 @@ function snowField() {
 type Surface = T.MeshStandardMaterial | T.MeshLambertMaterial | T.MeshBasicMaterial;
 type Shelter = "outdoor" | "shop" | "office" | "stage" | "portal";
 export function weatherSurfaces() {
-  const field = snowField();
-  const snow = { value: 0 },
-    wet = { value: 0 },
-    night = { value: 0 };
+  const field = wetField();
+  const wet = { value: 0 };
   const installed = new Set<T.Material>();
   const originalHooks = new Map<
     T.Material,
@@ -74,10 +72,8 @@ export function weatherSurfaces() {
     mat.onBeforeCompile = (shader, renderer) => {
       compile.call(mat, shader, renderer);
       Object.assign(shader.uniforms, {
-        weatherSnow: snow,
         weatherWet: wet,
         weatherField: { value: field },
-        weatherNight: night,
       });
       shader.vertexShader =
         `varying vec3 vWeatherWorld; varying vec3 vWeatherLocal; varying float vWeatherUp;\n` +
@@ -103,67 +99,35 @@ export function weatherSurfaces() {
                 ? "vWeatherLocal.y<5.02 && abs(vWeatherLocal.x)<4.02 && vWeatherLocal.z<.91 && vWeatherLocal.z> -9.04"
                 : "false";
       const effect = `
-        float snowLayer=0.; float wetLayer=0.; float weatherPuddle=0.;
-        if((weatherSnow>0.001||weatherWet>0.001) && !(${sheltered})) {
+        float wetLayer=0.; float weatherPuddle=0.;
+        if(weatherWet>0.001 && !(${sheltered})) {
           vec3 world=vWeatherWorld;
           float up=${foliage || basic ? "abs(vWeatherUp)" : "max(0.,vWeatherUp)"};
           float top=smoothstep(${foliage ? ".16" : ".34"},${foliage ? ".82" : ".84"},up);
           vec3 broad=texture2D(weatherField,world.xz*.037+world.y*.019).rgb;
           vec3 fine=texture2D(weatherField,world.xz*.31+world.y*.021).rgb;
-          float drift=broad.r*.75+fine.g*.25;
-          // Drift is broad enough to leave stone showing in wind-scoured patches.
-          float coverage=smoothstep(.28,.64,drift+(weatherSnow-.65)*.44);
-          float compact=1.-smoothstep(.34,.53,broad.g);
-          coverage=mix(coverage,coverage*.56,compact*.46*step(world.y,.16));
-          snowLayer=top*mix(.18,1.,coverage)*weatherSnow;
-          ${foliage ? "snowLayer*=.76;" : ""}
-          float thickness=smoothstep(.27,.69,drift);
-          float powder=.77+.20*thickness+.15*(fine.b-.5);
-          vec3 snowColor=vec3(.85,.91,.96)*powder;
-          diffuseColor.rgb=mix(diffuseColor.rgb,snowColor,clamp(snowLayer*1.41,0.,.97));
-          wetLayer=weatherWet*(.15+.85*top)*(1.-snowLayer*.88);
+          wetLayer=weatherWet*(.15+.85*top);
           weatherPuddle=smoothstep(.39,.57,broad.g*.72+fine.r*.28)*wetLayer*top;
           diffuseColor.rgb*=1.-wetLayer*.30-weatherPuddle*.15;
         }
       `;
       shader.fragmentShader =
-        `uniform float weatherSnow,weatherWet,weatherNight; uniform sampler2D weatherField;
+        `uniform float weatherWet; uniform sampler2D weatherField;
       varying vec3 vWeatherWorld; varying vec3 vWeatherLocal; varying float vWeatherUp;\n` +
         shader.fragmentShader;
       if (physical) {
         shader.fragmentShader = shader.fragmentShader.replace(
           "#include <metalnessmap_fragment>",
           `#include <metalnessmap_fragment>\n${effect}
-          roughnessFactor=mix(roughnessFactor,.91,snowLayer);
           roughnessFactor=mix(roughnessFactor,.13,weatherPuddle*.88);
-          roughnessFactor=mix(roughnessFactor,.36,wetLayer*.28);
-          metalnessFactor=mix(metalnessFactor,0.,snowLayer);`,
-        );
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <normal_fragment_maps>",
-          `#include <normal_fragment_maps>
-          normal=normalize(mix(normal,nonPerturbedNormal,snowLayer*.67));
-          // Derivative-based snow relief gives the patch edges and drifts
-          // small slopes with no mesh subdivision or extra texture lookup.
-          if(snowLayer>.005){
-            vec3 dx=dFdx(vWeatherWorld),dy=dFdy(vWeatherWorld);
-            float depth=snowLayer*.055;
-            vec3 n=normalize(cross(dx,dy));
-            vec3 grad=(cross(dy,n)*dFdx(depth)+cross(n,dx)*dFdy(depth))/max(.00008,length(cross(dx,dy)));
-            vec3 perturb=(viewMatrix*vec4(grad,0.)).xyz;
-            normal=normalize(normal-clamp(perturb,vec3(-.23),vec3(.23)));
-          }`,
+          roughnessFactor=mix(roughnessFactor,.36,wetLayer*.28);`,
         );
       } else {
         shader.fragmentShader = shader.fragmentShader.replace(
           "#include <color_fragment>",
           `#include <color_fragment>\n${effect}`,
         );
-        if (basic)
-          shader.fragmentShader = shader.fragmentShader.replace(
-            "#include <opaque_fragment>",
-            `outgoingLight=mix(outgoingLight,outgoingLight*mix(1.,.56,weatherNight),snowLayer);\n#include <opaque_fragment>`,
-          );
+
       }
     };
     mat.needsUpdate = true;
@@ -219,10 +183,8 @@ export function weatherSurfaces() {
   return {
     cover,
     apply,
-    update(state: WeatherState, dark: boolean) {
-      snow.value = state.snow;
+    update(state: WeatherState) {
       wet.value = state.wet;
-      night.value = dark ? 1 : 0;
     },
     dispose() {
       field.dispose();

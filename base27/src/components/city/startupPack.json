@@ -1,9 +1,15 @@
 {
-  "url": "/walk/baked/startup-3b1dcc05f7ce1269.bin",
+  "url": "/walk/baked/startup-ece972c01c3f5e7f.bin",
   "entries": [
     [
       "/walk/baked/marks-7a867dcbb48a.webp",
       528596,
+      "image/webp",
+      false
+    ],
+    [
+      "/walk/baked/directory-marks-2d8c677b6632.webp",
+      233550,
       "image/webp",
       false
     ],
@@ -39,9 +45,9 @@
     ],
     [
       "/walk/baked/rooms-ca2336871206.webp",
-      408610,
+      285994,
       "image/webp",
-      false
+      true
     ],
     [
       "/walk/v4/bougainvillea.webp",
@@ -123,9 +129,9 @@
     ],
     [
       "/walk/baked/pavement_02-nor_gl-f156a7adccc7.webp",
-      169424,
+      85092,
       "image/webp",
-      false
+      true
     ],
     [
       "/walk/baked/pavement_02-arm-61f94ee01a62.webp",

@@ -230,25 +230,34 @@ export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
     }
     k.finish();
   }
-  // A quiet professional precinct with anonymous surrounding offices.
-  for(const [at,side,h] of [[642,-1,10],[647,1,13],[670,1,15],[681,-1,12],[700,1,16],[706,-1,11],[718,1,13]]){
-    const k=local(at,side*20);
-    const w=8.4,d=14.5,tone=side>0?0xbbad9a:0x8c9b98;
-    k.box(0,h*.5,0,w,h,d,tone,m.limestone);
-    k.box(0,h+.17,0,w+.38,.34,d+.42,0xc7bdb0,m.marble);
-    for(let y=2.5;y<h-1;y+=3){
-      for(let z=-5.9;z<6;z+=2.35){
-        k.box(-side*(w/2+.055),y,z,.12,2.05,1.78,0x49626b,m.curtain);
-        k.box(-side*(w/2+.14),y-1.08,z,.33,.12,1.92,0xc0b5a4,m.marble);
+  // Low anonymous professional wings, stone cornices and rhythmically
+  // recessed window bays frame the two principal legal pavilions.
+  for(const [at,side,h] of [[642,-1,9],[647,1,10],[670,1,11],[681,-1,10],[700,1,11],[706,-1,9],[718,1,10]]){
+    const k=local(at,side*20.8);
+    const w=8.4,d=14.5,tone=side>0?0xd7c9b3:0xc8c1af,face=-side*(w/2+.04);
+    k.box(0,h*.5,0,w,h,d,tone,m.stucco);
+    k.box(0,.38,0,w+.27,.76,d+.25,0xdbceb8,m.marble);
+    for(const y of [h-.33,h+.08,h+.32])k.box(0,y,0,w+.58,.19,d+.56,0xe2d5ba,m.marble);
+    for(let z=-6.6;z<=6.6;z+=3.3){
+      k.box(face-side*.10,h/2,z,.29,h-.84,.34,0xe9ddc9,m.marble);
+      k.box(face-side*.15,.57,z,.46,.22,.53,0xd2bd9e,m.marble);
+    }
+    for(let y=2.6;y<h-1;y+=3.1){
+      for(let z=-4.95;z<=4.95;z+=3.3){
+        k.box(face,y,z,.08,2.21,1.44,0xb59d7a,m.marble);
+        k.box(face-side*.06,y,z,.07,1.91,1.14,0x43525a,m.mirror);
+        k.box(face-side*.10,y,z,.08,1.85,.048,0x9f8d68,m.metal);
+        k.box(face-side*.12,y-.99,z,.23,.12,1.73,0xe8d9c2,m.marble);
+        k.box(face-side*.12,y+1.13,z,.32,.18,1.69,0xe1d3b8,m.marble);
       }
-      k.box(0,y-1.25,0,w+.13,.13,d+.15,tone,m.marble);
+      k.box(0,y-1.35,0,w+.13,.09,d+.15,tone,m.marble);
     }
     k.finish();
   }
   for(const at of [650,672,706]){
     const k=local(at,0);
     for(const side of [-1,1]){
-      if(plots.some(p=>p.slug&&p.side===side&&Math.abs(p.at-at)<11.5))continue;
+      if(plots.some(p=>p.slug&&p.side===side&&Math.abs(p.at-at)<15))continue;
       const x=side*13;
       k.box(x,.06,0,6.4,.12,7.1,0xbcb4a5,m.marble);
       k.box(x,.24,0,4.8,.36,5.5,0xd8cbb3,m.limestone);
@@ -265,7 +274,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
   for(const at of [651,672,706]){
     const k=local(at,0);
     for(const side of [-1,1]){
-      if(plots.some(p=>p.slug&&p.side===side&&Math.abs(p.at-at)<12))continue;
+      if(plots.some(p=>p.slug&&p.side===side&&Math.abs(p.at-at)<15))continue;
       const x=side*9.8;
       k.box(x,.2,0,1.4,.4,1.4,0xc8b9a6,m.marble);
       k.box(x,.43,0,1.16,.075,1.16,0x574e3d,m.limestone);

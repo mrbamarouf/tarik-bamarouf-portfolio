@@ -404,7 +404,7 @@
       ],
       "walk": {
         "zone": "events",
-        "at": 318,
+        "at": 355.4,
         "side": 1,
         "motif": "beam"
       },
@@ -1312,9 +1312,9 @@
         "#d3988e"
       ],
       "walk": {
-        "zone": "towers",
-        "at": 436,
-        "side": 1,
+        "zone": "al-balad",
+        "at": 62,
+        "side": -1,
         "motif": "print"
       },
       "scenes": [
