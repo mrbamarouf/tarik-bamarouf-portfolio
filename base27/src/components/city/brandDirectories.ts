@@ -89,14 +89,20 @@ export function createBrandDirectories(
   }
 
   function addStreetDirectories(street:T.Group) {
-    const start=point(15.8),yaw=bearing(15.8);
+    // A compact suspended plaque at the entrance to the old quarter.
+    // Its supports are on the two forecourts, never in the central walk.
+    const start=point(20),yaw=bearing(20);
     const monument=new T.Group();
-    monument.position.set(start.x-4.6*Math.cos(yaw),0,start.z-4.6*Math.sin(yaw));
-    monument.rotation.y=-yaw+.42;
+    monument.position.set(start.x,0,start.z);
+    monument.rotation.y=-yaw;
     street.add(monument);
-    box(monument,bronze,0,.22,0,1.85,.44,.48);
-    box(monument,backing,0,1.14,0,1.65,1.94,.25);
-    mount(monument,"al-balad",0,1.20,.14,1.65,1.78);
+    for(const side of [-1,1]){
+      box(monument,bronze,side*5.15,.18,0,.42,.36,.42);
+      box(monument,backing,side*5.15,2.5,0,.13,4.95,.13);
+      box(monument,bronze,side*5.15,4.97,0,.23,.13,.23);
+    }
+    box(monument,bronze,0,4.94,0,10.5,.075,.08);
+    mount(monument,"al-balad",0,4.35,.055,4.55,1.11);
     const heritage=street.getObjectByName("Al Balad / Waterfront");
     if(heritage) {
       const a=mount(heritage,"waterfront",0,6.75,1.22,5.2,1.05);
