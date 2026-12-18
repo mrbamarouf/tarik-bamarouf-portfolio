@@ -175,6 +175,26 @@ export function buildConcourse(d:DistrictKit) {
       d.glow(x-.25*side,4.16,z,1.34,led);
     }
   }
+  // Exhibitor showcases and lounge alcoves remain on the outside edges.
+  // Nothing is placed in the entrance sightline or main aisle.
+  for(const side of sides){
+    for(const z of [-6.2,-11.9]){
+      const x=side*6.92;
+      b(x,.25,z,1.3,.22,1.68,0x5b5557);
+      b(x,.96,z,1.21,1.15,1.53,0x8c7869,'wood');
+      b(x,1.57,z,1.26,.075,1.58,0xe0c4a2,'metal');
+      for(const dx of [-.49,.49])for(const dz of [-.64,.64])
+        b(x+dx,2.13,z+dz,.033,1.03,.033,brass,'metal');
+      b(x,2.67,z,1.25,.085,1.58,black);
+      b(x,2.62,z,1.08,.027,1.4,pearl,'light');
+    }
+    for(const z of [-3.1,-9.3,-15.2]){
+      b(side*7.7,3.18,z,.075,1.42,2.1,0x342c36,'metal');
+      b(side*7.64,3.18,z,.035,1.3,1.98,0x65778e,'glass');
+      for(const dz of [-.99,.99])b(side*7.6,3.18,z+dz,.04,1.43,.055,champagne,'metal');
+      b(side*7.59,2.48,z,.043,.05,2.05,led,'light');
+    }
+  }
   // Suspended enamel sign, physically centered in the portal.
   const sign=sheet(1280,256,g=>{
     g.fillStyle='#16161b';g.fillRect(0,0,1280,256);

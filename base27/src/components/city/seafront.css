@@ -37,3 +37,5 @@
 
 .jc.v2 .stadium-target{display:none;z-index:0}
 .jc.v2 .stadium-target[style*='left:']{display:block}
+
+.jc.v2 .physical-door[data-physical]{z-index:1;transform:none}

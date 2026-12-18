@@ -1,4 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { targetBounds, rayHitsTarget } from './districtTargets';
+import type { CameraPose } from './framing';
 import { ArrowUp, ArrowUpLeft, ArrowUpRight, CornerDownLeft, MousePointerClick } from 'lucide-react';
 import { facadeHit, trip, selectTrip, fromRoad, toRoad, morePort, moreStage, venues, operators, fork, pier, quay, stadium, hall, seats, towers, type Trip } from './Blocks';
 
@@ -101,20 +103,22 @@ export function Seafront({ar,active,enter}:{ar:boolean;active:boolean;enter:(slu
  // state updates per frame and no drawing buffer reads.
  useLayoutEffect(()=>{
    const el=root.current,viewport=el?.parentElement;
-   if(!el||!viewport||moving||show||!active||!['pier','gate','port','back','walk'].includes(current))return;
+   if(!el||!viewport||moving||show||!active||!['pier','gate','port','hall','back','walk'].includes(current))return;
    const targets=Array.from(el.querySelectorAll<HTMLElement>('.physical-door'));
    let w=viewport.clientWidth,h=viewport.clientHeight;
    const place=()=>{
     const s=Number(viewport.dataset.distance);
     if(!Number.isFinite(s))return;
     for(const button of targets){
-     if(!button.hasAttribute('data-stadium')&&!['pier','gate','port'].includes(current))continue;
+     if(!button.hasAttribute('data-stadium')&&!['pier','gate','port','hall'].includes(current))continue;
+     const camera=viewport.dataset.camera?JSON.parse(viewport.dataset.camera) as CameraPose:undefined;
+     const kind=button.hasAttribute('data-marker')?'marker':current;
      const rect=button.hasAttribute('data-stadium')
        ? (viewport.dataset.stadium ? viewport.dataset.stadium.split(',').map(Number) : undefined)
-       : facadeHit(s,w,h,current,button.hasAttribute('data-marker'));
-     if(!rect){button.style.display='none';continue}
+       : camera?targetBounds(camera,kind,w,h):facadeHit(s,w,h,current,button.hasAttribute('data-marker'));
+     if(!rect){button.style.cssText='display:none';continue}
      const [x,y,width,height]=rect;
-     button.style.cssText='left:'+x+'px;top:'+y+'px;width:'+width+'px;height:'+height+'px';
+     button.style.cssText='left:'+x+'px;top:'+y+'px;width:'+width+'px;height:'+height+'px;transform:none';
     }
    };
    const watch=new MutationObserver(place);
@@ -137,6 +141,14 @@ export function Seafront({ar,active,enter}:{ar:boolean;active:boolean;enter:(slu
    if(!project)return;
    if(group.length>1)choose(true);else enter(item.slug);
  };
+ function physical(event:MouseEvent<HTMLButtonElement>,kind:string,callback:()=>void){
+   const viewport=root.current?.parentElement;
+   if(!viewport?.dataset.camera||event.detail===0){callback();return}
+   const rect=viewport.getBoundingClientRect(), p=JSON.parse(viewport.dataset.camera) as CameraPose;
+   if(rayHitsTarget(p,kind,event.clientX-rect.left,event.clientY-rect.top,rect.width,rect.height)){
+     callback();
+   }
+ }
  const back=current!=='walk'&&current!=='invite'&&!approach;
  const single=project&&group.length===1;
  return <div ref={root} className="district-access" data-scene={current} dir={ar?'rtl':'ltr'} hidden={!active||moving}>
@@ -146,9 +158,9 @@ export function Seafront({ar,active,enter}:{ar:boolean;active:boolean;enter:(slu
      <button data-route="towers" onClick={()=>take('towers')}><ArrowUp/><bdi>{ar?'الأبراج':'Towers'}</bdi></button>
      <button data-route="arena" onClick={()=>take('arena')}><bdi>{ar?'الستيج':'Arena'}</bdi><ArrowUpRight/></button>
    </nav>}
-   {!show&&!inside&&!stands&&current!=='port'&&<button data-stadium="" className="physical-door stadium-target" aria-label={ar?'التوجه إلى بوابة الملعب':'Approach stadium gate'} tabIndex={-1} onClick={()=>take('arena')}/>}
-   {current==='pier'&&<button data-marker="" className="physical-door" aria-label={ar?'لوحة الميناء':'Port sign'} tabIndex={-1} onClick={action}/>}
-   {(project||current==='pier')&&!show&&<button key={current} className="physical-door"  data-door={single?item.slug:undefined} aria-label={caption} tabIndex={-1} onClick={action}/>}
+   {!show&&!inside&&!stands&&current!=='port'&&<button data-stadium="" className="physical-door stadium-target" aria-label={ar?'التوجه إلى بوابة الملعب':'Approach stadium gate'} tabIndex={-1} onClick={e=>physical(e,'stadium',()=>take('arena'))}/>}
+   {current==='pier'&&<button data-marker="" className="physical-door" aria-label={ar?'لوحة الميناء':'Port sign'} tabIndex={-1} onClick={e=>physical(e,'marker',action)}/>}
+   {(project||approach)&&!show&&<button key={current} className="physical-door"  data-door={single?item.slug:undefined} aria-label={caption} tabIndex={-1} data-physical={current} onClick={e=>physical(e,current,action)}/>}
    {(back||gate)&&!show&&<div className="place-controls">
      <div className="local-actions">
       <button className="go-fork" onClick={leave}><CornerDownLeft size={15}/>{trip==='port'?(ar?'رجوع للممشى':'Back to promenade'):trip==='arena'?(ar?'رجوع للبوابة':'Back to gate'):(ar?'رجوع للميناء':'Back to port')}</button>

@@ -5,6 +5,7 @@ import { heritageDoor } from "./heritage";
 import { yachts } from "./waterfront";
 import { point, plots, streetLength as END, zoneAt, isVenue } from "./road3";
 import { frontage } from "./lens3";
+import { addDistrictGateways } from "./districtGateways";
 import { addPublicRealm } from "./masterPublicRealm";
 
 // Metres along the curve and signed offset to the right of the pedestrian.
@@ -105,6 +106,12 @@ function paving(stage: T.Group, m: Palette) {
       0.063 * Math.sin(0.48 * s + 0.115 * d) + 0.041 * Math.cos(0.19 * s - 0.47 * d);
     tint.copy(warm).lerp(blue, smooth(s, 89, 197) * 0.64 + 0.29 * shade);
     tint.multiplyScalar(1.08 + variation - shade * (0.47 - lift));
+    const industry = smooth(s,493,516)-smooth(s,583,602);
+    const airport = smooth(s,584,607)-smooth(s,632,651);
+    const legal = smooth(s,636,657);
+    tint.lerp(new T.Color(0x999b92),industry*.75);
+    tint.lerp(new T.Color(0x8d9ca6),airport*.63);
+    tint.lerp(new T.Color(0xe9d9bf),legal*.58);
     colors.push(tint.r, tint.g, tint.b);
     return [x, y, z, x / 3.8, z / 3.8];
   });
@@ -180,7 +187,19 @@ function footings(stage: T.Group) {
   stage.add(base);
 }
 
+// The door's swept forecourt must remain clear. Furniture is placed
+// in the inter-building space (including the crown clearance of palms).
+function clearAddress(s:number,d:number,radius:number){
+  if (Math.abs(d)<3.6+radius) return false;
+  return !plots.some(p=>p.slug&&p.side===Math.sign(d)&&Math.abs(p.at-s)<(zoneAt(p.at)==="industrial"?11:7.4)+radius);
+}
+function furnitureAddress(s:number,d:number,radius:number){
+  for(const shift of [0,-3,3,-6,6,-9,9])if(clearAddress(s+shift,d,radius))return s+shift;
+}
 function seat(k: Build, m: Palette, s: number, d: number) {
+  const free = furnitureAddress(s,d,1.3);
+  if(free===undefined)return;
+  s=free;
   const { at, yaw } = frame(s),
     side = Math.sign(d);
   const [x, , z] = at(d);
@@ -207,6 +226,9 @@ function seat(k: Build, m: Palette, s: number, d: number) {
 }
 
 function planter(k: Build, m: Palette, s: number, d: number) {
+  const free = furnitureAddress(s,d,1.45);
+  if(free===undefined)return;
+  s=free;
   const { at, yaw } = frame(s);
   const [x, , z] = at(d);
   k.shadow(x, z, 2.55, 4.1);
@@ -235,6 +257,9 @@ function planter(k: Build, m: Palette, s: number, d: number) {
 }
 
 function lamp(k: Build, m: Palette, s: number, d: number, modern = false) {
+  const free = furnitureAddress(s,d,0.35);
+  if(free===undefined)return;
+  s=free;
   const { at, yaw } = frame(s);
   const [x, , z] = at(d);
   k.shadow(x, z, 1.35, 1.35);
@@ -369,7 +394,7 @@ function oldTown(stage: T.Group, k: Build, m: Palette) {
         { at, yaw } = frame(s);
       const rows = 2 + ((i + (side > 0 ? 1 : 0)) % 3),
         h = 3.3 * rows + 3.45;
-      const face = 14.2 + 0.86 * Math.sin(i * 7 + side);
+      const face = 16.35 + 0.86 * Math.sin(i * 7 + side);
       const finish = i % 3 ? 0xffefd8 : 0xe5cdad;
       const timber = i % 4 === 0 ? 0x38746d : i % 2 ? 0x7d533d : 0x5e412f;
       k.box(...at(side * (face + 3.4), h / 2), 6.8, h, 12.2, finish, m.stucco, yaw);
@@ -464,9 +489,9 @@ function oldTown(stage: T.Group, k: Build, m: Palette) {
     [94, -1],
     [104, 1],
   ]) {
-    lamp(k, m, s, side * 5.56);
-    planter(k, m, s - 2.15, side * 5.78);
-    if (s % 2 === 0) seat(k, m, s - 2.14, side * 7.89);
+    lamp(k, m, s, side * 6.9);
+    planter(k, m, s - 2.15, side * 7.8);
+    if (s % 2 === 0) seat(k, m, s - 2.14, side * 8.45);
   }
   for (const [s, d] of [
     [6, -9],
@@ -474,7 +499,9 @@ function oldTown(stage: T.Group, k: Build, m: Palette) {
     [72, 9],
     [108, 9],
   ]) {
-    const [x, , z] = P(s, d);
+    const free = furnitureAddress(s,d,2.6);
+    if(free===undefined)continue;
+    const [x, , z] = P(free, d);
     k.palm(x, z, 5.8 + 0.5 * Math.sin(s));
   }
   gate(stage, k, m);
@@ -527,10 +554,12 @@ function promenade(stage: T.Group, k: Build, m: Palette) {
     if (i < 6 && !overPier(s + 8)) seat(k, m, s + 8, -5.61);
   }
   for (const s of [130, 150, 170, 190, 210, 230]) {
-    planter(k, m, s, 6.7);
-    lamp(k, m, s + 2.4, 7.14);
-    const [x, , z] = P(s, 10.75);
-    k.palm(x, z, 5.89);
+    if(clearAddress(s,6.7,2.0))planter(k, m, s, 6.7);
+    if(clearAddress(s+2.4,7.14,1.3))lamp(k, m, s + 2.4, 7.14);
+    if(clearAddress(s,10.75,2.6)){
+      const [x, , z] = P(s, 10.75);
+      k.palm(x, z, 5.89);
+    }
   }
   // Tensioned shade membranes, alternating high and low corners. All their
   // supports stay on the waterside, leaving the route and the signs clear.
@@ -636,12 +665,12 @@ function promenade(stage: T.Group, k: Build, m: Palette) {
   for (let s = 132; s <= 232; s += 12.5) {
     const { at, yaw } = frame(s),
       h = 5.61 + 1.32 * Math.sin(s);
-    k.box(...at(18.43, h / 2), 7.9, h, 14.85, shell, m.stucco, yaw);
-    k.box(...at(18.43, h), 8.71, 0.22, 15.24, sand, m.marble, yaw);
+    k.box(...at(21.5, h / 2), 7.9, h, 14.85, shell, m.stucco, yaw);
+    k.box(...at(21.5, h), 8.71, 0.22, 15.24, sand, m.marble, yaw);
     for (const a of [-4.75, -1.6, 1.6, 4.75]) {
-      k.box(...at(14.4, 1.92, a), 0.15, 3.84, 2.71, 0x354858, m.mirror, yaw);
-      k.box(...at(14.23, 2.02, a - 1.41), 0.55, 4.03, 0.31, sand, m.marble, yaw);
-      k.box(...at(14.21, 3.91, a), 0.26, 0.067, 2.71, 0xffd6a8, m.warm, yaw);
+      k.box(...at(17.47, 1.92, a), 0.15, 3.84, 2.71, 0x354858, m.mirror, yaw);
+      k.box(...at(17.30, 2.02, a - 1.41), 0.55, 4.03, 0.31, sand, m.marble, yaw);
+      k.box(...at(17.28, 3.91, a), 0.26, 0.067, 2.71, 0xffd6a8, m.warm, yaw);
     }
   }
 }
@@ -774,7 +803,7 @@ function plaza(k: Build, m: Palette) {
           yaw,
         );
       }
-      if (s === 239 || (s > 257 + extension && s < 349 + extension && Math.floor(s) % 2 === 1)) {
+      if (clearAddress(s,12.26*side,2.15) && (s === 239 || (s > 257 + extension && s < 349 + extension && Math.floor(s) % 2 === 1))) {
         const [x, , z] = at(12.26 * side, 0.04, 1.54);
         k.palm(x, z, 5.77 + Math.cos(s) * 0.34);
       }
@@ -832,7 +861,7 @@ function plaza(k: Build, m: Palette) {
     tower(256 + extension + i * 22, 21.75, 10.2, 37 + ((27 * i) % 42), 11 - i);
   }
   tower(360 + extension, -33, 12, 46, 2);
-  tower(360 + extension + 5, 33, 15, 59, 5);
+  tower(360 + extension - 9, 36, 15, 59, 5);
   const end = frame(360 + extension + 13);
   for (let i = 0; i < 5; i++) {
     const w = 17 - i * 3.3,
@@ -891,6 +920,7 @@ export function addStreet(stage: T.Group, m: Palette) {
   plaza(towers, m);
   towers.finish();
   addPublicRealm(stage, m);
+  addDistrictGateways(stage, m);
 }
 
 import {extension} from "./Blocks";

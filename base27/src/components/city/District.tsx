@@ -115,7 +115,7 @@ export function District({
         deadline = window.setTimeout(timeout, 15000);
       else timeout();
     }, (initial.current.distance ? 50000 : 17500));
-    function present({ doors: visible, timings }: WalkReply, frame: WalkFrame) {
+    function present({ doors: visible, timings, pose, framing }: WalkReply, frame: WalkFrame) {
       // Acknowledge the actual painted frame, not where the user has scrolled
       // in the meantime. This keeps the touch regions attached to their shops.
       if (!visible || disposed) return;
@@ -133,7 +133,10 @@ export function District({
         window.clearTimeout(deadline);
       }
       if (!status.current.active) return;
-      const stadium = stadiumProjection(frame.p, frame.w, frame.h);
+      const painted = pose ?? frame.p;
+      const stadium = stadiumProjection(painted, frame.w, frame.h);
+      stage.dataset.framing = framing ? JSON.stringify(framing) : "";
+      stage.dataset.camera = JSON.stringify(painted);
       stage.dataset.stadium = stadium?.join(",") ?? "";
       stage.dataset.distance = frame.p.s.toFixed(4);
       stage.dataset.zone = frame.p.zone;

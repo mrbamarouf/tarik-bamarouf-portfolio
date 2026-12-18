@@ -71,71 +71,129 @@ export function seasideRoof(k: Kit, m: Finishes, id: string, top: number) {
   }
 }
 
+// A clear-glazed production bay is modelled as an actual shell, with
+// independent interior equipment behind the facade. The existing case study
+// and its branded reception remain at the original portal.
 export function factory(k: Kit, m: Finishes, id: string, top: number) {
-  const { box, put, beam, cylinder } = k;
-  const jorof = id === "jorof", pakman = id === "pakman";
-  const color = jorof ? 0xb8cbd0 : pakman ? 0xc5ad86 : 0x8c9c9c;
-  const accent = jorof ? 0x277d9d : pakman ? 0x9b652d : 0x295b57;
-  // The administration entrance fronts a genuine deep industrial hall.
-  const w = 18, d = 13, z = -9.1, h = top + (pakman ? .7 : 1.2);
-  box(0, .12, z, w + .5, .24, d + .5, 0xb5b2a8, m.limestone);
-  box(0, h / 2, z, w, h, d, color, m.metal);
-  for (const x of sides) {
-    const px = x * (w/2+.055);
-    for (let i = 0; i < 37; i++) box(px, h/2, z-d/2+.18+i*.35, .08, h-.35, .105, color, m.metal);
-    box(px, .82, z, .15, 1.64, d, 0x8b8e88, m.plaster);
-    box(px, h-.47, z, .15, .45, d, accent, m.metal);
-    for (const zz of [-5.5,-10.2,-14]) {
-      box(px, h-1.35, zz, .11, 1.16, 2.9, 0x91afb7, m.curtain);
-      box(px+x*.07, h-1.35, zz, .06, 1.22, .07, 0x50636a, m.metal);
+  const { box, put, beam, cylinder }=k;
+  const water=id==="jorof", packaging=id==="pakman";
+  const steel=0xa6b7bb, dark=0x3f5058, paper=0xc39c65;
+  const accent=water?0x377b9d:packaging?0xb07c43:0x38645d;
+  const w=water?17.4:packaging?19.2:16.6, d=water?13.6:packaging?14.7:13.2;
+  const z=-9.7,h=water?top+1.25:packaging?top+.48:top+2.4;
+  const half=w/2, wing=(half-4.25)/2, wingX=4.25+wing;
+  box(0,.11,z,w+.6,.22,d+.6,0x9b9b92,m.plaster);
+  box(0,h/2,z-d/2,w,h,.22,0xc2c3bc,m.metal);
+  for(const side of sides){
+    box(side*half,h/2,z,.2,h,d,water?0xbfcfd1:packaging?0xc9b28f:0x8b9d99,m.metal);
+    box(side*half,.31,z,.26,.62,d,0x898e87,m.plaster);
+    for(let f=-d/2+.25;f<d/2;f+=.37)
+      box(side*(half+.13),h*.55,z+f,.07,h-.8,.085,water?0xc0cdd0:packaging?0xb8a17e:0x9faca8,m.metal);
+    box(side*wingX,h-1.02,-3.08,wing*2,2.04,.19,accent,m.metal);
+    box(side*wingX,4.07,-3.06,wing*2+.09,.22,.24,steel,m.metal);
+    // Outer loading dock portal is open to the visible equipment.
+    const px=side*wingX;
+    box(px,.32,-2.43,wing*2,.64,1.55,0xb5b3a8,m.plaster);
+    box(px,.652,-2.43,wing*2+.1,.035,1.62,0xd0c7b3,m.marble);
+    box(px,.32,-1.64,wing*2,.18,.13,0x494e50,m.metal);
+    for(const dx of [-wing+.08,wing-.08]){
+      box(px+dx,2.15,-2.96,.18,3.08,.25,accent,m.metal);
+      box(px+dx,.87,-1.56,.11,.9,.11,0xe0ac47,m.metal);
     }
+    box(px,4.18,-2.33,wing*2+.33,.14,1.55,accent,m.metal);
+    box(px,4.05,-1.61,wing*2+.14,.046,.065,0xffe5b8,m.warm);
   }
-  // The front wings are service bays and factory machinery, not more projects.
-  for (const x of [-6.3,6.3]) {
-    box(x, 2.1, -2.52, 3.8, 4.2, .14, accent, m.metal);
-    if (pakman) {
-      box(x, 1.88, -2.4, 3.25, 3.7, .07, 0x687271, m.metal);
-      for (let i=0;i<24;i++) box(x,.13+i*.15,-2.34,3.25,.035,.06,0x9fa5a1,m.metal);
-      box(x,.36,-1.67,3.75,.72,1.44,0x9c9b92,m.plaster);
-      for (let i=0;i<4;i++) for(let j=0;j<3-i*.5;j++)
-        box(x-.87+j*.61,.78+i*.43,-1.6,.56,.42,.54,0xc5a276,m.wood);
-    } else {
-      box(x, 2.36, -2.43, 3.55, 2.75, .095, 0x67808a, m.curtain);
-      for(let i=-2;i<=2;i++) box(x+i*.7,2.36,-2.34,.064,2.8,.11,0x53636a,m.metal);
-      for(let i=0;i<4;i++) {
-        const px=x-1.15+i*.76;
-        put(cylinder,m.metal,jorof?0xb6d9e7:0xb1a593,px,1.02,-1.42,.29,1.48,.29);
-        put(cylinder,m.metal,accent,px,1.77,-1.42,.31,.075,.31);
+  const sphere=new T.SphereGeometry(1,28,14);
+  const tank=(x:number,y:number,z:number,r:number,length:number,color:number)=>{
+    put(cylinder,m.metal,color,x,y,z,r,length,r);
+    for(const side of sides)put(sphere,m.metal,color,x,y+side*length/2,z,r,r*.43,r);
+    for(const dy of [-length*.31,length*.31])put(cylinder,m.metal,steel,x,y+dy,z,r+.035,.07,r+.035);
+  };
+  // Batching each class of component keeps all equipment in the 3D scene
+  // without one draw call per bottle, cardboard box, or paint tin.
+  if(water){
+    box(0,h+.09,z,w+.3,.18,d+.3,0xd0d6d4,m.metal);
+    for(const side of sides){
+      const x=side*wingX;
+      // An above-ground filtration tank, with its own support and pipework.
+      const tx=side*(half-.85),tz=-4.8;
+      tank(tx,3.48,tz,1.08,4.58,0xc9d6da);
+      for(const dx of [-.66,.66])box(tx+dx,.75,tz,.18,1.5,.18,dark,m.metal);
+      beam([tx,5.9,tz],[tx,6.5,tz],.19,accent,m.metal);
+      beam([tx,6.5,tz],[x,6.5,-6.9],.19,accent,m.metal);
+      beam([x,6.5,-6.9],[x,1.5,-6.9],.19,accent,m.metal);
+      // Stainless bottling conveyor; transparent containers and cap rails.
+      box(x,1.08,-3.73,wing*2-.42,.19,2.2,steel,m.metal);
+      for(const dz of [-4.6,-3.1])box(x,1.2,dz,wing*2-.44,.15,.045,accent,m.metal);
+      for(let i=0;i<8;i++)for(const zz of [-3.3,-3.8,-4.3]){
+        const bx=x-wing+.27+i*(wing*2-.54)/7;
+        put(cylinder,m.glass,0x98bfdb,bx,1.49,zz,.11,.40,.11);
+        put(cylinder,m.metal,0xe0eef3,bx,1.73,zz,.068,.075,.068);
+        put(cylinder,m.metal,accent,bx,1.48,zz,.112,.1,.112);
       }
+      box(x,2.49,-3.91,wing*2-.64,.16,1.42,steel,m.metal);
+      for(let i=0;i<5;i++)put(cylinder,m.metal,steel,x-wing+.42+i*(wing*2-.84)/4,2.16,-3.9,.036,.55,.036);
+      box(x,2.685,-3.91,wing*2-.64,.22,1.42,accent,m.metal);
+      tank(side*5.2,h+1.35,-10.1,.85,2.1,0xcfdbda);
     }
-    box(x,4.36,-2.05,4.04,.19,1.45,accent,m.metal);
-    box(x,4.21,-1.37,3.45,.045,.047,0xffe4bd,m.warm);
-  }
-  if (pakman) {
-    // Sawtooth clerestories and corrugated roof sheets.
+    box(0,h+.44,-9.7,8.6,.66,5.4,0x70939d,m.curtain);
+    for(let x=-4;x<=4;x+=.85)box(x,h+.45,-6.95,.07,.69,.12,steel,m.metal);
+  }else if(packaging){
+    // Three sawtooth workshops, visibly distinct from a chemical plant.
     for(let i=0;i<3;i++){
-      const zz=z-5.3+i*4.1;
-      const roof = new T.BoxGeometry(w+.4,.19,4.4);
-      put(roof,m.metal,0xb6aa95,0,h+.65,zz,1,1,1,-.32);
-      box(0,h+.49,zz+1.95,w,.98,.14,0x87a5aa,m.curtain);
-      for(let x=-8.4;x<9;x+=1.2) box(x,h+.49,zz+1.85,.07,1.03,.12,0x6f7374,m.metal);
+      const zz=-5.2-i*4.65;
+      const g=new T.BoxGeometry(w+.42,.21,4.85);
+      put(g,m.metal,0xc1b5a2,0,h+.78,zz,1,1,1,-.32);
+      box(0,h+.67,zz+2.25,w,1.64,.16,0x8ea6a8,m.curtain);
+      for(let x=-9;x<=9;x+=1.2)box(x,h+.67,zz+2.16,.07,1.6,.13,0x717775,m.metal);
     }
-  } else {
-    box(0,h+.09,z,w+.3,.18,d+.3,0xc9cdca,m.metal);
-    for(const x of [-6,0,6]){
-      box(x,h+.33,z,2.2,.48,6.6,accent,m.metal);
-      for(let i=0;i<9;i++) box(x,h+.58,z-2.7+i*.66,1.9,.06,.29,0x8ca9b0,m.curtain);
+    // The left bay is a dispatch dock with corrugated shipping cases.
+    const x=-wingX;
+    for(let row=0;row<3;row++)for(let col=0;col<4-row;col++){
+      const bx=x-1.2+col*.82,by=.95+row*.57;
+      box(bx,by,-2.45,.76,.54,.78,paper,m.wood);
+      box(bx,by+.273,-2.45,.075,.012,.78,0xb48754,m.wood);
+      box(bx-.175,by-.06,-2.05,.23,.15,.014,0xe4dac1,m.enamel);
     }
-    // Stainless water treatment vessels and pigment/mixing silos respectively.
-    for(const x of [-6.45,6.45]) {
-      const sy = h + (jorof ? 1.78 : 2.35);
-      const r = jorof ? .72 : 1.02;
-      put(cylinder,m.metal,jorof?0xc0d4d9:0x8a9a94,x,sy,z-4,r,jorof?2.8:3.95,r);
-      put(new T.SphereGeometry(1,24,12),m.metal,0xc7d1ce,x,sy+(jorof?1.4:1.98),z-4,r,.33,r);
-      beam([x,sy,z-3],[x,sy+.05,z-1.5],.13,accent,m.metal);
-      beam([x,sy,z-1.5],[x,h+.3,z-1.5],.13,accent,m.metal);
-      for(let j=0;j<7;j++) box(x+r+.12,h+.35+j*.31,z-3.8,.08,.045,.36,0x95a4a7,m.metal);
+    // Right bay contains folding and sealing equipment with guarded rollers.
+    const bx=wingX;
+    box(bx,1.22,-3.78,3.7,.2,1.65,0x62696a,m.metal);
+    for(let i=0;i<13;i++)put(cylinder,m.metal,steel,bx-1.53+i*.255,1.38,-3.78,.072,1.5,.072,Math.PI/2);
+    box(bx,2.26,-4.07,2.25,1.64,1.43,0xa8a9a4,m.metal);
+    box(bx,2.26,-3.33,1.78,.91,.055,0x354345,m.glass);
+    for(const dx of [-.92,.92])box(bx+dx,2.26,-3.29,.09,1.18,.09,0xe3b866,m.metal);
+    box(bx+.92,1.86,-3.21,.27,.29,.15,0x212c32,m.metal);
+    for(let i=0;i<3;i++)box(bx+.92,1.79+i*.075,-3.12,.07,.04,.02,i===0?0xc44439:0x5aaf65,m.warm);
+    for(let i=0;i<3;i++)box(bx-1.1+i*.86,1.63,-3.78,.74,.39,.72,paper,m.wood);
+  }else{
+    // NOORIX has a bulk mixing annex and separate tint/batch filling line.
+    box(0,h+.12,z,w+.3,.24,d+.3,0xbec5bd,m.metal);
+    const pigments=[0x8f5f45,0x577e8c,0xd2b86a,0x7b9a88,0xb7b6ab];
+    for(const side of sides){
+      const x=side*wingX,tx=side*(half-1.05);
+      tank(tx,4.0,-4.9,1.19,5.3,0xaab8ae);
+      put(cylinder,m.metal,accent,tx,4.1,-4.9,1.21,.44,1.21);
+      beam([tx,7.15,-4.9],[tx,7.65,-4.9],.22,dark,m.metal);
+      beam([tx,7.65,-4.9],[x,7.65,-8.3],.22,accent,m.metal);
+      beam([x,7.65,-8.3],[x,2.2,-8.3],.22,accent,m.metal);
+      for(let i=0;i<11;i++)box(tx+side*1.35,.61+i*.58,-4.85,.082,.055,.48,steel,m.metal);
+      box(x,1.03,-3.8,wing*2-.4,.21,1.9,dark,m.metal);
+      for(let row=0;row<2;row++)for(let i=0;i<5;i++){
+        const px=x-wing+.42+i*(wing*2-.84)/4,pz=-3.2-row*.7;
+        put(cylinder,m.metal,pigments[i],px,1.48,pz,.28,.64,.28);
+        put(cylinder,m.metal,0xd8d9cf,px,1.82,pz,.3,.06,.3);
+        box(px,1.49,pz+.282,.24,.19,.018,0xe0d9c5,m.enamel);
+      }
+      box(x,2.84,-4.13,wing*2-.55,.28,1.06,accent,m.metal);
+      for(let i=0;i<3;i++)put(cylinder,m.metal,steel,x+(i-1)*.86,2.3,-4.13,.08,.75,.08);
+      tank(side*5.2,h+1.45,-10.1,1.04,2.45,0x9caeaa);
     }
+    for(const side of sides)box(side*6.6,2.48,-2.94,1.45,2.43,.065,0x557370,m.glass);
+  }
+  // Roof seam, downspouts, and access markers belong to each plant.
+  for(const side of sides) {
+    box(side*half,h+.05,z,.24,.15,d+.3,accent,m.metal);
+    beam([side*(half+.15),.38,-3.32],[side*(half+.15),h-.2,-3.32],.085,dark,m.metal);
   }
 }
 
@@ -156,25 +214,53 @@ export function aviationOffice(k: Kit, m: Finishes, top: number) {
 }
 
 export function legalOffice(k: Kit, m: Finishes, id: string, top: number) {
-  const { box, beam } = k;
-  const classical = id === "osama-bin-mahfouz-law-firm";
-  const h=classical?9.6:7.6, tone=classical?0xd8cabc:0x6e7f7d;
-  box(0,top+h/2,-3.4,8.25,h,6.5,tone,classical?m.limestone:m.marble);
-  for(let y = top+1.47;y<top+h-1;y+=3.02){
-    for(const x of [-2.72,0,2.72]){
-      box(x,y,-.12,2.22,2.37,.08,0x49636c,m.curtain);
-      box(x,y-1.21,.035,2.43,.12,.31,0xc3b5a1,m.marble);
-      if(classical) box(x,y+1.24,.03,2.43,.15,.24,0xe7dacc,m.limestone);
-      else beam([x-1.1,y-1.19,.04],[x-1.1,y+1.2,.04],.065,0x9fa7a2,m.metal);
-    }
-  }
-  for(const x of [-4.05,-1.38,1.38,4.05]){
-    box(x,top+h/2,.04,classical?.37:.15,h,.33,tone,classical?m.limestone:m.metal);
+  const { box, beam, put, cylinder } = k;
+  const classical=id==="osama-bin-mahfouz-law-firm";
+  const h=classical?9.3:7.5,w=classical?10.6:10.2,stone=classical?0xd9c6ac:0xb9b8ae;
+  const trim=classical?0xf1e0c7:0xd5c9b5;
+  // Single monumental portico. The independent glass entrance remains at
+  // grade between the two outer columns, beneath the client's real sign.
+  box(0,top+h/2,-3.7,w,h,7.2,stone,m.limestone);
+  for(const x of [-3.55,0,3.55])for(let y=top+1.46;y<top+h-1.2;y+=3){
+    box(x,y,-.08,2.25,2.23,.07,0x536873,m.curtain);
+    box(x,y-1.17,.07,2.65,.16,.34,trim,m.marble);
     if(classical){
-      box(x,top+.2,.12,.65,.4,.62,0xd6c5b2,m.marble);
-      box(x,top+h-.26,.12,.65,.52,.62,0xd6c5b2,m.marble);
+      box(x,y+1.18,.04,2.58,.19,.35,trim,m.limestone);
+      for(let i=0;i<9;i++){
+        const a=i*Math.PI/9,b=(i+1)*Math.PI/9;
+        beam([x+1.13*Math.cos(a),y+1.13*Math.sin(a),.14],[x+1.13*Math.cos(b),y+1.13*Math.sin(b),.14],.11,trim,m.marble);
+      }
     }
   }
-  box(0,top+h,-3.3,8.9,.35,7.04,tone,m.marble);
-  box(0,top+h+.29,-3.3,8.6,.27,6.78,0xad9f90,m.limestone);
+  for(const side of sides) {
+    const x=side*(w/2-.38);
+    box(x,.24,.64,1.23,.48,1.17,trim,m.marble);
+    if(classical){
+      put(cylinder,m.limestone,stone,x,(top+h)/2,.64,.41,top+h-.7,.41);
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6;
+        put(cylinder,m.limestone,trim,x+.41*Math.sin(a),(top+h)/2,.64+.41*Math.cos(a),.042,top+h-1.18,.042);
+      }
+      for(const y of [.56,top+h-.29])put(cylinder,m.marble,trim,x,y,.64,.59,.19,.59);
+    }else{
+      box(x,(top+h)/2,.54,.64,top+h-.46,.69,stone,m.marble);
+      for(const dx of [-.2,0,.2])box(x+dx,(top+h)/2,.9,.035,top+h-1.08,.05,trim,m.limestone);
+      box(x,top+h-.2,.6,1.03,.4,1.04,trim,m.marble);
+    }
+    box(x,3.78,.75,.16,.74,.11,0x927a55,m.metal);
+    box(x,3.8,.825,.085,.55,.035,0xffdeb0,m.warm);
+  }
+  box(0,top+h+.18,-3.16,w+.65,.36,8.3,trim,m.marble);
+  box(0,top+h+.65,-3.16,w+.42,.58,8.02,stone,m.limestone);
+  box(0,top+h+.99,-3.16,w+.75,.14,8.22,trim,m.marble);
+  if(classical) {
+    const points=new T.Shape();
+    points.moveTo(-5.7,0);points.lineTo(0,1.57);points.lineTo(5.7,0);points.closePath();
+    const tympanum=new T.ExtrudeGeometry(points,{depth:.7,bevelEnabled:false});
+    put(tympanum,m.limestone,stone,0,top+h+1.05,-.42,1,1,1);
+    for(const side of sides)beam([side*5.7,top+h+1.05,.33],[0,top+h+2.62,.33],.2,trim,m.marble);
+  }else{
+    box(0,top+h+1.27,-3.55,w-1.2,.45,6.7,0x827c70,m.marble);
+    box(0,top+h+1.55,-3.55,w-1,.12,7.05,trim,m.marble);
+  }
 }

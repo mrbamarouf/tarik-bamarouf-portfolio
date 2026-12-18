@@ -10,6 +10,7 @@ import { buildShop } from "./facades3";
 import { makeSign } from "./signage5";
 import { roomUrl } from "./exposures5";
 import { frontage } from "./lens3";
+import { frameStorefronts, measureStorefront, type CameraPose, screenBounds } from "./framing";
 import plans from "./streetMaps.json";
 import { residency } from "./streetDetail";
 import type { Tenant, camera } from "./route";
@@ -30,7 +31,7 @@ export type WalkFrame = {
 };
 type DoorPlacement = { index: number; box: string; plaque: string; tin?: string };
 type Timings = Record<string, { at: number; duration: number }>;
-export type WalkResult = { doors: DoorPlacement[]; timings?: Timings };
+export type WalkResult = { doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
 export type WalkReply = Partial<WalkResult> & { wake?: boolean; error?: string };
 
 export function createWalk(
@@ -188,8 +189,10 @@ export function createWalk(
     const { sign, relief } = makeSign(shop, entry, env.night, maps.front, maps.stock);
     shop.group.updateMatrixWorld(true);
     const spill = new T.Vector3(0, 3.54, 2.19).applyMatrix4(shop.group.matrixWorld);
-    return { index, at, shop, sign, maps, relief, spill };
+    const frame = measureStorefront(shop.group, at, entry.slug, plot.zone === "towers");
+    return { index, at, shop, sign, maps, relief, spill, frame };
   });
+  const frames = stores.map(s=>s.frame);
   let compiling = false,
     prepared = false;
   let lastFrame = 0,
@@ -222,7 +225,7 @@ export function createWalk(
   const pixels = limited ? 3100000 : touch ? 5400000 : 3840 * 2160;
   const movingPixels = limited ? 1220000 : touch ? 1850000 : 3700000;
   let width = 0,
-    height = 0;
+    height = 0, lastFocal = 0;
   const sunOffset = new T.Vector3(-47, 30, -23);
   const a = new T.Vector3(),
     b = new T.Vector3(),
@@ -237,6 +240,8 @@ export function createWalk(
     reduced,
   }: WalkFrame): WalkResult | undefined {
     if (stopped || !w || !h) return;
+    const framed = frameStorefronts(p, frames, w,h);
+    p = framed.pose;
     if (missingFinish) throw Error("City material unavailable");
     const now = performance.now(),
       elapsed = now - lastFrame;
@@ -280,6 +285,9 @@ export function createWalk(
       const native = Math.min(devicePixelRatio || 1, 3);
       const dpr = Math.max(0.75, Math.min(native, Math.sqrt(budget / (w * h))) * scaleFactor);
       renderer.setDrawingBufferSize(w,h,Math.max((dpr), touch && scaleFactor===1 && w*h<680000 ? 1.275 : 0.85));
+    }
+    if (lastFocal !== p.focal || lens.aspect !== w/h) {
+      lastFocal = p.focal;
       lens.aspect = w / h;
       lens.fov = (2 * Math.atan(h / (2 * p.focal)) * 180) / Math.PI;
       lens.updateProjectionMatrix();
@@ -442,9 +450,9 @@ export function createWalk(
       firstFrame = false;
       timings.firstRender = interval(renderStart);
       timings.prepare = interval(start);
-      return { doors, timings };
+      return { doors, timings, pose:p, framing:framed.framing };
     }
-    return { doors };
+    return { doors, pose:p, framing:framed.framing };
   }
   function destroy() {
     stopped = true;
