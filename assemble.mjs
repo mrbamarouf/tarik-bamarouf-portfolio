@@ -30,7 +30,16 @@ const preloadArabic='<script>try{if(localStorage.getItem("tarik-bamarouf-languag
 const workerFile=readdirSync(target+'/assets').find(f=>/^walk[.]worker-[\w-]+[.]js$/.test(f));
 if(!workerFile)throw Error("Missing city worker");
 const workerURL='/assets/'+workerFile;
-const housePack=json("base27/src/components/city/housePack.json");
+const plazaWorker=readdirSync(target+'/assets').find(f=>/^house[.]worker-[\w-]+[.]js$/.test(f));
+if(!plazaWorker)throw Error("Missing plaza worker");
+// Let the renderer that will consume the bytes fetch them once, during the signature.
+const earlyPlaza=`<script>(()=>{try{
+ if(location.hash||typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
+ const w=new Worker("/assets/${plazaWorker}",{type:"module"});
+ window.__plazaWorker=w;
+ const discard=()=>{if(window.__plazaWorker===w){delete window.__plazaWorker;w.terminate()}};
+ w.onerror=discard;w.postMessage({warm:true});setTimeout(discard,15000);
+}catch{}})()</script>`;
 // Let the worker own its request, deadline and recovery. Transferable stream
 // bridges can stall when Safari suspends the document or the sender's queue.
 const earlyWorker='<script>(()=>{try{if(location.hash!=="#city"&&!location.hash.startsWith("#door-"))return;if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};if(location.hash==="#city")w.postMessage({warm:true});setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},15000)}catch{}})()</script>';
@@ -72,7 +81,7 @@ const recoveryScript=`<script>(()=>{
 })()</script>`;
 for(const name of ['played','classic','city','arrival-played']){
  const page=target+'/_'+name+'.html';
- writeFileSync(page,read(page).replace('</head>',preloadArabic+((name==='city'||name==='arrival-played')?earlyWorker+recoveryScript+("<script>if(!location.hash){const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href="+JSON.stringify(housePack.url)+";document.head.appendChild(l)}</script>"):'')+'</head>'));
+ writeFileSync(page,read(page).replace('</head>',preloadArabic+((name==='city'||name==='arrival-played')?earlyWorker+recoveryScript+earlyPlaza:'')+'</head>'));
 }
 for(const dep of Object.keys(json('package.json').dependencies)){
  cpSync('node_modules/'+dep+'/LICENSE',target+'/licenses/'+dep.split('/').pop()+'.txt');

@@ -297,7 +297,7 @@ export function City() {
       {ready&&showHouse&&<HouseWalk
         night={night} opening={opening} active={true} room={housePage} initialRoom={housePage}
         cityJourney={cityJourney} classicJourney={classicJourney} startClassic={startClassic} finishClassic={finishClassic} cityReady={cityReady} startCity={startCity} finishCity={finishCity} cancelCity={cancelCity}
-        goRoom={room=>go(roomPaths[room])} arrival={returnArrival} dismiss={dismiss} live={houseLive} plazaRequest={plazaRequest}
+        goRoom={room=>go(roomPaths[room])} leaveRoom={()=>{history.replace(publicUrl("/"),{});history.flush();}} arrival={returnArrival} dismiss={dismiss} live={houseLive} plazaRequest={plazaRequest}
       />}
       {home || housePage ? null : work ? (
         <Directory key={String(ready)} live={live} visit={visit} enter={enter} />
