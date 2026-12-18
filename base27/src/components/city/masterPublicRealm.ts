@@ -3,11 +3,11 @@ import { kit } from "./architecture";
 import type { Finishes } from "./finishes4";
 import { point, plots } from "./road3";
 import { bearing } from "./lens3";
-import { textureLoader } from "./textureLoader";
+import type { Loader } from "./textureLoader";
 
 type Kit = ReturnType<typeof kit>;
 
-function aircraft(k: Kit, m: Finishes, manager: T.LoadingManager) {
+function aircraft(k: Kit, m: Finishes, loader: Loader) {
   const { box, put, beam, cylinder } = k;
   // A static, full-scale regional jet on a display apron, facing the road.
   // The tapered cross sections create a continuous aerodynamic fuselage.
@@ -16,7 +16,6 @@ function aircraft(k: Kit, m: Finishes, manager: T.LoadingManager) {
   // Saudia's current green/blue livery, using the published 2023 bilingual
   // wordmark (Wikimedia Commons: Saudia wordmark logo.svg). Texture is baked
   // in advance so the original aircraft geometry and static batching remain.
-  const loader = textureLoader(manager);
   const paint = loader.load("/walk/v4/saudia-fuselage.webp");
   paint.colorSpace = T.SRGBColorSpace;
   paint.anisotropy = 8;
@@ -76,7 +75,7 @@ function aircraft(k: Kit, m: Finishes, manager: T.LoadingManager) {
   k.shadow(0,0,17.5,20);
 }
 
-export function addPublicRealm(stage: T.Group, m: Finishes, manager: T.LoadingManager) {
+export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
   function local(at: number,offset: number,name?:string) {
     const p=point(at), yaw=bearing(at);
     const group=new T.Group();
@@ -153,7 +152,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes, manager: T.LoadingMa
     apron.box(d*2.67,.041,z,3.7,.019,.25,0xf3ede1,m.enamel);
   }
   const plane=local(615,-21.8,"Saudi aircraft");
-  aircraft(plane,m,manager);
+  aircraft(plane,m,details);
   plane.finish();
   // Service ground unit and passenger steps are placed outside the wings.
   const {box,beam,put}=apron;

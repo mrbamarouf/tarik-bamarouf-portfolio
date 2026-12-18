@@ -1,5 +1,6 @@
 import * as T from "three";
 import { bearing, type camera } from "./lens3";
+import { businessGateAt } from "./Blocks";
 
 export type CameraPose = ReturnType<typeof camera>;
 export type FrameBounds = { at: number; slug: string; corners: T.Vector3[]; center: T.Vector3; tower: boolean };
@@ -108,7 +109,11 @@ export function frameStorefronts(base: CameraPose, frames: FrameBounds[], w: num
   let weight=0, x=0,z=0,eye=0,yaw=0,pitch=0,focal=0;
   for(const f of active){
     const offset=Math.abs(base.s-(f.at-9));
-    const influence=1-smooth(offset,portrait?2.3:1,8);
+    // First Advance's approach starts beyond the physical business gate.
+    // Its framing setback must never take the visitor back beneath the sign.
+    const afterGate=f.slug==="first-advance"?smooth(base.s,businessGateAt+10,businessGateAt+15):1;
+    const influence=(1-smooth(offset,portrait?2.3:1,8))*afterGate;
+    if(!influence)continue;
     const target=compose(base,f,w,h);
     weight+=influence;
     x+=target.x*influence;z+=target.z*influence;eye+=target.eye*influence;

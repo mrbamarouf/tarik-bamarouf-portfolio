@@ -87,8 +87,9 @@ export function Overture({ ar, dismiss, signed }: IntroProps) {
         frame = requestAnimationFrame(waitForStreet);
         return;
       }
-      // Present a complete street before the signature starts to move.
-      frame = requestAnimationFrame(dock);
+      // Let compositing settle the fitted WebGL buffer and the initial
+      // precipitation layer before the signature exposes the city.
+      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(dock); });
     }
     const wait = setTimeout(waitForStreet, remaining + 35);
     // The interactive mast and navigation are usable before the GPU is ready.

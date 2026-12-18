@@ -588,25 +588,15 @@
   background: #ffefdb;
 }
 
-/* Hold the last panorama while the first complete WebGL frame is prepared. */
+/* Neutral status until the first complete, weather-correct WebGL frame. */
 .viewport .street-arrival {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: radial-gradient(ellipse at center, #29323d, #0e1622);
 }
-.street-arrival picture img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-.street-arrival img[hidden] {
-  display: none;
-}
-/* An arrival photo is not a ready 3D scene. Never accumulate a fling
-   against the still image and replay it on the first live frame. */
+/* Ignore flings before the street is ready, so the first city frame
+   cannot jump to a different address while the signature is drawing. */
 .v2 .walk[data-stride]:not(:has(canvas[data-fitted])) {
   overflow: hidden;
   touch-action: pinch-zoom;
@@ -623,19 +613,6 @@
   text-shadow: 0 1px 5px #000;
 }
 .viewport:has(canvas[data-fitted]) .arrival-caption { display: none; }
-.street-arrival[data-from="contact"] {
-  background: #091328 url(/walk/v3/contact.webp) 20% center / cover;
-}
-.street-arrival[data-from="about"] {
-  background: #061b21 url(/walk/v3/about.webp) 20% center / cover;
-}
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .street-arrival:is([data-from="contact"], [data-from="about"]) {
-    height: clamp(210px, 50dvh, 650px);
-    background-position: left center;
-    mask-image: linear-gradient(black 56%, transparent);
-  }
-}
 .v2 .overture[data-waiting]:not([data-reveal])::after,
 .viewport:not(:has(canvas[data-fitted]))::before {
   content: "";

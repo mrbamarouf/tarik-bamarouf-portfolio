@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { Finishes } from "./finishes4";
 import { kit } from "./architecture";
-import { textureLoader } from "./textureLoader";
+import type { Loader } from "./textureLoader";
 import { point, END } from "./road3";
 import { bearing } from "./lens3";
 import signature from "../../assets/signature.webp";
@@ -9,7 +9,7 @@ import signature from "../../assets/signature.webp";
 // Close the view with an actual limestone monument and a recessed dark
 // bronze signature screen. The same original alpha artwork is used by Reel.
 export const finaleWallAt = END + 8;
-export function addFinaleLandmark(stage:T.Group,m:Finishes,manager:T.LoadingManager){
+export function addFinaleLandmark(stage:T.Group,m:Finishes,details:Loader){
   const root=new T.Group(),p=point(finaleWallAt),yaw=bearing(finaleWallAt);
   root.position.set(p.x,0,p.z);root.rotation.y=-yaw;root.name="Tarik Bamarouf signature wall";
   stage.add(root);
@@ -47,7 +47,7 @@ export function addFinaleLandmark(stage:T.Group,m:Finishes,manager:T.LoadingMana
     k.box(x,.093,1.08,.055,.055,.07,bronze,m.metal);
   }
   // Signature is mounted on the physical panel, at its original aspect.
-  const texture=textureLoader(manager).load(signature);
+  const texture=details.load(signature);
   texture.colorSpace=T.SRGBColorSpace;
   texture.anisotropy=8;
   const sign=new T.Mesh(new T.PlaneGeometry(9.8,9.8*433/1008),new T.MeshBasicMaterial({

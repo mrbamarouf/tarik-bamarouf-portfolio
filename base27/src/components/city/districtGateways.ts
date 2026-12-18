@@ -3,6 +3,7 @@ import { kit } from "./architecture";
 import type { Finishes } from "./finishes4";
 import { point } from "./road3";
 import { bearing } from "./lens3";
+import { businessGateAt } from "./Blocks";
 
 const names=[
  ["البلد","AL-BALAD"],
@@ -105,6 +106,76 @@ export function addDistrictGateways(stage:T.Group,m:Finishes){
         }
       }
     }
+    // Continue each wall into the existing Hejazi street frontage. The wings
+    // are lower than the central portal and their rear walls form a courtyard.
+    const carvedBay=new T.PlaneGeometry(1,1);
+    for(const side of [-1,1]){
+      const x=side*11.1;
+      k.box(x,2.85,-.6,9.6,5.7,3.4,sand,m.limestone);
+      k.box(x,5.73,-.6,9.92,.24,3.66,trim,m.stucco);
+      k.box(side*15.75,3.56,-3.4,1.28,7.12,8.7,0xdfc5a4,m.limestone);
+      k.box(side*15.75,7.11,-3.4,1.55,.20,8.9,trim,m.stucco);
+      k.box(side*7.35,3.18,-1.1,2.0,6.36,4.15,sand,m.limestone);
+      k.box(side*7.35,6.38,-1.1,2.18,.18,4.32,trim,m.marble);
+      for(const face of [-1,1]){
+        const z=face===1?1.16:-2.36;
+        k.box(x,.25,z,9.6,.46,.28,trim,m.stucco);
+        k.box(x,2.75,z,9.6,.15,.25,trim,m.stucco);
+        for(const u of [9.25,12.15,14.3]){
+          const px=side*u;
+          k.box(px,1.46,z,1.56,2.71,.25,0xa38967,m.wood);
+          k.box(px,1.47,z+face*.14,1.27,2.48,.09,0x8b6548,m.wood);
+          for(const offset of [-.31,.31]){
+            k.box(px+offset,1.47,z+face*.20,.55,2.34,.085,timber,m.wood);
+            for(const y of [.66,1.47,2.28]){
+              k.box(px+offset,y,z+face*.255,.43,.50,.035,0xb18a63,m.wood);
+            }
+          }
+          for(const offset of [-.085,.085])k.box(px+offset,1.28,z+face*.285,.042,.18,.055,0xd0ad74,m.metal);
+          k.box(px,2.88,z+face*.1,1.81,.13,.42,trim,m.marble);
+          k.box(px,4.37,z+face*.1,1.95,2.22,.49,timber,m.wood);
+          k.put(carvedBay,m.rawshan,m.windowTypes[(Math.round(u)+ (side===1?2:0))%6],px,4.36,z+face*.37,1.73,1.97,1,0,face===1?0:Math.PI);
+          k.box(px,3.21,z+face*.18,2.03,.15,.72,0x8c694b,m.wood);
+          k.box(px,5.51,z+face*.18,2.03,.13,.68,0x8c694b,m.wood);
+        }
+        for(const u of [8.05,13.25]){
+          const px=side*u;
+          k.box(px,2.06,z+face*.2,.23,.43,.22,0xffdfa0,m.warm);
+          k.box(px,2.31,z+face*.2,.32,.09,.32,timber,m.metal);
+          k.glow(px,2.07,z+face*.36,1.0,1.08);
+        }
+      }
+      for(let i=0;i<9;i++){
+        k.box(side*(7+i*1.03),6.01,-.6,.60,.42,3.45,sand,m.limestone);
+      }
+      // Planted stone islands frame rather than obscure the gateway.
+      for(const [u,z,h] of [[6.9,2.0,4.65],[13.15,12.4,6.1]]){
+        const px=side*u;
+        k.put(k.cylinder,m.limestone,0xc4a888,px,.17,z,1.50,.34,1.50);
+        k.put(k.cylinder,m.stucco,0x566343,px,.35,z,1.33,.035,1.33);
+        k.palm(px,z,h);
+        for(let j=0;j<9;j++){
+          const a=j*Math.PI*2/9;
+          k.shrub(px+Math.cos(a)*.92,z+Math.sin(a)*.92,.36,.44,j+side);
+        }
+        for(const sign of [-1,1]){
+          k.box(px+sign*1.08,.40,z,.13,.78,.13,0x564b3d,m.metal);
+          k.box(px+sign*1.08,.78,z,.17,.14,.17,0xffdb96,m.warm);
+          k.glow(px+sign*1.08,.75,z,.78,.78);
+        }
+      }
+      const shrubX=side*4.95,shrubZ=6.4;
+      k.box(shrubX,.16,shrubZ,1.65,.32,2.6,0xbda58b,m.limestone);
+      k.box(shrubX,.33,shrubZ,1.41,.035,2.34,0x4c563c,m.stucco);
+      for(let j=0;j<5;j++)k.shrub(shrubX,shrubZ+(j-2)*.42,.35,.40,j+side);
+      // Inset stone borders follow the centreline and remain below the
+      // walking surface, with no step or curb across the aperture.
+      k.box(side*3.72,.017,8.5,.15,.030,16.2,0xe4c9a1,m.marble);
+      k.box(side*4.12,.016,8.5,.062,.027,16.2,0x866849,m.metal);
+      for(const z of [1.7,8.7,15.7]){
+        k.box(side*5.28,.018,z,2.07,.028,.22,0xd6b68d,m.marble);
+      }
+    }
     const plate=heritageSign();
     for(const face of [-1,1]){
       k.box(0,7.85,face*.89,7.85,1.15,.22,0x24362e,m.wood);
@@ -136,7 +207,7 @@ export function addDistrictGateways(stage:T.Group,m:Finishes){
     k.finish();
   }
   {
-    const {root,k}=mount(382,"Business District");
+    const {root,k}=mount(businessGateAt,"Business District");
     for(const side of [-1,1]){
       k.box(side*6.2,3.4,0,1.8,6.8,2.8,0x2c4655,m.curtain);
       k.box(side*6.2,.24,0,2.05,.48,3,0xaca39a,m.marble);

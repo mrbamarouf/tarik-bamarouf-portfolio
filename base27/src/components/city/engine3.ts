@@ -1,5 +1,7 @@
 import * as T from "three";
 import {startupFetch} from "./startupAssets";
+import { textureLoader } from "./textureLoader";
+import { END } from "./road3";
 import {createBrandDirectories,type DirectoryBrand} from "./brandDirectories";
 import { loadLighting } from "./pmremLighting";
 import { cullStaticBatches } from "./staticCulling";
@@ -40,7 +42,7 @@ export type WalkFrame = {
 type DoorPlacement = { index: number; box: string; plaque: string; tin?: string };
 type Timings = Record<string, { at: number; duration: number }>;
 type RenderStats = { geometries:number; textures:number; programs:number; calls:number; triangles:number; pixels:number };
-export type WalkResult = { stats?: RenderStats; doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
+export type WalkResult = { weather?: WeatherState; stats?: RenderStats; doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
 export type WalkReply = Partial<WalkResult> & { wake?: boolean; error?: string };
 
 export function createWalk(
@@ -155,12 +157,29 @@ export function createWalk(
     wake();
   });
   void metal();
+  // Shared materials, marks and relief are the initial scene barrier.
+  // Unique far-away assets are transferred only as their region approaches.
+  const regionalJobs: {at:number;load:()=>void}[]=[];
+  let regionalLoading=false;
+  const regional=new T.LoadingManager(()=>{regionalLoading=false;wake();},undefined,()=>{wake();});
+  regional.onStart=()=>{regionalLoading=true;};
+  const regionalLoader=(at:number)=>textureLoader(regional,load=>regionalJobs.push({at,load}));
+  function prefetchRegion(s:number){
+    for(let i=regionalJobs.length-1;i>=0;i--){
+      const job=regionalJobs[i];
+      // A generous horizon keeps these small assets ready before the model
+      // is in view; direct deep links start their own region immediately.
+      if(Math.abs(job.at-s)>155)continue;
+      regionalJobs.splice(i,1);
+      job.load();
+    }
+  }
   const street = new T.Group();
   scene.add(street);
-  addStreet(street, m, finishes);
+  addStreet(street, m, regionalLoader(615));
   directories.addStreetDirectories(street);
   const updateQuarters=createQuarters(scene,surfaceWeather,directories);
-  const updateFinale = addFinaleLandmark(street,m,finishes);
+  const updateFinale = addFinaleLandmark(street,m,regionalLoader(END+8));
   const weatherExclusions = new Set<T.Material>([m.signage,m.mirror,m.curtain,m.rawshan,m.linen,m.glass,m.blossom]);
   surfaceWeather.cover(street,weatherExclusions);
   const stone = polish(renderer, scene, m.pavement, limited || touch);
@@ -195,7 +214,7 @@ export function createWalk(
     const { entry, at, side } = plot;
     const pos = frontage(at, side);
     const maps = cache.address(entry.slug, entry.order, roomUrl(entry), at);
-    const shop = buildShop(plot, m, maps.recess.base, env.night, maps.side.base, finishes);
+    const shop = buildShop(plot, m, maps.recess.base, env.night, maps.side.base, regionalLoader(at));
     const room = shop.group.getObjectByName("recess:" + entry.slug) as T.Mesh<
       T.BufferGeometry,
       T.MeshBasicMaterial
@@ -262,7 +281,7 @@ export function createWalk(
     }
   };
   let firstFrame = true;
-  let firstPaint:WalkResult|undefined;
+  let firstPaint:{result:WalkResult;frame:WalkFrame}|undefined;
   const pixels = limited ? 3100000 : touch ? 5400000 : 3840 * 2160;
   const movingPixels = limited ? 1220000 : touch ? 1850000 : 3700000;
   let width = 0,
@@ -286,9 +305,19 @@ export function createWalk(
     if (stopped || !w || !h) return;
     if(firstPaint){
       if(!canDraw(false,performance.now())){wake();return;}
-      const completed=firstPaint;firstPaint=undefined;timings.prepare=interval(start);
-      return completed;
+      const completed=firstPaint;firstPaint=undefined;
+      const actual=completed.frame;
+      if(actual.p.s===p.s && actual.w===w && actual.h===h &&
+        actual.night===night && actual.weather.kind===weather.kind &&
+        Math.abs(actual.weather.snow-weather.snow)<.005 && Math.abs(actual.weather.wet-weather.wet)<.005) {
+        timings.prepare=interval(start);
+        return completed.result;
+      }
+      // The preference or viewport changed before the first frame was
+      // presented. Render the new state before marking the street fitted.
+      firstFrame=true;
     }
+    prefetchRegion(p.s);
     const storefront=frameStorefronts(p,frames,w,h);
     const landmark=frameLandmarks(storefront.pose,landmarks,w,h,p);
     const framed={pose:landmark.pose,framing:landmark.framing??storefront.framing};
@@ -379,7 +408,7 @@ export function createWalk(
     updateFinale(p.s);
     cache.begin();
     for (const store of stores) store.maps.update(p.s, velocity, night, now);
-    if (!lit || !prepared) {
+    if (!lit || !prepared || (firstFrame && regionalLoading)) {
       // Upload one nearby detail per tick during lighting and program setup,
       // so the first swipe doesn't have to upload the storefront from scratch.
       if(lit)cache.flush(false, true);
@@ -532,8 +561,8 @@ export function createWalk(
       firstFrame = false;
       timings.firstRender = interval(renderStart);
       timings.prepare = interval(start);
-      const result={ doors, timings, pose:p, framing:framed.framing,stats };
-      if(track&&submitted.length){firstPaint=result;wake();return;}
+      const result={ doors, timings, pose:p, framing:framed.framing,stats,weather };
+      if(track&&submitted.length){firstPaint={result,frame:{p,w,h,night,dpr:devicePixelRatio,reduced,weather,lightning}};wake();return;}
       return result;
     }
     return { doors, pose:p, framing:framed.framing,stats };
@@ -542,6 +571,8 @@ export function createWalk(
     stopped = true;
     self.clearTimeout(settle);
     controller.abort();
+    regional.abort();
+    regionalJobs.length=0;
     for (const { sync } of submitted) gl.deleteSync(sync);
     cache.dispose();
     stone.dispose();

@@ -69,6 +69,7 @@ export function CityWeather({ active, night }: { active: boolean; night: boolean
       const target = weather ? Math.max(weather.rain, weather.flakes) : 0;
       if (!initialized && weather) {
         snowBlend = weather.flakes > weather.rain ? 1 : 0;
+        density = target;
         initialized = true;
       }
       const blend = 1 - Math.exp(-dt * 1.15);

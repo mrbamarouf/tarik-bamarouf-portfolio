@@ -68,7 +68,7 @@ const conf={version:3,routes:[
  {src:'^/$',dest:'/index.html',headers:{...entryHeaders,'cache-control':'public, max-age=0, must-revalidate'}},
  {src:'^/2026/?$',has:[{type:'query',key:'tb-intro',value:'played'}],dest:'/_played.html',headers:entryHeaders},
  {src:'^/2026/?$',dest:'/_classic.html',headers:entryHeaders},
- {src:'^/2027/?$',dest:'/_city.html',headers:entryHeaders},
+ {src:'^/2027/?$',dest:'/_city.html',headers:{...entryHeaders,'cache-control':'public, max-age=0, must-revalidate'}},
  {src:'/intro/(.*)',headers:{'cache-control':'public, max-age=86400, stale-while-revalidate=604800'},continue:true},
  {src:'^/(scene(-phone|-wide|-tablet)?[.]webp|years[.]woff|opening/first/.*[.]webp)$',headers:{'cache-control':'public, max-age=86400, stale-while-revalidate=86400'},continue:true},
  ...headers,{handle:'filesystem'},

@@ -4,7 +4,11 @@ import plans from "./streetMaps.json";
 // Every response is consumed once by the real loader; nothing is decoded twice.
 const pending = new Map<string, Promise<Response | undefined>>();
 const lightCache = "/walk/baked/lighting-24b10dc1f609.bin";
-const core = [plans.marks, plans.windows, plans.metal, lightCache];
+const core = [plans.marks, plans.windows, plans.metal, lightCache,
+  "/walk/v4/rawashin.webp", "/walk/v4/bougainvillea.webp",
+  "/walk/v3/finish/stone_wall_03-Diffuse.webp",
+  "/walk/v3/finish/pavement_02-Diffuse.webp",
+];
 // Limit early requests so they cannot crowd the document's critical
 // application and font downloads on a constrained mobile connection.
 export function warmStartupAssets() {

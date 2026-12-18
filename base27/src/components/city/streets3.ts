@@ -9,6 +9,7 @@ import { frontage } from "./lens3";
 import { completeEnvironment } from "./environmentCompletion";
 import { addDistrictGateways } from "./districtGateways";
 import { addPublicRealm } from "./masterPublicRealm";
+import type { Loader } from "./textureLoader";
 
 // Metres along the curve and signed offset to the right of the pedestrian.
 // A rigid building uses one frame. Kerbs and the quay follow the curve itself.
@@ -888,7 +889,7 @@ function plaza(k: Build, m: Palette) {
   k.beam(end.at(46.48, 90), end.at(46.48, 111), 0.32, 0xb8cbd2, m.metal);
 }
 
-export function addStreet(stage: T.Group, m: Palette, manager: T.LoadingManager) {
+export function addStreet(stage: T.Group, m: Palette, aviationDetails: Loader) {
   paving(stage, m);
   footings(stage);
   // Per-district batches allow frustum culling behind the pedestrian.
@@ -967,7 +968,7 @@ export function addStreet(stage: T.Group, m: Palette, manager: T.LoadingManager)
   const towers = kit(stage, m);
   plaza(towers, m);
   towers.finish();
-  addPublicRealm(stage, m, manager);
+  addPublicRealm(stage, m, aviationDetails);
   addDistrictGateways(stage, m);
   completeEnvironment(stage,m);
 }

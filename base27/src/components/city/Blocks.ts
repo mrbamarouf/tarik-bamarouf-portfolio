@@ -33,6 +33,7 @@ export function stadiumScreenMix(s:number){
 }
 export function isStadiumShowcase(s:number){return s>=showcaseStart-.05&&s<=showcaseEnd+.05;}
 export const merge=378+morePort+moreStage;
+export const businessGateAt=369+morePort+moreStage;
 export const START=-31;
 const begin=251;
 let previous=0;
@@ -124,10 +125,11 @@ function itinerary(m:number,way:Trip){
   plaza(365+b,7,25,66+39*m,1.79,-1.19);
   // Complete the aerial turn above the open plaza, then descend on its
   // centreline with a full, ground-level approach to the business gate.
-  plaza(368+b,9,9,39+15*m,1.14,-.68);
-  plaza(371+b,12,0,5.8,.12,.015);
-  plaza(373+b,18,0,2.32,0,.10);
-  plaza(375+b,29,0,2.16,0,.115);
+  plaza(368+b,8,9,39+15*m,1.14,-.68);
+  plaza(371+b,8,0,2.55,0,.115);
+  plaza(373+b,15,0,2.12,0,.115);
+  plaza(375+b,26,0,2.12,0,.115);
+  plaza(377+b,39,0,2.12,0,.115);
  }
  plaza(378+b,45+b,0,2.12,0,.115);
  plaza(384+b,51+b,0,1.79,0,.141);

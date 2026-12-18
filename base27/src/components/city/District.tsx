@@ -34,16 +34,8 @@ export function District({
   const initial = useRef(visit),
     status = useRef({ night, active, tracing }),
     invalidate = useRef<() => void>(() => {});
-  // The first navigation can compile the street in parallel with the signature.
-  // Keep this decision stable when the signature finishes or a shop opens.
-  const [startInWorker] = useState(tracing);
-  const [showArrival, setShowArrival] = useState(false);
-  const arrival = useRef<HTMLImageElement>(null);
   const [retry, retryOnMain] = useState(false);
   const [fallback, fallbackToList] = useState(false);
-  const [backdrop] = useState(() =>
-    visit.source === "/contact" ? "contact" : visit.source === "/about" ? "about" : "",
-  );
   const ar = language === "ar";
   useLayoutEffect(() => {
     // Restore the last frame the visitor actually saw. An inert scroller can
@@ -54,20 +46,6 @@ export function District({
     if (active) invalidate.current();
     else cancelThunder();
   }, [night, active, tracing, live]);
-  useLayoutEffect(() => {
-    // The head already preloads the correct scene. Wait for City to apply
-    // the visitor's light preference before emitting an actual image URL.
-    if (startInWorker && (initial.current.distance == null || initial.current.distance === START)) setShowArrival(true);
-  }, [startInWorker]);
-  useLayoutEffect(() => {
-    const image = arrival.current;
-    if (!image) return;
-    // A cached picture can finish before React attaches its load listener.
-    if (image.complete && image.naturalWidth > 0) {
-      image.hidden = false;
-      image.dataset.ready = "true";
-    } else delete image.dataset.ready;
-  }, [showArrival, night]);
   useLayoutEffect(() => {
     if (fallback) return;
     const scroll = road.current!;
@@ -124,20 +102,17 @@ export function District({
       console.warn("City rendering unavailable", error);
       fallbackToList(true);
     }
-    // Keep the usual timeout for a stalled download. On slow graphics drivers
-    // the worker can still be drawing the first frame after the picture is ready.
-    // Give that draw a bounded grace period while the menu stays interactive.
+    // The menu remains available during an exceptional slow start. Even on
+    // a slow network, never reveal an unrelated still image.
     function timeout() {
       if (!disposed && !canvas.dataset.fitted) fail(new Error("Street loading timed out"));
     }
     let deadline = window.setTimeout(() => {
       if (disposed || canvas.dataset.fitted) return;
-      const image = arrival.current;
-      if (worker && image?.complete && image.naturalWidth > 0)
-        deadline = window.setTimeout(timeout, 15000);
+      if (worker) deadline = window.setTimeout(timeout, 15000);
       else timeout();
     }, (initial.current.distance != null && initial.current.distance !== START ? 50000 : 17500));
-    function present({ doors: visible, timings, pose, framing, stats }: WalkReply, frame: WalkFrame) {
+    function present({ doors: visible, timings, pose, framing, stats, weather: paintedWeather }: WalkReply, frame: WalkFrame) {
       // Acknowledge the actual painted frame, not where the user has scrolled
       // in the meantime. This keeps the touch regions attached to their shops.
       if (!visible || disposed) return;
@@ -151,19 +126,23 @@ export function District({
         performance.measure("city:ready", { start: started });
         stage.dataset.thread = worker ? "worker" : "main";
         stage.dataset.renderer = "webgl";
-        canvas.dataset.fitted = "true";
         window.clearTimeout(deadline);
       }
-      if (!status.current.active) return;
+      if (!status.current.active) {
+        if(timings) canvas.dataset.fitted = "true";
+        return;
+      }
       const painted = pose ?? frame.p;
       stage.dataset.framing = framing ? JSON.stringify(framing) : "";
       stage.dataset.camera = JSON.stringify(painted);
       stage.dataset.sheltered=String(Boolean((painted as {inGallery?:boolean}).inGallery));
-      stage.dataset.weather=frame.weather.kind;
-      stage.dataset.weatherState=JSON.stringify(frame.weather);
+      const visibleWeather=paintedWeather ?? frame.weather;
+      stage.dataset.weather=visibleWeather.kind;
+      stage.dataset.weatherState=JSON.stringify(visibleWeather);
       stage.dataset.lightning=String(frame.lightning);
       if(stats)stage.dataset.renderStats=JSON.stringify(stats);
       stage.dataset.distance = painted.s.toFixed(4);
+      if (timings) canvas.dataset.fitted = "true";
       live.current = { districtPath:trip, distance:painted.s, yaw:painted.yaw, top:fromRoad(painted.s)*stride };
       // Reveal the approved closing content as the painted camera sees the
       // signature monument. No additional scroll or timed navigation lock.
@@ -324,7 +303,7 @@ export function District({
       worker?.terminate();
       engine?.destroy();
     };
-  }, [live, fallback, startInWorker, retry]);
+  }, [live, fallback, retry]);
   if (fallback)
     return (
       <div className="walk accessible-city" dir={ar ? "rtl" : "ltr"} inert={!active}>
@@ -389,49 +368,13 @@ export function District({
       }}
     >
       <div className="viewport" data-end={END}>
-        <div className="street-arrival" data-from={backdrop} role="status">
+        <div className="street-arrival" role="status">
           <span className="arrival-caption" dir={ar ? "rtl" : "ltr"}>
             {ar ? "جارٍ تجهيز المدينة" : "Preparing the city"}
           </span>
-          {showArrival && (
-            <picture>
-              <source
-                media="(aspect-ratio < 2/5)"
-                srcSet={`/opening/first/gate-narrow-${night ? "night" : "day"}.webp`}
-              />
-              <source
-                media="(aspect-ratio >= 3/5) and (aspect-ratio < 1/1)"
-                srcSet={`/opening/first/gate-tablet-${night ? "night" : "day"}.webp`}
-              />
-              <source
-                media="(aspect-ratio < 1/1)"
-                srcSet={`/opening/first/gate-upright-${night ? "night" : "day"}.webp`}
-              />
-              <source
-                media="(max-height: 504px)"
-                srcSet={`/opening/first/gate-wide-${night ? "night" : "day"}.webp`}
-              />
-              <img
-                ref={arrival}
-                alt=""
-                decoding="async"
-                fetchPriority="high"
-                src={`/opening/first/gate-landscape-${night ? "night" : "day"}.webp`}
-                onLoad={(event) => {
-                  event.currentTarget.hidden = false;
-                  event.currentTarget.dataset.ready = "true";
-                }}
-                onError={(event) => {
-                  event.currentTarget.hidden = true;
-                  delete event.currentTarget.dataset.ready;
-                  invalidate.current();
-                }}
-              />
-            </picture>
-          )}
         </div>
         <canvas key={retry ? "retry" : "first"} aria-hidden="true" />
-        <CityWeather active={active && !tracing} night={night} />
+        <CityWeather active={active} night={night} />
         <Seafront {...{ar,enter,active}} />
         <div className="shop-doors">
           {tenants.filter(isStorefront).map(({ entry, at }) => (

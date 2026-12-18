@@ -3,7 +3,7 @@ import { upperStoreys } from "./upper5";
 import { dressRoom } from "./rooms5";
 import { venueExterior } from "./venue5";
 import * as T from "three";
-import { textureLoader } from "./textureLoader";
+import type { Loader } from "./textureLoader";
 import { kit } from "./architecture";
 import type { Finishes as Palette } from "./finishes4";
 import { zoneAt, isVenue, type Plot } from "./road3";
@@ -43,7 +43,7 @@ export function buildShop(
   room: T.Texture,
   night: { value: number },
   secondary: T.Texture,
-  manager: T.LoadingManager,
+  details: Loader,
 ) {
   const group = new T.Group();
   const tools = kit(group, m);
@@ -284,7 +284,7 @@ export function buildShop(
     for (const y of [0.21, 0.56]) put(cylinder, m.metal, brass, x, y, -0.85, 0.799, 0.023, 0.799);
     put(cylinder, m.metal, brass, x, 0.61, -0.85, 0.81, 0.048, 0.81);
     put(cylinder, m.enamel, 0xffce84, x, 0.594, -0.85, 0.802, 0.016, 0.802);
-    const map = textureLoader(manager).load("/walk/can.webp");
+    const map = details.load("/walk/can.webp");
     map.colorSpace = T.SRGBColorSpace;
     map.anisotropy = 4;
     can = new T.Mesh(

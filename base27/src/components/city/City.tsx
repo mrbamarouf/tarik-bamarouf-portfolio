@@ -79,9 +79,15 @@ export function City() {
       show(true);
     else show(false);
     const url = new URL(window.location.href);
-    if (url.searchParams.has("tb-entry-at")) {
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const freshCity = cityPath(url.pathname, basepath) === "/" && !url.hash && navigation?.type !== "back_forward";
+    if (freshCity || url.searchParams.has("tb-entry-at")) {
       url.searchParams.delete("tb-entry-at");
-      history.replace(url.pathname + url.search + url.hash, history.location.state);
+      const state = freshCity
+        ? { ...history.location.state, distance: undefined, top: undefined, districtPath: undefined, source: undefined, focus: undefined }
+        : history.location.state;
+      history.replace(url.pathname + url.search + url.hash, state);
+      history.flush();
     }
     entered = true;
   }, []);
@@ -243,7 +249,7 @@ export function City() {
           );
       }}
     >
-      {(home || (brand && visit.source?.split("#")[0] === "/")) && (
+      {ready && (home || (brand && visit.source?.split("#")[0] === "/")) && (
         <District
           active={home}
           tracing={opening && !drawn}
