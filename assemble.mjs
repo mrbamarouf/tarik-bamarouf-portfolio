@@ -31,13 +31,16 @@ const workerFile=readdirSync(target+'/assets').find(f=>/^walk[.]worker-[\w-]+[.]
 if(!workerFile)throw Error("Missing city worker");
 const workerURL='/assets/'+workerFile;
 const startupPack=json('base27/src/components/city/startupPack.json');
-// Stream from the HTML request's context while the worker bundle is still
-// compiling. Browsers without transferable streams warm inside the worker.
-const earlyWorker='<script>(()=>{try{if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;const controller=new AbortController();try{if(location.hash)throw Error("Direct address");let response,reader;const stream=new ReadableStream({async pull(c){try{reader??=(await response).body.getReader();const n=await reader.read();if(n.done)c.close();else c.enqueue(n.value)}catch(e){c.error(e)}},cancel(){controller.abort()}},{highWaterMark:0});w.postMessage({warm:true,stream},[stream]);response=fetch('+JSON.stringify(startupPack.url)+',{signal:controller.signal}).then(r=>{if(!r.ok||!r.body)throw Error("City pack unavailable");return r});response.catch(()=>{})}catch{if(!location.hash)w.postMessage({warm:true})}w.onerror=()=>{controller.abort();if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};setTimeout(()=>{if(window.__walkWorker===w){controller.abort();delete window.__walkWorker;w.terminate()}},20000)}catch{}})()</script>';
+// Let the worker own its request, deadline and recovery. Transferable stream
+// bridges can stall when Safari suspends the document or the sender's queue.
+const earlyWorker='<script>(()=>{try{if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};if(!location.hash)w.postMessage({warm:true});setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},15000)}catch{}})()</script>';
 
+// A failed app module can leave the server-rendered signature on screen
+// before any React watchdog exists. Retain access to the existing work page.
+const recoveryScript=`<script>(()=>{const recover=()=>{if(!document.body||document.querySelector('.jc[data-ready="true"]')||document.getElementById('city-boot-recovery'))return;const aside=document.createElement('aside');aside.id='city-boot-recovery';aside.setAttribute('aria-label','Portfolio recovery');aside.style.cssText='position:fixed;inset:0;z-index:10000;display:grid;place-content:center;gap:18px;padding:24px;text-align:center;background:#0d1728;color:#fff3df;font:16px system-ui,sans-serif';aside.innerHTML='<p lang="en">Unable to prepare the city.</p><p lang="ar" dir="rtl">تعذّر تجهيز المدينة.</p><a style="color:#ffdfae" href="/2027">Retry city / إعادة المحاولة</a><a style="color:#ffdfae" href="/2027/work">Work / الأعمال</a>';document.body.appendChild(aside);const observer=new MutationObserver(()=>{if(document.querySelector('.jc[data-ready="true"]')){aside.remove();observer.disconnect()}});observer.observe(document.body,{attributes:true,childList:true,subtree:true,attributeFilter:['data-ready']})};setTimeout(recover,9500);addEventListener('error',e=>{if(e.target instanceof HTMLScriptElement&&e.target.type==='module')setTimeout(recover,250)},true)})()</script>`;
 for(const name of ['played','classic','city']){
  const page=target+'/_'+name+'.html';
- writeFileSync(page,read(page).replace('</head>',preloadArabic+(name==='city'?earlyWorker:'')+'</head>'));
+ writeFileSync(page,read(page).replace('</head>',preloadArabic+(name==='city'?earlyWorker+recoveryScript:'')+'</head>'));
 }
 for(const dep of Object.keys(json('package.json').dependencies)){
  cpSync('node_modules/'+dep+'/LICENSE',target+'/licenses/'+dep.split('/').pop()+'.txt');

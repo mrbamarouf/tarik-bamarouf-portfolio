@@ -1,5 +1,5 @@
 import * as T from "three";
-import { startupFetch } from "./startupAssets";
+import { startupAsset, retryAsset } from "./startupAssets";
 
 type Upgrade = () => Promise<(() => void) | undefined>;
 const upgrades = new WeakMap<T.LoadingManager, Upgrade[]>();
@@ -55,8 +55,7 @@ export type Loader = {
 
 // Main-thread rendering can use HTML images. The worker needs a decoded
 // ImageBitmap with the same orientation and alpha treatment as WebGL upload.
-export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () => void) => void): Loader {
-  if (typeof document !== "undefined" && !schedule) return new T.TextureLoader(manager);
+export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () => void) => void, measureStartup = Boolean(manager)): Loader {
   return {
     load(url, ready, _progress, error) {
       const texture = new T.Texture();
@@ -70,68 +69,69 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
       const owner=manager ?? T.DefaultLoadingManager;
       function start() {
         if (disposed) return;
-        if (typeof document !== "undefined") {
-          new T.ImageLoader(owner).load(url, image => {
-            if (disposed) return;
-            texture.image = image;
-            texture.needsUpdate = true;
-            ready?.(texture);
-          }, undefined, error);
-          return;
-        }
         owner.itemStart(url);
         const transfer = performance.now();
         const signal = owner.abortController.signal;
-        async function decode(response: Response, measure = true) {
-          if (!response.ok) throw Error("Texture request failed: " + url);
+        type Decoded=HTMLImageElement|ImageBitmap;
+        const close=(image:unknown)=>{if(typeof ImageBitmap!=="undefined"&&image instanceof ImageBitmap)image.close()};
+        async function decode(response: Response, measure = true):Promise<Decoded> {
           const blob = await response.blob();
           const fetched = performance.now();
-          const image = await createImageBitmap(blob, {
-            imageOrientation: "flipY",
-            premultiplyAlpha: texture.premultiplyAlpha ? "premultiply" : "none",
-            colorSpaceConversion: "none",
-          });
-          if (manager && measure) {
+          let image:Decoded|undefined;
+          if(typeof createImageBitmap==="function"){
+            try{
+              image=await new Promise<ImageBitmap>((resolve,reject)=>{
+                let expired=false;
+                const timeout=setTimeout(()=>{expired=true;reject(Error("Bitmap decode timed out"))},4500);
+                createImageBitmap(blob,{imageOrientation:"flipY",premultiplyAlpha:texture.premultiplyAlpha?"premultiply":"none",colorSpaceConversion:"none"}).then(bitmap=>{
+                  clearTimeout(timeout);
+                  if(expired||signal.aborted){bitmap.close();if(!expired)reject(new DOMException("Aborted","AbortError"));}
+                  else resolve(bitmap);
+                },cause=>{clearTimeout(timeout);reject(cause)});
+              });
+            }catch(cause){if(typeof document==="undefined")throw cause;}
+          }
+          if(!image){
+            const source=URL.createObjectURL(blob);
+            try{
+              image=await new Promise<HTMLImageElement>((resolve,reject)=>{
+                const img=new Image(),deadline=setTimeout(()=>reject(Error("Image decode timed out")),4000);
+                img.onload=()=>{clearTimeout(deadline);resolve(img)};
+                img.onerror=()=>{clearTimeout(deadline);reject(Error("Image decode failed"))};
+                img.src=source;
+              });
+            }finally{URL.revokeObjectURL(source);}
+          }
+          if (measureStartup && measure) {
             performance.measure("city:asset-transfer", {start:transfer,end:fetched});
             performance.measure("city:asset-decode", {start:fetched,end:performance.now()});
           }
           return image;
         }
         void (async () => {
-          let response = await startupFetch(url, signal);
-          const preview = response.headers.get("x-city-preview") === "1";
-          const queue = upgrades.get(owner);
-          if (preview && !queue) response = await fetch(url, {signal});
-          // Recover independently from a damaged packed image.
-          const image = await decode(response).catch(cause => {
-            if (signal.aborted || response.url) throw cause;
-            return fetch(url, {signal}).then(decode);
-          });
-          if (disposed) { image.close(); return; }
+          const queue=upgrades.get(owner);
+          const loaded=await startupAsset(url,async response=>{
+            const preview=response.headers.get("x-city-preview")==="1";
+            if(preview&&!queue)throw Error("Full texture required for this address");
+            return {image:await decode(response),preview};
+          },signal);
+          const {image,preview}=loaded;
+          if (disposed||signal.aborted) { close(image); return; }
           texture.image = image;
           texture.needsUpdate = true;
           ready?.(texture);
-          if (preview && queue && !response.url) {
+          if (preview && queue) {
             queue.push(async () => {
-              let full: ImageBitmap | undefined;
-              for (let i=0; i<2 && !full && !signal.aborted; i++) {
-                try { full = await decode(await fetch(url, {signal, priority:"low"}), false); }
-                catch (cause) { if (i===1) throw cause; }
-              }
-              if (!full) return;
-              const image = full;
+              const full=await retryAsset(url,response=>decode(response,false),signal);
               return () => {
-                if (disposed || signal.aborted) { image.close(); return; }
+                if (disposed || signal.aborted) { close(full); return; }
                 const previous = texture.image;
-                // WebGL allocates immutable texture storage. Release the
-                // old GPU allocation before changing dimensions, keeping
-                // every material's existing Texture reference intact.
                 texture.removeEventListener("dispose", onDispose);
                 texture.dispose();
-                texture.source = new T.Source(image);
+                texture.source = new T.Source(full);
                 texture.addEventListener("dispose", onDispose);
                 texture.needsUpdate = true;
-                if (previous instanceof ImageBitmap) previous.close();
+                close(previous);
                 ready?.(texture);
               };
             });

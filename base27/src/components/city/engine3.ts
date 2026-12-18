@@ -1,5 +1,5 @@
 import * as T from "three";
-import {startupFetch} from "./startupAssets";
+import {startupAsset,cancelStartupAssets,warmStartupAssets} from "./startupAssets";
 import { textureLoader, textureUpgrades } from "./textureLoader";
 import { START, END } from "./road3";
 import {createBrandDirectories,type DirectoryBrand} from "./brandDirectories";
@@ -43,7 +43,7 @@ type DoorPlacement = { index: number; box: string; plaque: string; tin?: string 
 type Timings = Record<string, { at: number; duration: number }>;
 type RenderStats = { refinedTextures?: number; geometries:number; textures:number; programs:number; calls:number; triangles:number; pixels:number };
 export type WalkResult = { weather?: WeatherState; stats?: RenderStats; doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
-export type WalkReply = Partial<WalkResult> & { wake?: boolean; error?: string };
+export type WalkReply = Partial<WalkResult> & { wake?: boolean; initialized?: boolean; error?: string };
 
 export function createWalk(
   canvas: HTMLCanvasElement | OffscreenCanvas,
@@ -67,6 +67,7 @@ export function createWalk(
     powerPreference: "high-performance",
   });
   timings.webgl = interval(start);
+  if(initialDistance===START)warmStartupAssets();
   // Keep the heavier work off the UI thread whenever possible. Native
   // graphics resolution is restored when the camera is idle; on a busy GPU
   // spend the pixel budget on motion instead of oversized offscreen buffers.
@@ -84,7 +85,7 @@ export function createWalk(
   // A fresh street needs its shared finishes and HDR lighting before reveal.
   // Streaming other blocks later must never put the curtain back.
   let lit = false,
-    missingFinish = false;
+    missingFinish: string | undefined;
   const finishes = new T.LoadingManager(
     () => {
       timings.sharedAssets = interval(start);
@@ -92,8 +93,9 @@ export function createWalk(
       wake();
     },
     undefined,
-    () => {
-      missingFinish = true;
+    (url) => {
+      missingFinish = url;
+      wake();
     },
   );
   const refinements = initialDistance === START ? textureUpgrades(finishes, () => wake()) : undefined;
@@ -109,18 +111,12 @@ export function createWalk(
   finishes.itemStart(plans.metal);
   async function metal() {
     try {
-      const response = await startupFetch(plans.metal, controller.signal);
-      if (!response.ok) throw Error("Missing relief");
-      const packed =
-        response.body && typeof DecompressionStream !== "undefined"
-          ? new Uint8Array(
-              await new Response(
-                response.body.pipeThrough(new DecompressionStream("gzip")),
-              ).arrayBuffer(),
-            )
-          : gunzipSync(new Uint8Array(await response.arrayBuffer()));
-      const expected = Object.values(plans.bays).reduce((sum, bay) => sum + bay.count * 20, 0);
-      if (packed.length !== expected) throw Error("Incomplete relief");
+      const packed = await startupAsset(plans.metal, async response=>{
+        const bytes = gunzipSync(new Uint8Array(await response.arrayBuffer()));
+        const expected = Object.values(plans.bays).reduce((sum, bay) => sum + bay.count * 20, 0);
+        if(bytes.length!==expected)throw Error("Incomplete relief");
+        return bytes;
+      },controller.signal);
       const data = new ArrayBuffer(packed.length);
       const bytes = new Uint8Array(data);
       // Inverse of the offline lane packing, once before the first frame.
@@ -151,6 +147,7 @@ export function createWalk(
     }
   }
   let stopped = false;
+  let shaderDeadline=0;
   const wake = () => {
     if (!stopped) dirty();
   };
@@ -255,6 +252,7 @@ export function createWalk(
     while (submitted.length) {
       const { sync, at } = submitted[0];
       const state = gl.clientWaitSync(sync, 0, 0);
+      if(firstPaint && state===gl.TIMEOUT_EXPIRED && now-at>4500)throw Error("First GPU frame did not complete");
       if (state === gl.TIMEOUT_EXPIRED && (firstPaint || now - at < 2400))
         return submitted.length < (moving ? 2 : 1);
       if (state === gl.WAIT_FAILED) {
@@ -329,7 +327,7 @@ export function createWalk(
     const landmark=frameLandmarks(storefront.pose,landmarks,w,h,p);
     const framed={pose:landmark.pose,framing:landmark.framing??storefront.framing};
     p=framed.pose;
-    if (missingFinish) throw Error("City material unavailable");
+    if (missingFinish) throw Error("City material unavailable: "+missingFinish);
     const now = performance.now(),
       elapsed = now - lastFrame;
     const delta = p.s - previousS;
@@ -438,14 +436,21 @@ export function createWalk(
           wake();
           return;
         }
+        shaderDeadline=self.setTimeout(()=>{
+          if(!prepared&&!stopped){missingFinish="Shader compilation timed out";wake();}
+        },5000);
         void renderer.compileAsync(scene, lens).then(
           () => {
+            self.clearTimeout(shaderDeadline);
+            if(stopped)return;
             timings.compile = interval(compileStart);
             prepared = true;
             wake();
           },
           () => {
-            missingFinish = true;
+            self.clearTimeout(shaderDeadline);
+            if(stopped)return;
+            missingFinish = "Shader compilation failed";
             wake();
           },
         );
@@ -579,7 +584,9 @@ export function createWalk(
   function destroy() {
     stopped = true;
     self.clearTimeout(settle);
+    self.clearTimeout(shaderDeadline);
     controller.abort();
+    cancelStartupAssets();
     finishes.abort();
     regional.abort();
     regionalJobs.length=0;
@@ -605,6 +612,7 @@ export function createWalk(
     refinements?.dispose();
     sun.shadow.dispose();
     renderer.dispose();
+    renderer.forceContextLoss();
   }
   return { render, destroy };
 }

@@ -1,27 +1,53 @@
 import pack from "./startupPack.json";
 
-// One cacheable request supplies the shared city finishes. Publish each
-// complete entry as it arrives, allowing decoding and GPU upload to overlap
-// the rest of the transfer. The original URLs remain the recovery path.
 const entries = new Map(pack.entries.map(([url, length, type, preview]) => [String(url), { length: Number(length), type: String(type), preview: Boolean(preview) }]));
 const pending = new Map<string, Promise<Response | undefined>>();
 let started = false;
+let packing: AbortController | undefined;
 
-export function warmStartupAssets(stream?: ReadableStream<Uint8Array>) {
+// Bound the whole response, including its body. A resolved fetch only means
+// headers arrived; the connection can still stop delivering texture data.
+export async function readAsset<T>(url: string, read: (response: Response) => Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+  const controller = new AbortController();
+  const abort=()=>controller.abort();
+  signal?.addEventListener("abort",abort,{once:true});
+  const timer=setTimeout(abort, 9000);
+  try {
+    const response=await fetch(url,{signal:controller.signal});
+    if(!response.ok)throw Error(`City asset ${response.status}: ${url}`);
+    return await read(response);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort",abort);
+  }
+}
+
+export async function retryAsset<T>(url:string,read:(response:Response)=>Promise<T>,signal?:AbortSignal):Promise<T> {
+  try { return await readAsset(url,read,signal); }
+  catch(cause) {
+    if(signal?.aborted)throw cause;
+    return readAsset(url,read,signal);
+  }
+}
+
+// Entries are published as they arrive. A stalled stream only poisons its
+// unfinished entries, which immediately fall back to individual originals.
+export function warmStartupAssets() {
   if (started) return;
   started = true;
+  const controller = packing = new AbortController();
   const publish = new Map<string, (response?: Response) => void>();
-  for (const url of entries.keys()) {
-    pending.set(url, new Promise(resolve => publish.set(url, resolve)));
-  }
+  for (const url of entries.keys()) pending.set(url, new Promise(resolve => publish.set(url, resolve)));
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  const progress=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),4000);};
+  controller.signal.addEventListener("abort",()=>{for(const resolve of publish.values())resolve();publish.clear();},{once:true});
+  progress();
   void (async () => {
     try {
-      if (!stream) {
-        const res = await fetch(pack.url);
-        if (!res.ok || !res.body) throw Error("City asset pack unavailable");
-        stream = res.body;
-      }
-      const reader = stream.getReader();
+      const res = await fetch(pack.url,{signal:controller.signal});
+      if (!res.ok || !res.body) throw Error("City asset pack unavailable");
+      const reader = res.body.getReader();
       let chunk: Uint8Array = new Uint8Array(0), offset = 0;
       try {
         for (const [url, { length, type, preview }] of entries) {
@@ -31,34 +57,44 @@ export function warmStartupAssets(stream?: ReadableStream<Uint8Array>) {
             if (offset === chunk.length) {
               const next = await reader.read();
               if (next.done) throw Error("Incomplete city asset pack");
-              chunk = next.value;
-              offset = 0;
+              progress();chunk = next.value;offset = 0;
             }
             const count = Math.min(chunk.length - offset, length - written);
             bytes.set(chunk.subarray(offset, offset + count), written);
-            written += count;
-            offset += count;
+            written += count;offset += count;
           }
           publish.get(url)?.(new Response(bytes, { headers: { "content-type": type, "x-city-preview": preview ? "1" : "0" } }));
           publish.delete(url);
         }
       } finally {
-        await reader.cancel().catch(() => undefined);
+        void reader.cancel().catch(() => undefined);
         reader.releaseLock();
       }
     } catch {
+      // Abort or corrupted/truncated data must always release the barrier.
       for (const resolve of publish.values()) resolve();
+    } finally {
+      clearTimeout(timer);
+      if(packing===controller)packing=undefined;
     }
   })();
 }
 
-export async function startupFetch(url: string, signal?: AbortSignal) {
-  const prepared = pending.get(url);
+export function cancelStartupAssets(){
+  packing?.abort();
+  pending.clear();
+  started=false;
+}
+
+export async function startupAsset<T>(url:string,read:(response:Response)=>Promise<T>,signal?:AbortSignal):Promise<T>{
+  const prepared=pending.get(url);
   pending.delete(url);
-  if (prepared) {
-    const response = await prepared;
-    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    if (response) return response;
+  if(prepared){
+    const response=await prepared;
+    if(signal?.aborted)throw new DOMException("Aborted","AbortError");
+    if(response){
+      try{return await read(response)}catch(cause){if(signal?.aborted)throw cause;}
+    }
   }
-  return fetch(url, { signal });
+  return retryAsset(url,read,signal);
 }

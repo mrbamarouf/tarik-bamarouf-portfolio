@@ -87,7 +87,8 @@ export function residency(
     frame = 0,
     bytes = 0;
   const queue: Page[] = [];
-  const loader = textureLoader();
+  const detailManager=new T.LoadingManager();
+  const loader = textureLoader(detailManager,undefined,false);
   const allowance = (limited ? 56 : 108) * 1024 * 1024;
   function fetchNext() {
     if (stopped) return;
@@ -237,6 +238,7 @@ export function residency(
     },
     dispose() {
       stopped = true;
+      detailManager.abort();
       for (const p of pages.values()) p.texture?.dispose();
       pages.clear();
       queue.length = 0;

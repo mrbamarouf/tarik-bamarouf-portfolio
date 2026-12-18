@@ -1,5 +1,5 @@
 import * as T from "three";
-import { startupFetch } from "./startupAssets";
+import { startupAsset, retryAsset } from "./startupAssets";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
 
@@ -12,15 +12,11 @@ const width = 384,
   pixels = width * height;
 
 async function fromCache(signal: AbortSignal) {
-  const res = await startupFetch(cache, signal);
-  if (!res.ok) throw new Error("Missing PMREM");
-  const bytes =
-    res.body && typeof DecompressionStream !== "undefined"
-      ? new Uint8Array(
-          await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),
-        )
-      : gunzipSync(new Uint8Array(await res.arrayBuffer()));
-  if (bytes.length !== pixels * 8) throw new Error("Incomplete PMREM");
+  const bytes=await startupAsset(cache,async res=>{
+    const data=gunzipSync(new Uint8Array(await res.arrayBuffer()));
+    if(data.length!==pixels*8)throw Error("Incomplete PMREM");
+    return data;
+  },signal);
   const words = new Uint16Array(pixels * 4);
   for (let channel = 0; channel < 4; channel++) {
     let previous = 0;
@@ -57,8 +53,17 @@ export async function loadLighting(
       texture = await fromCache(signal).catch(() => undefined);
     }
     if (!texture && !signal.aborted) {
-      texture = await new HDRLoader().loadAsync(url);
+      // Parse bounded bytes rather than asking the loader to start an
+      // independent, unbounded network request.
+      const loader = new HDRLoader();
+      const parsed=await retryAsset(url,async response=>loader.parse(await response.arrayBuffer()),signal);
+      texture = new T.DataTexture(parsed.data,parsed.width,parsed.height,T.RGBAFormat,parsed.type);
+      texture.colorSpace=T.LinearSRGBColorSpace;
       texture.mapping = T.EquirectangularReflectionMapping;
+      texture.minFilter=texture.magFilter=T.LinearFilter;
+      texture.generateMipmaps=false;
+      texture.flipY=true;
+      texture.needsUpdate=true;
     }
     if (signal.aborted) texture?.dispose();
     else if (texture) ready(texture);

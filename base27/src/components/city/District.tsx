@@ -6,6 +6,7 @@ import { SignatureEnd } from "./Reel";
 import { CityWeather } from "./CityWeather";
 import { lightningAt, weatherNow } from "./seasonalWeather";
 import { thunder, cancelThunder } from "./WeatherAudio";
+import { warmStartupAssets, cancelStartupAssets } from "./startupAssets";
 
 export const stride = 64;
 type Props = {
@@ -34,7 +35,8 @@ export function District({
   const initial = useRef(visit),
     status = useRef({ night, active, tracing }),
     invalidate = useRef<() => void>(() => {});
-  const [retry, retryOnMain] = useState(false);
+  const [attempt, setAttempt] = useState({id:0,main:false});
+  const failures=useRef(0);
   const [fallback, fallbackToList] = useState(false);
   const ar = language === "ar";
   useLayoutEffect(() => {
@@ -77,6 +79,8 @@ export function District({
       id = 0,
       disposed = false,
       focus = initial.current.focus;
+    let recovering=false, initialized=false;
+    let lastReply=performance.now(), activeTime=0, lastCheck=lastReply;
     let w = 0,
       h = 0;
     let weather=weatherNow(status.current.night),lastNight=status.current.night;
@@ -97,21 +101,37 @@ export function District({
       if(pulse!==flash){flash=pulse;queue();}
     }
     const weatherTimer=window.setInterval(refreshWeather,125);
+    // Restart with a new canvas after a lost worker or WebGL context. The
+    // last acknowledged position is the only address safe to restore.
     function fail(error: unknown) {
-      if (disposed) return;
-      console.warn("City rendering unavailable", error);
-      fallbackToList(true);
+      if (disposed || recovering) return;
+      recovering=true;
+      console.warn("City renderer recovery", error);
+      const fitted=canvas.dataset.fitted==="true";
+      if(fitted)initial.current={...initial.current,...live.current};
+      worker?.terminate();
+      worker=undefined;
+      if(++failures.current<=1){
+        setAttempt(previous=>({id:previous.id+1,main:true}));
+      }else fallbackToList(true);
     }
-    // The menu remains available during an exceptional slow start. Even on
-    // a slow network, never reveal an unrelated still image.
-    function timeout() {
-      if (!disposed && !canvas.dataset.fitted) fail(new Error("Street loading timed out"));
+    function contextLost(event:Event){
+      event.preventDefault();
+      fail(new Error("WebGL context lost"));
     }
-    let deadline = window.setTimeout(() => {
-      if (disposed || canvas.dataset.fitted) return;
-      if (worker) deadline = window.setTimeout(timeout, 15000);
-      else timeout();
-    }, (initial.current.distance != null && initial.current.distance !== START ? 50000 : 17500));
+    // Distinguish a silent worker from a working but slow download. A
+    // backgrounded browser is allowed to resume without burning its budget.
+    const watchdog=window.setInterval(()=>{
+      const now=performance.now(),step=Math.min(now-lastCheck,500);
+      lastCheck=now;
+      if(disposed||recovering||document.hidden||!status.current.active)return;
+      activeTime+=step;
+      if(worker && (!initialized || pending) && now-lastReply>4500){
+        fail(new Error(initialized?"Worker frame acknowledgement timed out":"Worker initialization timed out"));return;
+      }
+      if(!canvas.dataset.fitted&&activeTime>(attempt.main?12500:15000))
+        fail(new Error("City preparation timed out"));
+    },250);
     function present({ doors: visible, timings, pose, framing, stats, weather: paintedWeather }: WalkReply, frame: WalkFrame) {
       // Acknowledge the actual painted frame, not where the user has scrolled
       // in the meantime. This keeps the touch regions attached to their shops.
@@ -126,7 +146,8 @@ export function District({
         performance.measure("city:ready", { start: started });
         stage.dataset.thread = worker ? "worker" : "main";
         stage.dataset.renderer = "webgl";
-        window.clearTimeout(deadline);
+        // A genuinely completed frame resets the consecutive-failure count.
+        failures.current=0;
       }
       if (!status.current.active) {
         if(timings) canvas.dataset.fitted = "true";
@@ -176,7 +197,7 @@ export function District({
     }
     function render() {
       id = 0;
-      if (disposed || !status.current.active || document.hidden || !w || !h) return;
+      if (disposed || recovering || !status.current.active || document.hidden || !w || !h) return;
       const s = Math.min(END, Math.max(START, toRoad(scroll.scrollTop / stride)));
       const p = camera(s, w, h); survey(p,w,h);
       if(lastNight!==status.current.night || Date.now()>=nextWeather){weather=weatherNow(status.current.night);lastNight=status.current.night;nextWeather=Date.now()+5000;}
@@ -198,11 +219,13 @@ export function District({
           return;
         }
         pending = frame;
-        worker.postMessage(frame);
+        lastReply=performance.now();
+        try{worker.postMessage(frame)}catch(error){fail(error)}
       } else if (boot) {
         if (status.current.tracing) return;
         try {
           engine ??= boot(canvas, sites, touch, queue, brands, initial.current.distance ?? START);
+          initialized=true;
           const result = engine.render(frame);
           if (result) present(result, frame);
         } catch (error) {
@@ -220,7 +243,7 @@ export function District({
         ).__walkAudit?.sample(clamp(s / END), p.zone, !!document.querySelector(".showroom"));
     }
     function queue() {
-      if (!disposed && !id) id = requestAnimationFrame(render);
+      if (!disposed && !recovering && !id) id = requestAnimationFrame(render);
     }
     function size() {
       w = stage.clientWidth;
@@ -233,17 +256,14 @@ export function District({
     obs.observe(stage);
     size();
     scroll.addEventListener("scroll", queue, { passive: true });
-    document.addEventListener("visibilitychange", queue);
-    canvas.addEventListener("webglcontextlost", fail);
-    function retryWithFreshCanvas() {
-      if (disposed) return;
-      worker?.terminate();
-      worker = undefined;
-      // A canvas transferred offscreen cannot be reused by the main thread.
-      retryOnMain(true);
+    function visibilityChanged(){
+      lastCheck=lastReply=performance.now();
+      if(!document.hidden)queue();
     }
+    document.addEventListener("visibilitychange", visibilityChanged);
+    canvas.addEventListener("webglcontextlost", contextLost);
     if (
-      !retry &&
+      !attempt.main &&
       typeof Worker !== "undefined" &&
       typeof createImageBitmap === "function" &&
       typeof canvas.transferControlToOffscreen === "function"
@@ -256,19 +276,17 @@ export function District({
         delete early.__walkWorker;
         worker.onerror = (event) => {
           event.preventDefault();
-          retryWithFreshCanvas();
+          fail(event.message || "Worker failed");
         };
         worker.onmessage = ({ data }: MessageEvent<WalkReply>) => {
-          if (disposed || !worker) return;
-          if (data.error) {
-            if (canvas.dataset.fitted) fail(data.error);
-            else retryWithFreshCanvas();
-            return;
-          }
+          if (disposed || recovering || !worker) return;
+          if (data.error) {fail(data.error);return;}
+          if(data.initialized){initialized=true;lastReply=performance.now();queue();return;}
           if (data.wake) {
             queue();
             return;
           }
+          lastReply=performance.now();
           if (pending) present(data, pending);
           pending = undefined;
           if (queued) {
@@ -278,10 +296,11 @@ export function District({
         };
         const offscreen = canvas.transferControlToOffscreen();
         worker.postMessage({ canvas: offscreen, sites, touch, brands, initialDistance:initial.current.distance ?? START }, [offscreen]);
-      } catch {
-        retryWithFreshCanvas();
+      } catch(error) {
+        fail(error);
       }
     } else {
+      if(initial.current.distance==null||initial.current.distance===START)warmStartupAssets();
       import("./engine3")
         .then(({ createWalk }) => {
           if (disposed) return;
@@ -292,21 +311,27 @@ export function District({
     }
     return () => {
       disposed = true;
-      window.clearTimeout(deadline);
+      window.clearInterval(watchdog);
       obs.disconnect();
       scroll.removeEventListener("scroll", queue);
       window.clearInterval(weatherTimer);
       cancelThunder();
-      canvas.removeEventListener("webglcontextlost", fail);
-      document.removeEventListener("visibilitychange", queue);
+      canvas.removeEventListener("webglcontextlost", contextLost);
+      document.removeEventListener("visibilitychange", visibilityChanged);
       cancelAnimationFrame(id);
       worker?.terminate();
-      engine?.destroy();
+      if(engine)engine.destroy();
+      else if(attempt.main||!initialized)cancelStartupAssets();
     };
-  }, [live, fallback, retry]);
+  }, [live, fallback, attempt]);
   if (fallback)
     return (
       <div className="walk accessible-city" dir={ar ? "rtl" : "ltr"} inert={!active}>
+        <button className="retry-city" onClick={()=>{
+          failures.current=0;
+          setAttempt(previous=>({id:previous.id+1,main:false}));
+          fallbackToList(false);
+        }}>{ar?"إعادة تشغيل المدينة":"Retry the city"}</button>
         <section aria-label={ar ? "الأعمال" : "Work"}>
           {tenants.map(({ entry, at }) => (
             <button
@@ -373,7 +398,7 @@ export function District({
             {ar ? "جارٍ تجهيز المدينة" : "Preparing the city"}
           </span>
         </div>
-        <canvas key={retry ? "retry" : "first"} aria-hidden="true" />
+        <canvas key={attempt.id} aria-hidden="true" />
         <CityWeather active={active} night={night} />
         <Seafront {...{ar,enter,active}} />
         <div className="shop-doors">

@@ -10,6 +10,7 @@ import { completeEnvironment } from "./environmentCompletion";
 import { addDistrictGateways } from "./districtGateways";
 import { addPublicRealm } from "./masterPublicRealm";
 import type { Loader } from "./textureLoader";
+import { upperStoreys } from "./upper5";
 
 // Metres along the curve and signed offset to the right of the pedestrian.
 // A rigid building uses one frame. Kerbs and the quay follow the curve itself.
@@ -152,7 +153,7 @@ function paving(stage: T.Group, m: Palette) {
 // Anchoring shadows local to each footprint remain at the door even when
 // the moving sunlight's limited shadow atlas follows the next bend.
 function footings(stage: T.Group) {
-  const occupied = plots.filter((p) => p.slug && !p.level);
+  const occupied = plots.filter((p) => (p.slug || zoneAt(p.at) === "towers") && !p.level);
   const shadow = new T.MeshBasicMaterial({
     color: 0x120d0a,
     depthWrite: false,
@@ -196,7 +197,7 @@ function footings(stage: T.Group) {
 // in the inter-building space (including the crown clearance of palms).
 function clearAddress(s:number,d:number,radius:number){
   if (Math.abs(d)<3.6+radius) return false;
-  return !plots.some(p=>p.slug&&p.side===Math.sign(d)&&Math.abs(p.at-s)<(zoneAt(p.at)==="industrial"?11:7.4)+radius);
+  return !plots.some(p=>(p.slug||zoneAt(p.at)==="towers")&&p.side===Math.sign(d)&&Math.abs(p.at-s)<(zoneAt(p.at)==="industrial"?11:7.4)+radius);
 }
 function furnitureAddress(s:number,d:number,radius:number){
   for(const shift of [0,-3,3,-6,6,-9,9])if(clearAddress(s+shift,d,radius))return s+shift;
@@ -783,7 +784,7 @@ function plaza(k: Build, m: Palette) {
     for (const s of [
       ...(side === 1 ? [239] : []),
       ...plots
-        .filter((p) => zoneAt(p.at) === "towers" && p.side === side && !p.level && p.slug)
+        .filter((p) => zoneAt(p.at) === "towers" && p.side === side && !p.level)
         .map((p) => p.at + 10.5),
     ]) {
       const { at, yaw } = frame(s);
@@ -895,17 +896,47 @@ export function addStreet(stage: T.Group, m: Palette, aviationDetails: Loader) {
   // Per-district batches allow frustum culling behind the pedestrian.
   const balad = kit(stage, m);
   oldTown(stage, balad, m);
-  // Brass festoons sit above the pedestrian sight line.
-  for (const [index, s] of [18, 32, 47, 64, 76, 90, 106].entries()) {
-    const wire = (j: number) =>
-      P(s + j * 0.115, j * 0.68, 6.42 + (index % 2) * 0.55 + 1.58 * (j / 10) ** 2);
-    for (let j = -10; j < 10; j++) {
-      balad.beam(wire(j), wire(j + 1), 0.022, 0x614428, m.metal);
-      const [x, y, z] = wire(j);
-      balad.put(balad.cylinder, m.metal, 0x45372d, x, y - 0.041, z, 0.032, 0.083, 0.032);
-      balad.put(balad.sphere, m.warm, 0xffeed1, x, y - 0.123, z, 0.046, 0.062, 0.046);
-      if (j % 2 === 0) balad.glow(x, y - 0.12, z, 0.52, 0.51);
+  // Seven original strings now terminate on permanently grounded, slender
+  // bronze columns in the gaps between storefronts. These surveyed pairs
+  // keep the poles clear of the entrances, existing lanterns and the arch.
+  const anchors = [[17,21],[23,32],[42,42],[53,63],[72,76],[93,90],[105,107]];
+  const anchorHeight=8;
+  for (const [index, [left,right]] of anchors.entries()) {
+    const string=new T.Group();
+    string.name=`heritage-string:${index+1}`;
+    stage.add(string);
+    const k=kit(string,m);
+    const endpoints=[P(left,-5.65,anchorHeight),P(right,5.65,anchorHeight)];
+    for(const [x,y,z] of endpoints){
+      k.put(k.cylinder,m.limestone,0xc5ab86,x,.19,z,.29,.38,.29);
+      k.put(k.cylinder,m.metal,basalt,x,4.04,z,.105,7.46,.105);
+      k.put(k.cylinder,m.metal,brass,x,7.91,z,.145,.28,.145);
+      k.put(k.sphere,m.metal,brass,x,y+.15,z,.16,.16,.16);
     }
+    const a=new T.Vector3(...endpoints[0]),b=new T.Vector3(...endpoints[1]);
+    const sag=index%2===0?1.38:1.18;
+    const curve=(t:number)=>a.clone().lerp(b,t).add(new T.Vector3(0,-4*sag*t*(1-t),0));
+    // Resample the parabolic cable by arc length so bulb spacing stays even
+    // across both straight and diagonal runs.
+    const points=Array.from({length:65},(_,i)=>curve(i/64));
+    const lengths=[0];
+    for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+points[i].distanceTo(points[i-1]));
+    const total=lengths[lengths.length-1],segments=Math.ceil(total/.68);
+    for(let i=0;i<segments;i++){
+      const sample=(t:number)=>{
+        const distance=t*total;
+        let j=1;
+        while(j<lengths.length-1&&lengths[j]<distance)j++;
+        return points[j-1].clone().lerp(points[j],(distance-lengths[j-1])/(lengths[j]-lengths[j-1]));
+      };
+      const start=sample(i/segments),end=sample((i+1)/segments);
+      k.beam(start.toArray(),end.toArray(),.022,0x614428,m.metal);
+      const {x,y,z}=sample((i+.5)/segments);
+      k.put(k.cylinder,m.metal,0x45372d,x,y-.041,z,.032,.083,.032);
+      k.put(k.sphere,m.warm,0xffeed1,x,y-.123,z,.046,.062,.046);
+      if(i%2===0)k.glow(x,y-.12,z,.52,.51);
+    }
+    k.finish();
   }
   balad.finish();
 
@@ -965,6 +996,22 @@ export function addStreet(stage: T.Group, m: Palette, aviationDetails: Loader) {
   yachts(boats, m);
   boats.finish();
 
+  // Keep the former MB Noor tower's silhouette, podium and glass cladding.
+  // It is now ordinary background architecture, with no brand or project door.
+  for(const plot of plots.filter(p=>!p.slug&&zoneAt(p.at)==="towers")){
+    const root=new T.Group(),pos=frontage(plot.at,plot.side);
+    root.name="unoccupied-office";
+    root.position.set(pos.x,0,pos.z);root.rotation.y=pos.rotation;
+    stage.add(root);
+    const k=kit(root,m);
+    k.box(0,.07,-3.175,8.3,.14,6.35,0xe5a886,m.marble);
+    k.box(0,1.79,-3.175,8.3,3.58,6.35,0x763e42,m.curtain);
+    k.box(0,4.93,-3.175,8.3,2.7,6.35,0x763e42,m.metal);
+    k.box(0,4.93,.085,8.3,2.7,.23,0x61353c,m.metal);
+    for(const x of [-4.05,-2.8,-1.4,0,1.4,2.8,4.05])k.box(x,1.79,.05,.09,3.58,.13,0x763e42,m.metal);
+    upperStoreys(k,m,plot,6.28,0x65372c,0x763e42,0xe5a886,3);
+    k.finish();
+  }
   const towers = kit(stage, m);
   plaza(towers, m);
   towers.finish();

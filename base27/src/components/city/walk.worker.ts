@@ -9,16 +9,17 @@ function reply(data: WalkReply) {
   self.postMessage(data);
 }
 
-type Warm = { warm: true; stream?: ReadableStream<Uint8Array> };
+type Warm = { warm: true };
 self.onmessage = ({ data }: MessageEvent<Start | WalkFrame | Warm>) => {
   try {
     if ("warm" in data) {
-      warmStartupAssets(data.stream);
+      warmStartupAssets();
     } else if ("canvas" in data) {
       const { canvas, sites, touch, brands, initialDistance } = data;
       if(initialDistance===START)warmStartupAssets();
-      canvas.addEventListener("webglcontextlost", () => reply({ error: "Context lost" }));
+      canvas.addEventListener("webglcontextlost", (event) => {event.preventDefault();reply({ error: "Context lost" });});
       engine = createWalk(canvas, sites, touch, () => reply({ wake: true }), brands, initialDistance);
+      reply({initialized:true});
     } else {
       // Acknowledge every frame, even while the first shader program is
       // preparing, so the caller can release its in-flight frame.

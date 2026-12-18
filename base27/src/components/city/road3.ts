@@ -42,11 +42,11 @@ function site(
 // Assign projects to fixed addresses here. Each empty ground-level address
 // is ready for a new slug and does not contribute to the displayed total.
 export const plots: Plot[] = [
-  // The existing historic street, with a closed, unbranded future address.
+  // The historic street reuses the previously vacant address for MB Noor.
   site(12, 1, "atlas2", "opal-stones", "diamond"),
   site(32, -1, "extra0", "couture-experience", "pleat"),
   site(52, 1, "marine3", "lily-home-spa", "petal"),
-  site(62, -1, "atlas3", null), // Reserved for Salmina; no tenant, signage or link.
+  site(62, -1, "extra3", "noor-bamarouf", "print"),
   site(83, -1, "e10-day", "pikmon-store", "deck"),
   // Seaside dining pavilions on the inland edge; keep the seafront public.
   site(142, 1, "atlas0", "circle-section", "grill"),
@@ -58,7 +58,7 @@ export const plots: Plot[] = [
   site(273, -1, "tower8", "mohammed-bawazir-trading", "network"),
   site(283, 1, "tower7", "bama-smart-solution", "pulse"),
   site(294, -1, "tower2", "mahn-platform", "connect"),
-  site(304, 1, "extra3", "noor-bamarouf", "print"),
+  site(304, 1, "extra3", null), // Former address: retain the unbranded office shell.
   site(315, -1, "tower5", "khalid-bamarouf", "signal"),
   site(325, 1, "tower6", "double-act", "split"),
   site(336, -1, "tower4", "bamarouf-studio", "portal"),

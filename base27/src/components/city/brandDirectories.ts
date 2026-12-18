@@ -51,7 +51,7 @@ export function createBrandDirectories(
     box(root,bronze,0,0,0,width,height,.085);
     box(root,backing,0,0,.046,width-.07,height-.07,.025);
     box(root,light,0,height/2-.045,.063,width-.12,.013,.006);
-    const cols = Math.min(projects.length, width/height > 2.7 ? 4 : 2);
+    const cols = Math.min(projects.length, zone === "al-balad" ? 5 : width/height > 2.7 ? 4 : 2);
     const rows = Math.ceil(projects.length / cols);
     const cellW = (width-.16)/cols, cellH=(height-.16)/rows;
     projects.forEach((brand,i) => {
