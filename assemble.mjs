@@ -37,7 +37,39 @@ const earlyWorker='<script>(()=>{try{if(typeof Worker==="undefined"||typeof crea
 
 // A failed app module can leave the server-rendered signature on screen
 // before any React watchdog exists. Retain access to the existing work page.
-const recoveryScript=`<script>(()=>{const recover=()=>{if(!document.body||document.querySelector('.jc[data-ready="true"]')||document.getElementById('city-boot-recovery'))return;const aside=document.createElement('aside');aside.id='city-boot-recovery';aside.setAttribute('aria-label','Portfolio recovery');aside.style.cssText='position:fixed;inset:0;z-index:10000;display:grid;place-content:center;gap:18px;padding:24px;text-align:center;background:#0d1728;color:#fff3df;font:16px system-ui,sans-serif';aside.innerHTML='<p lang="en">Unable to prepare the city.</p><p lang="ar" dir="rtl">تعذّر تجهيز المدينة.</p><a style="color:#ffdfae" href="/2027">Retry city / إعادة المحاولة</a><a style="color:#ffdfae" href="/2027/work">Work / الأعمال</a>';document.body.appendChild(aside);const observer=new MutationObserver(()=>{if(document.querySelector('.jc[data-ready="true"]')){aside.remove();observer.disconnect()}});observer.observe(document.body,{attributes:true,childList:true,subtree:true,attributeFilter:['data-ready']})};setTimeout(recover,9500);addEventListener('error',e=>{if(e.target instanceof HTMLScriptElement&&e.target.type==='module')setTimeout(recover,250)},true)})()</script>`;
+const recoveryScript=`<script>(()=>{
+ const key='tb-city-boot-retry';
+ const ready=()=>!!document.querySelector('.jc[data-ready="true"]');
+ let retrying=false;
+ async function retry(){
+  if(retrying||ready())return;
+  retrying=true;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),4500);
+  try{
+   // Safari can retain a failed module preload across document navigations.
+   // Refresh the actual module URLs before starting a new document.
+   const modules=[...new Set([...document.querySelectorAll('link[rel="modulepreload"],script[type="module"][src]')].map(el=>el.href||el.src))];
+   await Promise.all(modules.map(async url=>{const response=await fetch(url,{cache:'reload',signal:controller.signal});if(!response.ok)throw Error('Module unavailable');await response.arrayBuffer()}));
+  }catch{retrying=false;return}finally{clearTimeout(timer)}
+  if(!ready())location.reload();
+ }
+ function recover(){
+  if(!document.body||ready()||document.getElementById('city-boot-recovery'))return;
+  const aside=document.createElement('aside');aside.id='city-boot-recovery';aside.setAttribute('aria-label','Portfolio recovery');
+  aside.style.cssText='position:fixed;inset:0;z-index:10000;display:grid;place-content:center;gap:18px;padding:24px;text-align:center;background:#0d1728;color:#fff3df;font:16px system-ui,sans-serif';
+  aside.innerHTML='<p lang="en">Unable to prepare the city.</p><p lang="ar" dir="rtl">تعذّر تجهيز المدينة.</p><a style="color:#ffdfae" href="/2027">Retry city / إعادة المحاولة</a><a style="color:#ffdfae" href="/2027/work">Work / الأعمال</a>';
+  const link=aside.querySelector('a');link.href=location.href;link.addEventListener('click',event=>{event.preventDefault();void retry()});
+  document.body.appendChild(aside);
+  const observer=new MutationObserver(()=>{if(ready()){aside.remove();observer.disconnect();try{sessionStorage.removeItem(key)}catch{}}});
+  observer.observe(document.body,{attributes:true,childList:true,subtree:true,attributeFilter:['data-ready']});
+  try{if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');void retry()}}catch{}
+ }
+ setTimeout(recover,9500);
+ addEventListener('error',e=>{if(e.target instanceof HTMLScriptElement&&e.target.type==='module')setTimeout(recover,250)},true);
+ const hydrated=new MutationObserver(()=>{if(ready()){hydrated.disconnect();try{sessionStorage.removeItem(key)}catch{}}});
+ hydrated.observe(document.documentElement,{attributes:true,childList:true,subtree:true,attributeFilter:['data-ready']});
+})()</script>`;
 for(const name of ['played','classic','city']){
  const page=target+'/_'+name+'.html';
  writeFileSync(page,read(page).replace('</head>',preloadArabic+(name==='city'?earlyWorker+recoveryScript:'')+'</head>'));
