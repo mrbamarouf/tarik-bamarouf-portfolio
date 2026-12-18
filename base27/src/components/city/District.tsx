@@ -10,6 +10,7 @@ import { warmStartupAssets, cancelStartupAssets } from "./startupAssets";
 
 export const stride = 64;
 type Props = {
+  throughGate?:boolean;
   language: Language;
   visit: Visit;
   live: MutableRefObject<Visit>;
@@ -21,6 +22,7 @@ type Props = {
 };
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 export function District({
+  throughGate=false,
   language,
   visit,
   live,
@@ -35,6 +37,26 @@ export function District({
   const initial = useRef(visit),
     status = useRef({ night, active, tracing }),
     invalidate = useRef<() => void>(() => {});
+  const portal=useRef<import('./houseRoute').HousePose | undefined>(undefined);
+  const preview=useRef(throughGate);
+  useLayoutEffect(()=>{
+    if(throughGate && !preview.current && road.current){
+      // The next trip through the arch starts on the first street, even if
+      // the previous visit ended at the stadium or in a different district.
+      restoreTrip(START);
+      road.current.scrollTo({top:0,behavior:"instant"});
+      initial.current={};
+      live.current={};
+    }
+    preview.current=throughGate;
+    if(!throughGate){portal.current=undefined;invalidate.current();return}
+    const move=(e:Event)=>{
+      portal.current=(e as CustomEvent).detail;
+      if(portal.current && portal.current.z>-22)invalidate.current();
+    };
+    window.addEventListener("plaza-view",move);
+    return ()=>window.removeEventListener("plaza-view",move)
+  },[throughGate]);
   const [attempt, setAttempt] = useState({id:0,main:false});
   const failures=useRef(0);
   const lastRecovery=useRef(-Infinity);
@@ -88,6 +110,7 @@ export function District({
     let flash=0, thundered=false;
     let nextWeather=0;
     function refreshWeather() {
+      if(preview.current)return;
       if(disposed || document.hidden || !status.current.active){cancelThunder();return;}
       const now=Date.now();
       if(now>=nextWeather || lastNight!==status.current.night){
@@ -209,6 +232,7 @@ export function District({
       const p = camera(s, w, h); survey(p,w,h);
       if(lastNight!==status.current.night || Date.now()>=nextWeather){weather=weatherNow(status.current.night);lastNight=status.current.night;nextWeather=Date.now()+5000;}
       const frame: WalkFrame = {
+        portal:preview.current?portal.current:undefined,
         p,
         w,
         h,
@@ -360,7 +384,8 @@ export function District({
     <div
       className="walk"
       ref={road}
-      inert={!active}
+      inert={!active||throughGate}
+      data-portal={throughGate}
       data-stride={stride}
       tabIndex={0}
       aria-label={ar ? "المدينة" : "City"}
@@ -406,7 +431,7 @@ export function District({
           </span>
         </div>
         <canvas key={attempt.id} aria-hidden="true" />
-        <CityWeather active={active} />
+        <CityWeather active={active&&!throughGate} />
         <Seafront {...{ar,enter,active}} />
         <div className="shop-doors">
           {tenants.filter(isStorefront).map(({ entry, at }) => (

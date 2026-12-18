@@ -29,7 +29,9 @@ import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
 export type WalkSite = Omit<Tenant, "entry"> & {
   entry: Pick<Tenant["entry"], "slug" | "order">;
 };
+import {gateX,gateExit,type HousePose} from './houseRoute';
 export type WalkFrame = {
+  portal?:HousePose;
   p: ReturnType<typeof camera>;
   w: number;
   h: number;
@@ -304,7 +306,7 @@ export function createWalk(
     dpr: devicePixelRatio,
     reduced,
     weather,
-    lightning,
+    lightning,portal,
   }: WalkFrame): WalkResult | undefined {
     if (stopped || !w || !h) return;
     if(firstPaint){
@@ -327,6 +329,13 @@ export function createWalk(
     const landmark=frameLandmarks(storefront.pose,landmarks,w,h,p);
     const framed={pose:landmark.pose,framing:landmark.framing??storefront.framing};
     p=framed.pose;
+    // Share the actual street scene with the forecourt. The two ground
+    // frames coincide exactly at the threshold; no substitute city plate.
+    if(portal){
+      const a=p.yaw,u=portal.x-gateX,v=portal.z-gateExit;
+      p={...p,x:p.x+u*Math.cos(a)-v*Math.sin(a),z:p.z+u*Math.sin(a)+v*Math.cos(a),
+        yaw:a+portal.yaw,eye:portal.eye,pitch:p.pitch+portal.pitch-.095,focal:portal.focal};
+    }
     if (missingFinish) throw Error("City material unavailable: "+missingFinish);
     const now = performance.now(),
       elapsed = now - lastFrame;

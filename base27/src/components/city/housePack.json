@@ -1,45 +1,51 @@
 {
-  "url": "/walk/baked/house-c630442fcd5c73cb.bin",
+  "url": "/walk/baked/house-d5cb6bc9a2e2347b.bin",
   "entries": [
     [
-      "/walk/house/court.webp",
-      333106,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/house/canopy.webp",
-      149400,
-      "image/webp",
-      true
-    ],
-    [
       "/walk/house/joinery.webp",
-      33322,
+      36008,
       "image/webp",
       true
     ],
     [
-      "/walk/house/lanes.webp",
-      103840,
+      "/walk/house/pavement_02-Diffuse.webp",
+      93234,
+      "image/webp",
+      true
+    ],
+    [
+      "/walk/house/stone_wall_03-Diffuse.webp",
+      31646,
       "image/webp",
       true
     ],
     [
       "/walk/house/rawshan-garden.webp",
-      46028,
+      162288,
       "image/webp",
       true
     ],
     [
-      "/walk/house/diwan.webp",
-      271870,
+      "/walk/house/rawashin.webp",
+      36906,
       "image/webp",
       true
     ],
     [
-      "/walk/house/suites.webp",
-      207816,
+      "/walk/house/exhibition.webp",
+      14622,
+      "image/webp",
+      true
+    ],
+    [
+      "/walk/house/bougainvillea.webp",
+      50426,
+      "image/webp",
+      true
+    ],
+    [
+      "/walk/house/stained-glass.webp",
+      98770,
       "image/webp",
       true
     ]

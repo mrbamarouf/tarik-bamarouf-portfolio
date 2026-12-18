@@ -65,7 +65,7 @@ export function City() {
   const cityHome=home&&(hash==="city"||hash.startsWith("door-")||visit.distance!=null);
   const housePage=houseRoom(page);
   const showHouse=(home&&!cityHome)||Boolean(housePage);
-  const showCity=cityHome||(brand&&visit.source?.split("#")[0]==="/"&&visit.distance!=null)||cityJourney;
+  const showCity=showHouse||cityHome||(brand&&visit.source?.split("#")[0]==="/"&&visit.distance!=null)||cityJourney;
   const roomPaths:Record<HouseRoom,string>={about:"/about",services:"/about#services",process:"/about#process",contact:"/contact"};
   const dismiss = useCallback(() => show(false), []);
   const signed = useCallback(() => ink(true), []);
@@ -158,7 +158,16 @@ export function City() {
     });
     history.flush();
   }
-  const startCity=useCallback(()=>{show(false);prepareClassic(false);cityPrepared(false);prepareCity(true);},[]);
+  const startCity=useCallback(()=>{show(false);prepareClassic(false);prepareCity(true);},[]);
+  useEffect(()=>{
+    if(!ready||!showHouse||opening||housePage)return;
+    const link=document.createElement("link");
+    link.rel="prefetch";
+    link.as="document";
+    link.href="/2026?tb-intro=played";
+    document.head.appendChild(link);
+    return ()=>link.remove();
+  },[ready,showHouse,opening,housePage]);
   const startClassic=useCallback(()=>{show(false);prepareCity(false);prepareClassic(true);},[]);
   const finishClassic=useCallback(()=>{window.location.assign("/2026?tb-intro=played");},[]);
   const cancelCity=useCallback(()=>{prepareCity(false);prepareClassic(false);cityPrepared(false);},[]);
@@ -171,11 +180,11 @@ export function City() {
     prepareCity(false);cityPrepared(false);houseLive.current=0;
   },[base,history]);
   useLayoutEffect(()=>{
-    if(!cityJourney)return;
+    if(!showHouse||!ready)return;
     const el=shell.current!;
-    const check=()=>{if(el.querySelector('.walk:not(.house-walk) canvas[data-fitted="true"], .walk.accessible-city:not(.house-fallback)'))cityPrepared(true);};
+    const check=()=>cityPrepared(Boolean(el.querySelector('.walk:not(.house-walk) canvas[data-fitted="true"], .walk.accessible-city:not(.house-fallback)')));
     const observer=new MutationObserver(check);observer.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:["data-fitted"]});check();return()=>observer.disconnect();
-  },[cityJourney]);
+  },[cityJourney,showHouse,ready,housePage]);
   function layer(name: string) {
     history.push(publicUrl(path + "#" + name), {
       ...history.location.state,
@@ -199,8 +208,15 @@ export function City() {
         else if (!home) back();
         return;
       }
-      if(showHouse&&home&&houseLive.current<1&&e.key==="ArrowLeft"){e.preventDefault();startClassic();return;}
-      if(showHouse&&home&&houseLive.current<1&&e.key==="ArrowRight"){e.preventDefault();startCity();return;}
+      if(showHouse){
+        if(document.activeElement===document.body&&["ArrowLeft","ArrowRight","ArrowDown","ArrowUp","w","s","a","d"].includes(e.key)){
+          const el=shell.current?.querySelector<HTMLElement>(".house-walk");
+          el?.focus({preventScroll:true});
+          el?.dispatchEvent(new KeyboardEvent("keydown",{key:e.key,bubbles:true,cancelable:true}));
+          e.preventDefault();
+        }
+        return;
+      }
       if (
         home &&
         document.activeElement === document.body &&
@@ -250,6 +266,11 @@ export function City() {
       data-house={showHouse}
       data-opening={opening}
       data-dark={night}
+      onWheel={(e)=>{
+        if(showHouse&&home&&!cityJourney&&!classicJourney&&!(e.target as Element).closest(".walk")){
+          shell.current?.querySelector(".house-walk")?.scrollBy({top:e.deltaY});
+        }
+      }}
       onTouchStartCapture={opening ? dismiss : undefined}
       onPointerDownCapture={(e) => {
         if (opening || !e.isPrimary) return;
@@ -283,12 +304,12 @@ export function City() {
     >
       {ready && showCity && (
         <District
-          active={home || cityJourney}
+          throughGate={showHouse} active={home || cityJourney}
           tracing={opening && !drawn}
           key={anchor.startsWith("door-") ? anchor : "walk"}
           language={language}
           night={night}
-          visit={cityJourney?{}:visit}
+          visit={showHouse?{}:visit}
           live={live}
           dismiss={dismiss}
           enter={enter}

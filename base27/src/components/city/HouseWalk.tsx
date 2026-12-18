@@ -101,9 +101,12 @@ export function HouseWalk(props: Props) {
     branch = useRef<Excursion | undefined>(
       initialRoom ? { room: initialRoom, progress: 1 } : undefined,
     );
+  const [facing, face] = useState(0);
   const [excursion, inRoom] = useState(!!initialRoom);
   const plazaAfterReturn = useRef(false);
   const pointer = useRef({ x: 0, y: 0, top: 0, moved: false });
+  const lateral = useRef(0),
+    aim = useRef(0);
   const travelMode = useRef<Destination>("house");
   const initial = useRef(initialRoom ? 48 : live.current);
   const destination = useRef(0);
@@ -123,7 +126,9 @@ export function HouseWalk(props: Props) {
     }
     const from = scroll.scrollTop / stride,
       distance = Math.abs(s - from),
-      time = reduced() ? 0 : Math.min(5500, Math.max(650, distance * 66));
+      time = reduced()
+        ? 0
+        : Math.min(5500, Math.max(650, distance * (travelMode.current === "house" ? 98 : 158)));
     const begin = performance.now();
     function tick(now: number) {
       const f = time ? clamp((now - begin) / time) : 1;
@@ -224,6 +229,8 @@ export function HouseWalk(props: Props) {
   }, [room, loaded]);
   useLayoutEffect(() => {
     if (journey && loaded) {
+      aim.current = 0;
+      face(0);
       travelMode.current = cityJourney ? "city" : "classic";
       road.current!.scrollTop = 0;
       seek(20);
@@ -301,6 +308,7 @@ export function HouseWalk(props: Props) {
         stage.dataset.renderer = "webgl";
         stage.dataset.thread = worker ? "worker" : "main";
         setLoaded(true);
+        if (document.activeElement === document.body) scroll.focus({ preventScroll: true });
         performance.measure("house:ready", { start: started });
         // Repaint after the compositing boundary; a stationary first scene
         // must remain visible in Safari even before the first visitor gesture.
@@ -308,7 +316,9 @@ export function HouseWalk(props: Props) {
         timers.push(setTimeout(queue, 150), setTimeout(queue, 450));
       }
       const pose = reply.pose;
-      stage.dataset.visit = branch.current?.room ?? "";
+      if (pose.z > -22 && (travelMode.current === "city" || pose.s < 14))
+        window.dispatchEvent(new CustomEvent("plaza-view", { detail: pose }));
+      stage.dataset.visit = reply.visit ?? "";
       stage.dataset.camera = JSON.stringify(pose);
       stage.dataset.sheltered = String(reply.sheltered);
       stage.dataset.weatherState = JSON.stringify(reply.weather);
@@ -345,9 +355,18 @@ export function HouseWalk(props: Props) {
       }
       const travel: Destination = travelMode.current;
       const top = scroll.scrollTop;
+      if (top / stride > 20 && top / stride < 38 && aim.current !== 0) {
+        aim.current = 0;
+        face(0);
+      }
       if (settled.current !== undefined && Math.abs(top - settled.current * stride) > 1)
         settled.current = undefined;
+      const drift = aim.current - lateral.current;
+      lateral.current += Math.abs(drift) < 0.002 ? drift : drift * 0.19;
+      if (Math.abs(drift) > 0.002) queue();
       const frame: HouseFrame = {
+        lateral: lateral.current,
+        cityReady: state.current.cityReady,
         visit: branch.current,
         s: clamp(settled.current ?? top / stride, 0, travel !== "house" ? 20 : HOUSE_END),
         destination: travel,
@@ -504,16 +523,28 @@ export function HouseWalk(props: Props) {
   }, [attempt, fallback, live]);
   useLayoutEffect(() => {
     invalidate.current();
-  }, [night, opening, cityJourney, classicJourney, active]);
-  const current = nearestRoom(position);
+  }, [night, opening, cityReady, cityJourney, classicJourney, active]);
+  const current = nearestRoom(position, facing);
   const atPlaza = position < 0.85;
   const labels = (t: HouseTarget) =>
     t in destinationLabels
       ? destinationLabels[t as keyof typeof destinationLabels][ar ? 0 : 1]
       : roomLabels[t as HouseRoom][ar ? 0 : 1];
   const rooms = ar ? "غرف الدار" : "House rooms";
+  function turn(direction: number) {
+    if (atPlaza) {
+      if (direction < 0) startClassic();
+      else startCity();
+      return;
+    }
+    if (position > 42 || position < 16) {
+      aim.current = clamp(aim.current + direction * 0.5, -1, 1);
+      face(aim.current);
+      invalidate.current();
+    }
+  }
   function step(direction: number) {
-    const stops = [0, 26, 48, ...houseRooms.map((r) => ROOM_STOPS[r])];
+    const stops = [0, 26, 48, HOUSE_END];
     const s =
       direction > 0
         ? stops.find((s) => s > position + 1)
@@ -560,20 +591,32 @@ export function HouseWalk(props: Props) {
       aria-label={ar ? "جولة في دار طارق" : "Walk through Tarik’s House"}
       onWheel={(e) => {
         if ((e.target as Element).closest(".house-reader")) return;
-        if (journey || branch.current) return;
+        if (journey || branch.current) {
+          if (e.deltaY < -12) {
+            if (journey) cancelCity();
+            else if (room) leave();
+          }
+          return;
+        }
         dismiss();
         cancelAnimationFrame(anim.current);
         if (open) setOpen(undefined);
       }}
       onTouchEnd={(e) => {
-        if (!atPlaza || journey || !e.changedTouches.length) return;
+        if (!e.changedTouches.length || (e.target as Element).closest(".house-reader")) return;
+        if (branch.current || journey) {
+          if (e.changedTouches[0].clientY - pointer.current.y > 56) {
+            if (journey) cancelCity();
+            else if (room) leave();
+          }
+          return;
+        }
         const t = e.changedTouches[0],
           a = pointer.current,
           dx = t.clientX - a.x,
           dy = t.clientY - a.y;
         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-          if (dx < 0) startClassic();
-          else startCity();
+          turn(Math.sign(dx));
         }
       }}
       onTouchStart={(e) => {
@@ -604,12 +647,11 @@ export function HouseWalk(props: Props) {
         };
       }}
       onPointerUpCapture={(e) => {
-        if (e.pointerType !== "touch" && atPlaza && !journey && pointer.current.moved) {
+        if (e.pointerType !== "touch" && !branch.current && !journey && pointer.current.moved) {
           const dx = e.clientX - pointer.current.x,
             dy = e.clientY - pointer.current.y;
           if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.35) {
-            if (dx < 0) startClassic();
-            else startCity();
+            turn(Math.sign(dx));
           }
         }
       }}
@@ -619,16 +661,22 @@ export function HouseWalk(props: Props) {
       }}
       onKeyDown={(e) => {
         if (e.altKey || e.metaKey || e.ctrlKey) return;
-        if (branch.current) return;
-        if (journey) return;
-        if (atPlaza && e.key === "ArrowLeft") {
-          e.preventDefault();
-          startClassic();
+        if (branch.current || journey) {
+          if (e.key === "ArrowDown" || e.key === "s") {
+            e.preventDefault();
+            if (journey) cancelCity();
+            else leave();
+          }
           return;
         }
-        if (atPlaza && e.key === "ArrowRight") {
+        if (e.key === "ArrowLeft" || e.key === "a") {
           e.preventDefault();
-          startCity();
+          turn(-1);
+          return;
+        }
+        if (e.key === "ArrowRight" || e.key === "d") {
+          e.preventDefault();
+          turn(1);
           return;
         }
         if (e.key === "Enter" && e.target === road.current) {
@@ -637,8 +685,10 @@ export function HouseWalk(props: Props) {
           return;
         }
         const delta: Record<string, number> = {
-          ArrowUp: -95,
-          ArrowDown: 95,
+          w: 150,
+          s: -150,
+          ArrowUp: 150,
+          ArrowDown: -150,
           PageDown: 510,
           PageUp: -510,
           Home: -1e6,
@@ -698,7 +748,7 @@ export function HouseWalk(props: Props) {
         </div>
         {loaded && !opening && (
           <>
-            {position >= 44 && position < 51 && !journey && !excursion && (
+            {position >= 44 && !journey && !excursion && (
               <nav className="atrium-choices" dir="ltr" aria-label={rooms}>
                 {houseRooms.map((r) => (
                   <button key={r} onClick={() => pick(r)}>
@@ -730,7 +780,7 @@ export function HouseWalk(props: Props) {
                 </button>
                 <div className="house-room-navigation" aria-label={rooms}>
                   <button aria-label={ar ? "رجوع" : "Walk back"} onClick={() => step(-1)}>
-                    <ChevronUp />
+                    <ChevronDown />
                   </button>
                   {current ? (
                     <button className="house-read" onClick={() => pick(current)}>
@@ -752,7 +802,7 @@ export function HouseWalk(props: Props) {
                     disabled={position >= HOUSE_END - 0.5}
                     onClick={() => step(1)}
                   >
-                    <ChevronDown />
+                    <ChevronUp />
                   </button>
                 </div>
                 <button

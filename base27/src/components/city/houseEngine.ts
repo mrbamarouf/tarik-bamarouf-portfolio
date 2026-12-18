@@ -13,6 +13,8 @@ import { warmHouseAssets, cancelHouseAssets } from "./startupAssets";
 
 export type HouseFrame = {
   s: number;
+  lateral?: number;
+  cityReady?: boolean;
   visit?: Excursion;
   destination: Destination;
   w: number;
@@ -36,6 +38,7 @@ export type HouseReply = {
   wake?: boolean;
   error?: string;
   ready?: boolean;
+  visit?: HouseRoom;
   pose?: ReturnType<typeof houseCamera>;
   targets?: Partial<Record<HouseTarget, number[]>>;
   sheltered?: boolean;
@@ -63,12 +66,16 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
+    alpha: true,
     powerPreference: "high-performance",
   });
 
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(56, 1, 0.032, 180);
-  scene.background = new T.Color(0x2c1b13);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   let stopped = false,
     loaded = false,
     compiling = false,
@@ -153,7 +160,7 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
 
     const houseJourney = destination === "house";
     const sheltered = houseJourney && s >= 35;
-    const pose = houseCamera(s, w, h, destination, frame.visit);
+    const pose = houseCamera(s, w, h, destination, frame.visit, frame.lateral);
     if (width !== w || height !== h) {
       width = w;
       height = h;
@@ -170,7 +177,7 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
     villa.light.wet.value = weather.wet;
     villa.light.clouds.value = weather.clouds;
     villa.light.flash.value = sheltered ? 0 : lightning;
-    villa.update(s, houseJourney);
+    villa.update(s, houseJourney, frame.cityReady, pose, destination === "city");
     if (!loaded || (!roomsReady && houseJourney && s > 21)) return {};
     if (roomsReady && !uploaded && prepared && !first) {
       villa.prewarm(renderer);
@@ -251,6 +258,7 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
     const response: HouseReply = {
       ready: true,
       pose,
+      visit: frame.visit?.room,
       targets: screen,
       sheltered,
       weather,

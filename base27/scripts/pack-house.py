@@ -1,6 +1,6 @@
 """Build a progressive, content-addressed arrival pack from our WebGL textures.
 
-Run on the Mac after changing a plate. The original files stay available for
+Run on the Mac after changing a material. The original files stay available for
 close-up mip levels and independent fallback if the stream is interrupted.
 """
 import hashlib
@@ -15,9 +15,10 @@ from PIL import Image
 base = Path(__file__).resolve().parents[1]
 # Each entry uses the same coordinate system at every level of detail.
 levels = [
-    ("court", 1400, 88), ("canopy", 1260, 82), ("joinery", 420, 81),
-    ("lanes", 648, 84), ("rawshan-garden", 490, 81),
-    ("diwan", 1260, 86), ("suites", 1096, 85),
+    ("joinery", 384, 87), ("pavement_02-Diffuse",512,87),
+    ("stone_wall_03-Diffuse",320,82), ("rawshan-garden",800,87),
+    ("rawashin",440,83), ("exhibition",512,86),
+    ("bougainvillea",480,80), ("stained-glass",512,86),
 ]
 entries = []
 data = bytearray()

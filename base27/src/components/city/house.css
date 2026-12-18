@@ -399,3 +399,18 @@
     padding: 5px;
   }
 }
+.v2 .house-viewport:has(canvas[data-fitted]),
+.v2 .house-walk {
+  background: transparent;
+}
+.v2 .house-viewport canvas[data-fitted] {
+  transition: none;
+}
+.v2 .walk[data-portal="true"][inert] {
+  visibility: visible;
+  pointer-events: none;
+}
+.v2 .walk[data-portal="true"] .viewport > :not(canvas),
+.v2 .walk[data-portal="true"] .viewport:after {
+  visibility: hidden;
+}
