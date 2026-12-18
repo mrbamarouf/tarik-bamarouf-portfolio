@@ -160,14 +160,14 @@ export function City() {
   }
   const startCity=useCallback(()=>{show(false);prepareClassic(false);prepareCity(true);},[]);
   useEffect(()=>{
-    if(!ready||!showHouse||opening||housePage)return;
+    if(!ready||!showHouse||opening||housePage||(!cityReady&&!classicJourney))return;
     const link=document.createElement("link");
     link.rel="prefetch";
     link.as="document";
     link.href="/2026?tb-intro=played";
     document.head.appendChild(link);
     return ()=>link.remove();
-  },[ready,showHouse,opening,housePage]);
+  },[ready,showHouse,opening,housePage,cityReady,classicJourney]);
   const startClassic=useCallback(()=>{show(false);prepareCity(false);prepareClassic(true);},[]);
   const finishClassic=useCallback(()=>{window.location.assign("/2026?tb-intro=played");},[]);
   const cancelCity=useCallback(()=>{prepareCity(false);prepareClassic(false);cityPrepared(false);},[]);

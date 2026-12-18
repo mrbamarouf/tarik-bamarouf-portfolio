@@ -45,7 +45,7 @@ type DoorPlacement = { index: number; box: string; plaque: string; tin?: string 
 type Timings = Record<string, { at: number; duration: number }>;
 type RenderStats = { refinedTextures?: number; geometries:number; textures:number; programs:number; calls:number; triangles:number; pixels:number };
 export type WalkResult = { weather?: WeatherState; stats?: RenderStats; doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
-export type WalkReply = Partial<WalkResult> & { wake?: boolean; initialized?: boolean; error?: string };
+export type WalkReply = Partial<WalkResult> & { progress?: boolean; wake?: boolean; initialized?: boolean; error?: string };
 
 export function createWalk(
   canvas: HTMLCanvasElement | OffscreenCanvas,

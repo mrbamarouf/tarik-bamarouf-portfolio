@@ -34,7 +34,7 @@ export async function retryAsset<T>(url:string,read:(response:Response)=>Promise
 
 // Entries are published as they arrive. A stalled stream only poisons its
 // unfinished entries, which immediately fall back to individual originals.
-function warmPack(pack:Pack) {
+function warmPack(pack:Pack,received?:()=>void) {
   if (started.has(pack.url)) return;
   started.add(pack.url);
   const entries = new Map(pack.entries.map(([url, length, type, preview]) => [String(url), { length: Number(length), type: String(type), preview: Boolean(preview) }]));
@@ -59,7 +59,7 @@ function warmPack(pack:Pack) {
             if (offset === chunk.length) {
               const next = await reader.read();
               if (next.done) throw Error("Incomplete city asset pack");
-              progress();chunk = next.value;offset = 0;
+              progress();received?.();chunk = next.value;offset = 0;
             }
             const count = Math.min(chunk.length - offset, length - written);
             bytes.set(chunk.subarray(offset, offset + count), written);
@@ -87,7 +87,7 @@ function cancelPack(pack:Pack){
   for(const [url] of pack.entries)pending.delete(String(url));
   started.delete(pack.url);
 }
-export const warmStartupAssets=()=>warmPack(pack);
+export const warmStartupAssets=(progress?:()=>void)=>warmPack(pack,progress);
 export const cancelStartupAssets=()=>cancelPack(pack);
 export const warmHouseAssets=()=>warmPack(housePack);
 export const cancelHouseAssets=()=>cancelPack(housePack);

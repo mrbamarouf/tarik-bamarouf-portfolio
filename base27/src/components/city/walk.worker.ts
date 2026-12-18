@@ -9,14 +9,20 @@ function reply(data: WalkReply) {
   self.postMessage(data);
 }
 
+let lastUpdate=-Infinity;
+function progress(){
+  const now=performance.now();
+  if(now-lastUpdate<400)return;
+  lastUpdate=now;reply({progress:true});
+}
 type Warm = { warm: true };
 self.onmessage = ({ data }: MessageEvent<Start | WalkFrame | Warm>) => {
   try {
     if ("warm" in data) {
-      warmStartupAssets();
+      warmStartupAssets(progress);
     } else if ("canvas" in data) {
       const { canvas, sites, touch, brands, initialDistance } = data;
-      if(initialDistance===START)warmStartupAssets();
+      if(initialDistance===START)warmStartupAssets(progress);
       canvas.addEventListener("webglcontextlost", (event) => {event.preventDefault();reply({ error: "Context lost" });});
       engine = createWalk(canvas, sites, touch, () => reply({ wake: true }), brands, initialDistance);
       reply({initialized:true});

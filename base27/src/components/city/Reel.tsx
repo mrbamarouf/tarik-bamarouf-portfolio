@@ -79,9 +79,12 @@ export function Overture({ ar, dismiss, signed }: IntroProps) {
     const remaining = Math.max(0, 1420 - offset - played);
     const drawLimit = setTimeout(signed, remaining + 40);
     function waitForStreet() {
-      const ready = curtain.parentElement?.querySelector(
-        '.viewport canvas[data-fitted="true"], .accessible-city',
-      );
+      const shell = curtain.parentElement;
+      // The city worker can finish before the forecourt on a warm visit.
+      // Only the foreground scene may release the signature.
+      const ready = shell?.querySelector(shell.dataset.house === "true"
+        ? '.house-viewport canvas[data-fitted="true"], .house-fallback'
+        : '.viewport canvas[data-fitted="true"], .accessible-city');
       if (!ready) {
         if (!curtain.hasAttribute("data-waiting")) curtain.dataset.waiting = "";
         frame = requestAnimationFrame(waitForStreet);

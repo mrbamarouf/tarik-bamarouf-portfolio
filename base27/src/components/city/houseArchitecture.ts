@@ -1,4 +1,11 @@
 import * as T from "three";
+import { addHeritageGateway } from "./districtGateways";
+import { oldTown } from "./streets3";
+import { kit as streetKit } from "./architecture";
+import type { Finishes } from "./finishes4";
+import { START, point } from "./road3";
+import { bearing } from "./lens3";
+import { gateExit } from "./houseRoute";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import type { Loader } from "./textureLoader";
 import { createCoast } from "./coast4";
@@ -25,6 +32,40 @@ export function buildHouse(scene: T.Scene, street: Loader, inner: Loader) {
   kit.zone(hall, () => atrium(kit, features));
   kit.zone(rooms, () => furnish(kit, features));
   kit.finish();
+  // Render the first street in plaza coordinates while the city worker
+  // streams the rest. The same builders own both sides of the threshold.
+  // Reuse resident textures without loading a second set of city maps.
+  const streetOrigin = point(START);
+  const approach = new T.Group();
+  approach.position.set(gateX - streetOrigin.x, 0, gateExit - streetOrigin.z);
+  const cityGate = new T.Group();
+  const address = point(-7);
+  cityGate.position.set(address.x, 0, address.z);
+  cityGate.rotation.y = -bearing(-7);
+  approach.add(cityGate);
+  const m = (id: string) => kit.surfaces.get(id)!;
+  const finishes = {
+    lamp: m("bulb"),
+    warm: m("bulb"),
+    plaster: m("plaster"),
+    metal: m("bronze"),
+    limestone: m("stone"),
+    marble: m("marble"),
+    stucco: m("cream"),
+    wood: m("wood"),
+    aura: m("halo"),
+    contact: m("shadow"),
+    rawshan: m("carved"),
+    windowTypes: Array(6).fill(0xb29d88),
+    linen: m("plaster"),
+    blossom: m("bloom"),
+    spray: new T.PlaneGeometry(),
+  } as unknown as Finishes;
+  addHeritageGateway(cityGate, finishes);
+  const buildings = streetKit(approach, finishes);
+  oldTown(approach, buildings, finishes, true);
+  buildings.finish();
+  court.add(approach);
   const portal = new T.Mesh(
     new T.PlaneGeometry(5.25, 6.64),
     new T.ShaderMaterial({
@@ -116,6 +157,7 @@ export function buildHouse(scene: T.Scene, street: Loader, inner: Loader) {
     ) {
       const n = light.night.value;
       const indoor = house ? smooth((s - 33) / 6) : 0;
+      approach.visible = !cityReady;
       portal.visible = cityReady;
       // The frustum passes the rear reveal before handover. Move the alpha
       // aperture with it at that point to avoid drawing the rear of the plaza.

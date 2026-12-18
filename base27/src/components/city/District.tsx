@@ -148,15 +148,17 @@ export function District({
     }
     // Distinguish a silent worker from a working but slow download. A
     // backgrounded browser is allowed to resume without burning its budget.
+    let silentMs=0;
+    function progress(){silentMs=0}
     const watchdog=window.setInterval(()=>{
       const now=performance.now(),step=Math.min(now-lastCheck,500);
       lastCheck=now;
       if(disposed||recovering||document.hidden||!status.current.active)return;
-      activeTime+=step;
+      activeTime+=step;silentMs+=step;
       if(worker && (!initialized || pending) && now-lastReply>4500){
         fail(new Error(initialized?"Worker frame acknowledgement timed out":"Worker initialization timed out"));return;
       }
-      if(!canvas.dataset.fitted&&activeTime>(attempt.main?12500:15000))
+      if(!canvas.dataset.fitted&&(silentMs>(attempt.main?12500:15000)||activeTime>30000))
         fail(new Error("City preparation timed out"));
     },250);
     function present({ doors: visible, timings, pose, framing, stats, weather: paintedWeather }: WalkReply, frame: WalkFrame) {
@@ -312,6 +314,7 @@ export function District({
         worker.onmessage = ({ data }: MessageEvent<WalkReply>) => {
           if (disposed || recovering || !worker) return;
           if (data.error) {fail(data.error);return;}
+          if(data.progress){progress();return;}
           if(data.initialized){initialized=true;lastReply=performance.now();queue();return;}
           if (data.wake) {
             queue();
@@ -331,7 +334,7 @@ export function District({
         fail(error);
       }
     } else {
-      if(initial.current.distance==null||initial.current.distance===START)warmStartupAssets();
+      if(initial.current.distance==null||initial.current.distance===START)warmStartupAssets(progress);
       import("./engine3")
         .then(({ createWalk }) => {
           if (disposed) return;

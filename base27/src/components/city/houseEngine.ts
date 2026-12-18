@@ -212,7 +212,10 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
     // Keep the first presentation independent of the optional full-resolution
     // downloads. Prioritise thresholds and doors while approaching the house.
     if (!first && roomsReady) {
-      streetDetail.flush();
+      // Mip refinements are optional when the visitor is still choosing.
+      // Do not compete with the entrance pack on the critical route.
+      if (frame.cityReady || (houseJourney && s > 0) || destination === "classic")
+        streetDetail.flush();
       if (houseJourney && s > 2) suiteDetail.flush();
     }
     renderer.render(scene, camera);

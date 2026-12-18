@@ -8,7 +8,7 @@ export function plaza(group: T.Group, k: Kit, f: Craft) {
   const { palm, bay, plant, sconce, lamp } = f;
   const wall = -21.56,
     pi = Math.PI;
-  box(0, -0.14, -10, 78, 0.28, 62, "paving");
+  box(0, -0.14, -58, 150, 0.28, 158, "paving");
   const hero = k.image("/walk/house/exhibition.webp");
   k.material("classic", {
     map: hero,

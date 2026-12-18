@@ -303,10 +303,34 @@ export function workshop(scene: T.Scene, street: Loader, hall: Loader) {
   petalGeo.computeVertexNormals();
   material("leaf", { roughness: 0.67, side: T.DoubleSide });
   const petal = new T.OctahedronGeometry(1);
+  const lance = new T.BufferGeometry();
+  lance.setAttribute(
+    "position",
+    new T.Float32BufferAttribute(
+      [
+        -1, 0, 0, -0.26, 0.29, -0.87, -0.15, 1.02, 0, -0.26, 0.29, 0.87, 0.54, 0.38, -0.76, 0.43,
+        0.91, 0, 0.54, 0.38, 0.76, 1, -0.34, 0,
+      ],
+      3,
+    ),
+  );
+  lance.setIndex([0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 5, 2, 5, 3, 3, 5, 6, 4, 7, 5, 5, 7, 6]);
+  lance.computeVertexNormals();
   const leaf = (x: number, y: number, z: number, w: number, h: number, d: number, p: Paint) =>
     h > w * 0.5
       ? piece("petal", petal, p, x, y, z, w, h, d)
-      : piece("leaf", petalGeo, "leaf", x, y, z, w, h, d, typeof p === "number" ? p : 0x345623);
+      : piece(
+          "leaf",
+          parent.name === "Plaza" ? lance : petalGeo,
+          "leaf",
+          x,
+          y,
+          z,
+          w,
+          h,
+          d,
+          typeof p === "number" ? p : 0x345623,
+        );
   const cube = new T.BoxGeometry(),
     plane = new T.PlaneGeometry(),
     ball = new T.SphereGeometry(1, 14, 10),
@@ -504,6 +528,7 @@ export function workshop(scene: T.Scene, street: Loader, hall: Loader) {
     image,
     finish,
     textures,
+    surfaces,
     floor,
   };
 }
