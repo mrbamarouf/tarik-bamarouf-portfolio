@@ -107,10 +107,14 @@ export function HouseWalk(props: Props) {
   const travelMode = useRef<Destination>("house");
   const initial = useRef(initialRoom ? 48 : live.current);
   const destination = useRef(0);
+  // The compositor may round a programmatic scroll by one CSS pixel when
+  // a touch fling has just ended. Park only an explicitly completed seek.
+  const settled = useRef<number | undefined>(undefined);
   const lastPlazaRequest = useRef(props.plazaRequest);
   function seek(s: number, done?: () => void) {
     cancelAnimationFrame(anim.current);
     setOpen(undefined);
+    settled.current = undefined;
     destination.current = s;
     const scroll = road.current;
     if (!scroll) {
@@ -123,7 +127,8 @@ export function HouseWalk(props: Props) {
     const begin = performance.now();
     function tick(now: number) {
       const f = time ? clamp((now - begin) / time) : 1;
-      scroll!.scrollTop = (from + (s - from) * smooth(f)) * stride;
+      if (f === 1) settled.current = s;
+      scroll!.scrollTop = (f === 1 ? s : from + (s - from) * smooth(f)) * stride;
       invalidate.current();
       if (f < 1) anim.current = requestAnimationFrame(tick);
       else done?.();
@@ -312,7 +317,10 @@ export function HouseWalk(props: Props) {
       stage.dataset.stats = JSON.stringify(reply.stats);
       stage.dataset.lightning = String(flash);
       if (reply.time) stage.dataset.prepareMs = String(Math.round(reply.time));
-      if (Math.abs(pose.s - lastPaint) > 0.045) {
+      if (
+        Math.abs(pose.s - lastPaint) > 0.045 ||
+        (pose.s === settled.current && pose.s !== lastPaint)
+      ) {
         lastPaint = pose.s;
         setPosition(pose.s);
         if (travelMode.current === "house") live.current = pose.s;
@@ -336,9 +344,12 @@ export function HouseWalk(props: Props) {
         lastWeather = Date.now();
       }
       const travel: Destination = travelMode.current;
+      const top = scroll.scrollTop;
+      if (settled.current !== undefined && Math.abs(top - settled.current * stride) > 1)
+        settled.current = undefined;
       const frame: HouseFrame = {
         visit: branch.current,
-        s: clamp(scroll.scrollTop / stride, 0, travel !== "house" ? 20 : HOUSE_END),
+        s: clamp(settled.current ?? top / stride, 0, travel !== "house" ? 20 : HOUSE_END),
         destination: travel,
         w,
         h,
