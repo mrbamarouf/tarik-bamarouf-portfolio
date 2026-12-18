@@ -139,6 +139,17 @@ export function District({
       stage.dataset.camera = JSON.stringify(painted);
       stage.dataset.stadium = stadium?.join(",") ?? "";
       stage.dataset.distance = frame.p.s.toFixed(4);
+      // Reveal the approved closing content as the painted camera sees the
+      // signature monument. No additional scroll or timed navigation lock.
+      const fade = smooth((frame.p.s - (END - 6)) / 6);
+      end.style.setProperty("--finale-progress", String(fade));
+      end.style.setProperty("--finale-sign", String(smooth((frame.p.s-(END-4.8))/4.8)));
+      end.style.opacity = fade ? String(fade) : "";
+      end.style.visibility = fade ? "visible" : "";
+      end.setAttribute("aria-hidden", String(fade < .6));
+      end.inert = fade < .6;
+      stage.toggleAttribute("data-finale", fade >= .6);
+      doors.inert = fade >= .6;
       stage.dataset.zone = frame.p.zone;
       for (const [index, { button }] of controls.entries()) {
         if (!button.hidden && !visible.some((door) => door.index === index)) button.hidden = true;
@@ -164,16 +175,6 @@ export function District({
       const s = Math.min(END, Math.max(START, toRoad(scroll.scrollTop / stride + START)));
       const p = camera(s, w, h); survey(p,w,h);
       live.current = { districtPath:trip, distance:s, yaw: p.yaw, top: scroll.scrollTop };
-      // The signature arrives in the same scroll gesture as the last turn.
-      const fade = smooth((s - (END - 1.5)) / 1.5);
-      if (fade || end.style.opacity) {
-        end.style.opacity = fade ? String(fade) : "";
-        end.style.visibility = fade ? "visible" : "";
-        end.setAttribute("aria-hidden", String(fade < 0.6));
-        end.inert = fade < 0.6;
-        stage.toggleAttribute("data-finale", fade >= 0.6);
-        doors.inert = fade >= 0.6;
-      }
       const frame: WalkFrame = {
         p,
         w,

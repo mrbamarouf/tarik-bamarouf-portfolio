@@ -6,6 +6,7 @@ import { detailing } from "./finishes4";
 import { polish } from "./reflection4";
 import { palette } from "./architecture";
 import { addStreet } from "./streets3";
+import { addFinaleLandmark } from "./finaleLandmark";
 import { buildShop } from "./facades3";
 import { makeSign } from "./signage5";
 import { roomUrl } from "./exposures5";
@@ -144,6 +145,7 @@ export function createWalk(
   const street = new T.Group();
   scene.add(street);
   addStreet(street, m);
+  const updateFinale = addFinaleLandmark(street,m,finishes);
   const stone = polish(renderer, scene, m.pavement, limited || touch);
   const fog = new T.FogExp2(0xc5d7eb, 0.0066);
   scene.fog = fog;
@@ -312,7 +314,9 @@ export function createWalk(
       m.contact.opacity = night ? 0.92 : 0.75;
       shadowAt = Infinity;
     }
-    updateQuarters(p.s,night,lens,prepared); cache.begin();
+    updateQuarters(p.s,night,lens,prepared);
+    updateFinale(p.s);
+    cache.begin();
     for (const store of stores) store.maps.update(p.s, velocity, night, now);
     if (!lit || !prepared) {
       // Upload one nearby detail per tick during lighting and program setup,

@@ -149,13 +149,4 @@ export function addDistrictGateways(stage:T.Group,m:Finishes){
     panel(root,board,5,7.38,-1.98,true,8.3,.88);
     k.finish();
   }
-  {
-    const {root,k}=mount(692,"City exit");
-    for(const side of [-1,1]) {
-      k.box(side*5.5,2.8,0,1.32,5.6,1.45,0xd1c0a6,m.limestone);
-      k.box(side*5.5,5.62,0,1.6,.25,1.72,0xc7b497,m.marble);
-    }
-    k.box(0,5.9,0,12.7,.62,1.55,0xc8b9a3,m.limestone);
-    panel(root,board,7,5.9,.8,false,6.6,.52);panel(root,board,6,5.9,-.8,true,6.6,.52);k.finish();
-  }
 }

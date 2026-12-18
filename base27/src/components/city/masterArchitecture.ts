@@ -197,20 +197,100 @@ export function factory(k: Kit, m: Finishes, id: string, top: number) {
   }
 }
 
+// A Jeddah Terminal 1-inspired travel pavilion. The copper wave roof
+// sweeps over panoramic glazing and the original Giraffe reception portal.
+// Reference: KAIA Terminal 1 roof system (Kalzip) and its curved copper skin.
 export function aviationOffice(k: Kit, m: Finishes, top: number) {
-  const { box, beam } = k;
-  box(0,top+1.45,-4.2,11.3,2.9,7.6,0x63909f,m.curtain);
-  for(let i=-7;i<=7;i++) box(i*.75,top+1.45,-.36,.07,2.95,.12,0xadb5b7,m.metal);
-  // Swept aluminium airport canopy, with twin slender supports.
-  const rib = new T.PlaneGeometry(13,8.4,30,12);
-  const p=rib.getAttribute("position");
-  for(let i=0;i<p.count;i++) p.setZ(i,.65*Math.sin(p.getX(i)*.23)+.18*p.getY(i));
-  rib.rotateX(-Math.PI/2); rib.computeVertexNormals();
-  k.put(rib,m.linen,0xe0dfd8,0,top+3.24,-3.04,1,1,1);
-  for(const x of sides) {
-    beam([x*5.3,top,-.6],[x*4.7,top+3.24+x*.55,1.12],.23,0xa4aeb0,m.metal);
-    box(x*5.3,top+.1,-.6,.54,.2,.58,0x635e55,m.limestone);
+  const { box, beam, put, cylinder } = k;
+  const copper = new T.MeshStandardMaterial({
+    color: 0xffffff, metalness: .62, roughness: .38, side: T.DoubleSide,
+  });
+  const soffit = new T.MeshStandardMaterial({
+    color: 0xffffff, metalness: .23, roughness: .47, side: T.DoubleSide,
+  });
+  const glass = new T.MeshStandardMaterial({
+    color: 0xffffff, metalness: .29, roughness: .16, transparent: true, opacity: .33, depthWrite: false,
+  });
+  const width = 21.6, depth = 11.2, rear = -9.9, nose = 1.3;
+  const roofHeight=(x:number,z:number)=>{
+    const u=x/(width/2);
+    return top+.9+2.35*Math.cos(u*Math.PI*.5)+.52*Math.cos(z*.37)-.45*u*u;
+  };
+  // Actual continuous doubly curved skin, not a planar roof or facade image.
+  const roof = new T.PlaneGeometry(width,depth,48,22);
+  const vertices=roof.getAttribute("position");
+  for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i),z=rear+(vertices.getY(i)+depth/2);
+    vertices.setXYZ(i,x,roofHeight(x,z),z);
   }
+  roof.computeVertexNormals();
+  put(roof,copper,0xb76b36,0,0,0,1,1,1);
+  put(roof,soffit,0xe2a76b,0,-.19,0,1,1,1);
+  // Closely spaced standing seams follow the profile in the long direction.
+  for(let i=0;i<=36;i++){
+    const x=-width/2+i*width/36;
+    for(let j=0;j<14;j++){
+      const a=rear+depth*j/14,b=rear+depth*(j+1)/14;
+      beam([x,roofHeight(x,a)+.025,a],[x,roofHeight(x,b)+.025,b],.035,0xd59a66,m.metal);
+    }
+  }
+  for(const z of [rear,nose]){
+    for(let i=0;i<48;i++){
+      const x=-width/2+i*width/48,x2=x+width/48;
+      beam([x,roofHeight(x,z),z],[x2,roofHeight(x2,z),z],.19,0xbe7649,m.metal);
+      beam([x,roofHeight(x,z)-.21,z],[x2,roofHeight(x2,z)-.21,z],.06,0xffd8a0,m.warm);
+    }
+  }
+  const brass=0xbc9463, steel=0x8c928f, stone=0xe0ceaf;
+  box(0,.095,-4.08,width-.65,.19,10.15,stone,m.marble);
+  box(0,top*.5,rear+.2,width-.65,top,.24,0x7a8f96,m.curtain);
+  // Continuous wings enclose real lounges behind bronze mullions. The
+  // original central brand fascia and photographed interior are untouched.
+  for(const side of sides) {
+    const x=side*7.26;
+    box(x,top*.51,-6.92,5.78,top*1.02,.17,0x394f5e,m.curtain);
+    box(side*10.36,top*.51,-4.66,.17,top*1.02,9.95,0x526974,m.curtain);
+    box(x,.5,-.39,5.8,.81,.2,stone,m.limestone);
+    for(let i=0;i<6;i++) {
+      const bx=side*(4.35+i*1.04);
+      const height=roofHeight(bx,-.39)-.26;
+      box(bx,height/2,-.39,.09,height,.15,steel,m.metal);
+      if(i<5)box(bx+side*.52,(height+.88)/2,-.44,.96,height-.88,.049,0xc0d9de,glass);
+      box(bx,3.25,-.30,.055,.1,.16,brass,m.metal);
+    }
+    box(x,3.28,-.42,5.85,.13,.135,brass,m.metal);
+    box(x,1.04,-.42,5.85,.06,.12,brass,m.metal);
+    for(const z of [-1.5,-4.7]){
+      const px=side*8.95;
+      const y=roofHeight(px,z)-.25;
+      put(cylinder,m.metal,0xbea17e,px,y*.5,z,.16,y,.16);
+      put(cylinder,m.marble,stone,px,.18,z,.48,.36,.48);
+      beam([px,y-.26,z],[px-side*.82,y+.04,z],.17,brass,m.metal);
+      beam([px,y-.26,z],[px+side*.82,y+.04,z],.17,brass,m.metal);
+    }
+    // Actual seating, planter and low warm luminaires, inside glass.
+    for(const z of [-2.1,-5.2]){
+      box(x,.46,z,3.44,.18,.76,0xb09b7d,m.wood);
+      box(x,.79,z-.31,3.44,.51,.13,0x7e8178,m.metal);
+      for(const dx of [-1.35,1.35])box(x+dx,.19,z,.12,.38,.6,steel,m.metal);
+      box(x,.99,z+1.12,1.55,.1,.61,0xcd9b65,m.marble);
+      box(x,.34,z+1.12,.16,.68,.16,steel,m.metal);
+    }
+    // Light beneath the copper lip and around the clear entrance wings.
+    for(let j=0;j<12;j++){
+      const bx=side*(4.4+j*.48),height=roofHeight(bx,.2);
+      box(bx,height-.31,.2,.16,.038,.17,0xffe7c1,m.warm);
+    }
+    box(side*9.15,.14,.65,1.52,.28,1.48,0xc8b89c,m.marble);
+    k.shrub(side*9.15,.65,.295,.68,side+3);
+  }
+  // High-level window ribbon behind the central sign.
+  for(let i=0;i<10;i++){
+    const x=-4.1+i*.91,y=roofHeight(x,-.27);
+    box(x,(top+y-.22)/2,-.31,.84,y-top-.22,.09,0x577784,m.curtain);
+    box(x-.43,(top+y-.22)/2,-.19,.06,y-top-.22,.14,0xc5a980,m.metal);
+  }
+  box(0,top+.045,-.22,8.38,.09,.29,0xcf9d66,m.metal);
 }
 
 export function legalOffice(k: Kit, m: Finishes, id: string, top: number) {

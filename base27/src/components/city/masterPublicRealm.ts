@@ -158,7 +158,16 @@ export function addPublicRealm(stage: T.Group, m: Finishes) {
     verts.setZ(i,1.5*Math.cos(x/(depth+1.65)*Math.PI)+.25*Math.cos(z*.16));
   }
   roofShape.rotateX(-Math.PI/2);roofShape.computeVertexNormals();
-  terminal.put(roofShape,m.linen,0xc0c9c8,0,height,0,1,1,1);
+  const copper=new T.MeshStandardMaterial({metalness:.62,roughness:.39,side:T.DoubleSide});
+  terminal.put(roofShape,copper,0xb77844,0,height,0,1,1,1);
+  terminal.put(roofShape,m.linen,0xe0b681,0,height-.16,0,1,1,1);
+  for(let z=-21.8;z<=21.8;z+=.85){
+    for(let j=0;j<14;j++){
+      const x=-(depth+1.65)/2+j*(depth+1.65)/14,x2=x+(depth+1.65)/14;
+      const y=(a:number)=>height+1.5*Math.cos(a/(depth+1.65)*Math.PI)+.25*Math.cos(z*.16);
+      terminal.beam([x,y(x)+.02,z],[x2,y(x2)+.02,z],.037,0xc7946a,m.metal);
+    }
+  }
   for(let z=-20;z<=20;z+=2.5){
     terminal.box(5.9,height/2,z,.28,height,.25,0xadb9ba,m.metal);
     terminal.box(-5.9,height/2,z,.28,height,.25,0xadb9ba,m.metal);
@@ -171,7 +180,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes) {
   const glass=m.glass;
   for(let z=-20;z<20;z+=2.5)terminal.box(6.12,3.34,z+.7,.06,5.72,2.34,0xb1d5e3,glass);
   terminal.box(6.17,3.9,0,.1,.08,span,0xb0bfc2,m.metal);
-  terminal.box(6.22,6.55,0,.26,.24,span,0xd4d9d4,m.metal);
+  terminal.box(6.22,6.55,0,.26,.24,span,0xca9160,m.metal);
   // Airside articulated boarding bridge, anchored to terminal and its own
   // undercarriage. It ends beside the front left cabin door.
   terminal.box(10.15,3.42,6.8,8.5,2.31,2.45,0x9aa9ad,m.curtain);

@@ -1,4 +1,4 @@
-import { point, plots, zoneAt, isVenue } from "./road3";
+import { point, plots, zoneAt, isVenue, END } from "./road3";
 import { plazaStart, moreStage } from "./Blocks";
 
 const blend = (x: number) => {
@@ -48,7 +48,14 @@ export function camera(s: number, w: number, h: number) {
   // Reveal the actual aircraft before the camera turns back to Giraffe.
   const aircraft = blend((s - 583) / 12) * blend((612 - s) / 13);
   yaw -= aircraft * (portrait ? .48 : .38);
-  const pitch = 0.095 + 0.046 * blend((s - 230) / 15) + skyline * 0.185;
+  let pitch = 0.095 + 0.046 * blend((s - 230) / 15) + skyline * 0.185;
+  const final = blend((s - (END - 13))/8);
+  if(final){
+    const wall=point(END+8);
+    const facing=Math.atan2(wall.x-origin.x,origin.z-wall.z);
+    yaw+= (facing-yaw)*final;
+    pitch+=(Math.atan2(4.2-1.79,Math.hypot(wall.x-origin.x,wall.z-origin.z))-pitch)*final;
+  }
   return {
     s,
     zone,

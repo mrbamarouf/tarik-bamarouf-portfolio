@@ -4,7 +4,9 @@ import type { Finishes as Palette } from "./finishes4";
 import { heritageDoor } from "./heritage";
 import { yachts } from "./waterfront";
 import { point, plots, streetLength as END, zoneAt, isVenue } from "./road3";
+import { berth } from "./Blocks";
 import { frontage } from "./lens3";
+import { completeEnvironment } from "./environmentCompletion";
 import { addDistrictGateways } from "./districtGateways";
 import { addPublicRealm } from "./masterPublicRealm";
 
@@ -38,7 +40,11 @@ function coast(s: number) {
   let extension = 0;
   for (const p of piers)
     extension = Math.max(extension, 8.5 * (1 - smooth(Math.abs(s - p.at), 7.6, 13.5)));
-  return shore - extension;
+  // Widen the land behind the business waterfront without moving any
+  // entrance or the pier. The industrial/aviation precincts continue inland.
+  const business = 12.5 * smooth(s, 300, 350);
+  const inland = 20 * smooth(s, 480, 515);
+  return shore - extension - business - inland;
 }
 const brass = 0xc08b51,
   basalt = 0x303d42,
@@ -94,8 +100,8 @@ function paving(stage: T.Group, m: Palette) {
   const floor = grid(stage, m.pavement, length, 24, (i, j) => {
     const s = i + from;
     const t = (j - 12) / 12;
-    const inland = smooth(s, 485, 520) * 18;
-    const edge = t < 0 ? -coast(s) + inland : 28 + inland;
+    const inland = smooth(s, 477, 515) * 38;
+    const edge = t < 0 ? -coast(s) : 28 + inland;
     const d = t * (9.4 + (edge - 9.4) * t * t);
     const [x, y, z] = P(s, d);
     const opening = smooth(s, 105, 128) - smooth(s, 224, 253);
@@ -120,28 +126,26 @@ function paving(stage: T.Group, m: Palette) {
     grid(stage, m.limestone, length, 1, (i, j) => {
       const s = i + from,
         y = (sign < 0 ? j - 1 : -j) * 2.6;
-      return [...P(s, sign < 0 ? coast(s) - smooth(s, 485, 520)*18 : 28 + smooth(s, 485, 520)*18, y), s / 3.3, y / 3.3];
+      return [...P(s, sign < 0 ? coast(s) : 28 + smooth(s, 477, 515)*38, y), s / 3.3, y / 3.3];
     });
   }
-  // One continuous accessible promenade ribbon from the historic street
-  // to the existing pier. It shares the exact coast curve with the seawall.
-  grid(stage, m.limestone, 173, 3, (i, j) => {
-    const s = 90 + i;
-    const [x,y,z] = P(s, coast(s) + .38 + j * .91, .019);
-    return [x,y,z,x / 3.8,z / 3.8];
-  });
-  // Continuous stone coping follows the return behind the first tower.
-  grid(stage, m.marble, 173, 1, (i, j) => {
-    const s = 90 + i;
-    return [...P(s, coast(s) + 0.38 * j, 0.17), s / 3.7, j * 0.1];
-  });
-  for (const edge of [0, 1]) {
-    grid(stage, m.marble, 173, 1, (i, j) => {
-      const s = 90 + i,
-        y = 0.17 * (edge ? 1 - j : j);
-      return [...P(s, coast(s) + 0.38 * edge, y), s / 3.7, y / 3.7];
+  // A common surveyed shore for the old promenade, port junction and
+  // business waterfront. Leave the 11.8-metre pier mouth at berth open.
+  for (const [start,finish] of [[90,berth-6],[berth+6,492]]) {
+    const span=finish-start;
+    grid(stage,m.limestone,span,3,(i,j)=>{
+      const s=start+i,[x,y,z]=P(s,coast(s)+.38+j*.91,.019);
+      return [x,y,z,x/3.8,z/3.8];
+    });
+    grid(stage,m.marble,span,1,(i,j)=>{
+      const s=start+i;return [...P(s,coast(s)+.38*j,.17),s/3.7,j*.1];
+    });
+    for(const edge of [0,1])grid(stage,m.marble,span,1,(i,j)=>{
+      const s=start+i,y=.17*(edge?1-j:j);
+      return [...P(s,coast(s)+.38*edge,y),s/3.7,y/3.7];
     });
   }
+
 }
 
 // Anchoring shadows local to each footprint remain at the door even when
@@ -508,7 +512,8 @@ function oldTown(stage: T.Group, k: Build, m: Palette) {
 }
 
 function promenade(stage: T.Group, k: Build, m: Palette) {
-  for (let s = 90; s < 263; s++) {
+  for (let s = 90; s < 492; s++) {
+    if(s>=berth-6&&s<berth+6)continue;
     const a = coast(s) + 0.19,
       b = coast(s + 1) + 0.19;
     for (const h of [0.44, 0.68, 0.91, 1.14])
@@ -519,7 +524,7 @@ function promenade(stage: T.Group, k: Build, m: Palette) {
         h === 1.14 ? brass : 0x849da4,
         m.metal,
       );
-    if (s % 2 === 0 || s < 126 || s > 230) {
+    if (s % 2 === 0 || s < 126 || (s > 230 && s < 284)) {
       k.beam(P(s, a, 0.15), P(s, a, 1.14), 0.057, basalt, m.metal);
       k.put(k.cylinder, m.metal, 0x888784, ...P(s, a, 0.183), 0.105, 0.048, 0.105);
       k.put(k.cylinder, m.metal, 0x9b9a97, ...P(s, a, 1.078), 0.054, 0.048, 0.054);
@@ -906,6 +911,49 @@ export function addStreet(stage: T.Group, m: Palette) {
   const sea = kit(stage, m);
   promenade(stage, sea, m);
   bay(sea, m);
+  // Waterfront gardens between the junction and business district.
+  // Low limestone islands occupy only the outer promenade, away from the
+  // pier opening and the stadium camera itinerary.
+  for(const s of [289,308,329,352]) {
+    const d=coast(s)+9.2;
+    const {at,yaw}=frame(s);
+    sea.box(...at(d,.075),4.7,.15,7.6,0xdac6a7,m.marble,yaw);
+    sea.box(...at(d,.32),3.75,.45,6.65,0xc5b195,m.limestone,yaw);
+    sea.box(...at(d,.56),3.45,.045,6.32,0x5a6245,m.stucco,yaw);
+    for(let j=0;j<11;j++) {
+      const [x,,z]=at(d+.94*Math.sin(j*2.4),0,(j-5)*.53);
+      sea.shrub(x,z,.59,.67+(j%3)*.1,j+s);
+    }
+    for(const a of [-3.8,3.8]){
+      sea.box(...at(d,.43,a),2.85,.17,.66,0x9c7250,m.wood,yaw);
+      for(const x of [-.93,.93])sea.box(...at(d+x,.24,a),.19,.48,.49,0x8f8679,m.limestone,yaw);
+    }
+    for(const a of [-2.9,2.9]){
+      sea.box(...at(d+2.2,.47,a),.14,.94,.14,0x525e61,m.metal,yaw);
+      sea.box(...at(d+2.2,.94,a),.15,.081,.15,0xffd3a1,m.warm,yaw);
+    }
+  }
+  // Additional promenade furniture and low landscaped overlooks where the
+  // former shoreline ended abruptly behind the tower facades.
+  for(const s of [252,264,284,296,309,322,337,351,367,382,397,412,428,444,460,476,489]){
+    if(Math.abs(s-berth)<9)continue;
+    const shore=coast(s);
+    lamp(sea,m,s,shore+2.05,true);
+    seat(sea,m,s+3.9,shore+2.23);
+    const [x,,z]=P(s+1.5,shore+4.62);
+    sea.palm(x,z,4.9+Math.sin(s)*.45);
+    // Real raised planted base below the palms.
+    sea.put(sea.cylinder,m.limestone,0xbda88f,x,.18,z,1.23,.36,1.23);
+    sea.put(sea.cylinder,m.stucco,0x554d37,x,.37,z,1.14,.04,1.14);
+    for(let j=0;j<6;j++)sea.shrub(x+Math.cos(j*Math.PI/3)*.78,z+Math.sin(j*Math.PI/3)*.78,.39,.49,j+s);
+  }
+  // Port approach landscape made from physical paving and planters. The
+  // central surveyed walking and pier camera path remains entirely clear.
+  for(const s of [247,262,278,294,307,322]){
+    const d=13.5;
+    if(s===278||s===294)continue; // stadium/pier junction
+    planter(sea,m,s,d);lamp(sea,m,s+2.7,d,true);
+  }
   sea.finish();
 
   const moorings = new T.Group();
@@ -921,6 +969,7 @@ export function addStreet(stage: T.Group, m: Palette) {
   towers.finish();
   addPublicRealm(stage, m);
   addDistrictGateways(stage, m);
+  completeEnvironment(stage,m);
 }
 
 import {extension} from "./Blocks";

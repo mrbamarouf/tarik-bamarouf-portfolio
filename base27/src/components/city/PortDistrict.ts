@@ -245,12 +245,6 @@ export function createQuarters(scene:T.Scene){
       walk.glow(x+4.1,4.88,z,1.6,0xffce8b);
     }
     plant();
-    // Continue the balustrade up to both sides of the pier opening.
-    for(let j=-26;j<43+morePort;j+=2){
-      if(j>=-6&&j<6)continue;
-      walk.cyl(j+berth-plazaStart,.55,-26.75,.048,1.1,0x292c32,'metal');
-      for(const h of [.3,.6,1.08])walk.box(j+1+berth-plazaStart,h,-26.75,2,.044,.05,h>1?0xffce92:0x766553,h>1?'warm':'metal');
-    }
     mount(walk,plazaStart,280,"event plaza");
   }
   // Construct the districts only once, before the renderer's async shader

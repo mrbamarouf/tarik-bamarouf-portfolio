@@ -438,7 +438,7 @@
   z-index: 4;
   visibility: hidden;
   opacity: 0;
-  background: radial-gradient(ellipse 90% 72% at center, #080e17fa, #0a101bed 54%, #101620c7);
+  background: radial-gradient(ellipse 80% 78% at 50% 56%, #070e18f5 0%, #101722ee 44%, #101822bd 80%, #0c111c85);
   padding: var(--head) var(--rim) calc(28px + var(--bottom));
 }
 .walk:not([inert]):has(.viewport[data-finale]) ~ .mast > button:not(:focus-visible) {
@@ -681,4 +681,21 @@ html[data-resolving] body {
 @media (prefers-reduced-motion: reduce) {
  .v2 .overture {display:none}
  .v2[data-ready="false"] .mast{visibility:visible}
+}
+
+/* Reversible scroll-driven closing. The signature wall remains visible
+   behind the existing accessible closing panel in both light exposures. */
+.viewport .walk-finale {
+  --finale-progress: 0;
+  --finale-sign: 0;
+}
+.viewport .walk-finale > * {
+  transform: translateY(calc((1 - var(--finale-progress)) * 18px));
+}
+.viewport .walk-finale .identity {
+  opacity: var(--finale-sign);
+  transform: translateY(calc((1 - var(--finale-progress)) * 12px)) scale(calc(.88 + .12 * var(--finale-progress)));
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewport .walk-finale > *, .viewport .walk-finale .identity { transform: none; }
 }
