@@ -82,6 +82,7 @@ export function District({
       ...plot,
       entry: { slug, order },
     }));
+    const brands=tenants.map(({entry,zone})=>({slug:entry.slug,zone,panel:entry.panel}));
     const controls = Array.from(doors.querySelectorAll<HTMLButtonElement>("[data-door]")).map(
       (button) => ({
         button,
@@ -222,7 +223,7 @@ export function District({
       } else if (boot) {
         if (status.current.tracing) return;
         try {
-          engine ??= boot(canvas, sites, touch, queue);
+          engine ??= boot(canvas, sites, touch, queue, brands);
           const result = engine.render(frame);
           if (result) present(result, frame);
         } catch (error) {
@@ -297,7 +298,7 @@ export function District({
           }
         };
         const offscreen = canvas.transferControlToOffscreen();
-        worker.postMessage({ canvas: offscreen, sites, touch }, [offscreen]);
+        worker.postMessage({ canvas: offscreen, sites, touch, brands }, [offscreen]);
       } catch {
         retryWithFreshCanvas();
       }

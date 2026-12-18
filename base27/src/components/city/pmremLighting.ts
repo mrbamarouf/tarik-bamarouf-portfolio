@@ -1,4 +1,5 @@
 import * as T from "three";
+import { startupFetch } from "./startupAssets";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
 
@@ -11,7 +12,7 @@ const width = 384,
   pixels = width * height;
 
 async function fromCache(signal: AbortSignal) {
-  const res = await fetch(cache, { signal });
+  const res = await startupFetch(cache, signal);
   if (!res.ok) throw new Error("Missing PMREM");
   const bytes =
     res.body && typeof DecompressionStream !== "undefined"

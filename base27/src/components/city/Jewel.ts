@@ -51,27 +51,25 @@ export function buildJewel(d:DistrictKit){
  for(let i=0;i<n;i++){
   const a=i*step,b=a+step,h=a+step*.5;
   const gate=i===0||i===n-1;
-  const upperExit=i===19||i===20;
-  const low=(f:number)=>gate?polar(f,26.85,5.09):polar(f,25.4,1.38);
+  const low=(f:number)=>gate?polar(f,26.85,5.75):polar(f,25.4,1.38);
   const lo=low(a),hi=low(b);
   const tip=polar(h,29.4,11.48),tipNext=polar(h+step,29.4,11.48);
   const top=polar(a,29.55,13.22),end=polar(b,29.55,13.22);
   const foot=polar(a,25.45,.28),foot1=polar(b,25.45,.28);
   lattice.tri(lo,hi,tip,i%2?0xeed6ad:0xffefd2);
   lattice.tri(tip,hi,tipNext,0xc3a68a,[0,1],[.5,0],[1,1]);
-  if(!upperExit)roof.tri(tip,end,tipNext,0xb79870);
+  roof.tri(tip,end,tipNext,0xb79870);
   if(!gate){roof.tri(lo,foot,hi,0x584335);roof.tri(hi,foot,foot1,0x584335);
   d.beam(foot,foot1,.16,structure,'metal');}
-  d.beam(lo,hi,.16,goldRib,'metal');
+  if(!gate)d.beam(lo,hi,.16,goldRib,'metal');
   d.beam(lo,tip,.22,structure,'metal');d.beam(hi,tip,.22,structure,'metal');
   d.beam(gate?lo:polar(a,25.58,1.42),polar(h,29.59,11.46),.065,0xffdd96,'warm');
   d.beam(gate?hi:polar(b,25.58,1.42),polar(h,29.59,11.46),.065,0xffcf80,'warm');
-  if(!upperExit){d.beam(top,tip,.145,structure,'metal');d.beam(tip,end,.145,structure,'metal');}
+  d.beam(top,tip,.145,structure,'metal');d.beam(tip,end,.145,structure,'metal');
   const left=polar(a,26.8,14.8),right=polar(b,26.8,14.8);
   const peak=polar(h,27.65,15.24),valley=polar(h,22.7,15.87);
   const inner=polar(a,17.25,16.9),next=polar(b,17.25,16.9);
   const crest=polar(a,22.2,16.16),crest1=polar(b,22.2,16.16);
-  if(!upperExit){
   roof.tri(top,tip,left,0xb89f79);roof.tri(left,tip,peak,0xe2ceaa);
   roof.tri(tip,end,right,0xe8d1a6);roof.tri(peak,tip,right,0xc4af8f);
   roof.tri(left,peak,crest,0xc7b68e);roof.tri(right,crest1,peak,0xead9bc);
@@ -79,8 +77,6 @@ export function buildJewel(d:DistrictKit){
   // A slightly convex tensioned fabric panel above each section of seating.
   cloth.tri(inner,peak,valley,0xe1efff);cloth.tri(next,valley,peak,0xbacde5);
   cloth.tri(inner,valley,next,0xf8f9f2);
-  }
-  if(!upperExit){
   d.beam(top,left,.108,structure,'metal');d.beam(peak,tip,.095,structure,'metal');
   d.beam(peak,inner,.13,structure,'metal');d.beam(peak,next,.13,structure,'metal');
   d.beam(inner,next,.27,0xfff5da,'warm');
@@ -89,7 +85,6 @@ export function buildJewel(d:DistrictKit){
   d.beam(support,peak,.132,0x92877b,'metal');
   d.beam(polar(a,17.4,16.35),polar(b,17.4,16.35),.085,0xffeac0,'warm');
   d.glow(...polar(a,17.6,16.42),2.1,0xffebcd);
-  }
   if(i===0)continue;
   d.glow(...polar(a,25.8,1.35),3.3,0xffb058);
   d.pool(...polar(a,26.5,.194),6,6,0xf7ab57,.86,true);

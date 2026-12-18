@@ -1,3 +1,4 @@
+import type {createBrandDirectories} from "./brandDirectories";
 import {buildJewel} from './Jewel';
 import {buildPortal} from './Portal';
 import {buildPier} from './Pier';
@@ -13,11 +14,11 @@ import {buildHarbor} from './Harbor3D';
 import {buildStage} from './Stage3D';
 import {operators,venues,berth,bayPitch,plazaStart,extension,stadiumScreenMix} from './Blocks';
 
-export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import("./weatherSurfaces").weatherSurfaces>){
+export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import("./weatherSurfaces").weatherSurfaces>,directories:ReturnType<typeof createBrandDirectories>){
   const excluded=new Set<T.Material>();
   const parts:{kit:DistrictKit;center:number;range:number}[]=[];
   let tone:boolean|undefined;
-  const views:{mesh:T.Object3D,box:T.Box3}[]=[];
+  const views:{mesh:T.Object3D,box:T.Box3,stadium:boolean}[]=[];
   const frustum=new T.Frustum(), clip=new T.Matrix4();
   const bowlCenter=point(plazaStart);
   const stadiumCenter=new T.Vector3(bowlCenter.x+54*Math.cos(38*Math.PI/180),0,bowlCenter.z+54*Math.sin(38*Math.PI/180));
@@ -30,7 +31,7 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
       node.matrixAutoUpdate=false;node.matrixWorldAutoUpdate=false;
       if(!(node instanceof T.Mesh || node instanceof T.Points))return;
       const bounds=new T.Box3().setFromObject(node).expandByScalar(node instanceof T.Points?5:2);
-      views.push({mesh:node,box:bounds});
+      views.push({mesh:node,box:bounds,stadium:root===skin.root||root===portal.root});
     });
   };
   
@@ -45,7 +46,9 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     parts.push({kit:d,center:at,range});
   }
   function assemble(){
-    const pier=new DistrictKit();buildPier(pier,morePort);mount(pier,berth,250,"pier");
+    const pier=new DistrictKit();buildPier(pier,morePort);
+    directories.mount(pier.root,"port",4.82,1.14,-5.08,2.25,1.05,-.82);
+    mount(pier,berth,250,"pier");
     const quay=new DistrictKit();
     const length=50+(operators.length-1)*bayPitch;
     quay.box(length/2-30,-.59,-14.1,length,1.216,23.8,0x747670);
@@ -132,6 +135,7 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
       parts.push({kit:d,center:plazaStart,range:120});
     }
     buildPortal(portal);
+    directories.mount(portal.root,"events",5.46,2.84,.30,2.20,1.42);
     mount(portal,plazaStart,185,"Events gate",17,true);
     const blocks=new DistrictKit();
     districtLight=inlandBlocks(blocks,moreStage);
@@ -253,7 +257,7 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     }
     for(let j=0;j<9;j++){
       const x=-74+j*13;
-      if(Math.abs(x)<11 || (x>26 && x<38))continue; // leave the upper-exit stair landing clear
+      if(Math.abs(x)<11)continue;
       const z=Math.abs(x+59+morePort)<6?17.5:12.5;
       tree(x,z);
       walk.box(x+2.2,.287,z,2.7,.5,.73,0x614b38,'wood');
@@ -278,11 +282,12 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
       const dx=pos.x-stadiumCenter.x,dz=pos.z-stadiumCenter.z;
       // The bowl now stays present throughout the real entrance and exit.
       // No alternate shopping hall or shell visibility substitution.
-      const near=dx*dx+dz*dz<58*58;
+      const near=dx*dx+dz*dz<110*110;
       skin.root.visible=true;
-      indoor.visible=near||pos.y>15.7||(_s>=304+morePort&&_s<=378+morePort+moreStage);
+      indoor.visible=near||(_s>=295+morePort&&_s<=385+morePort+moreStage);
       for(const {kit} of parts) kit.root.visible=true;
-      for(const {mesh,box} of views)mesh.visible=frustum.intersectsBox(box);
+      const approach=_s>=295+morePort&&_s<=385+morePort+moreStage;
+      for(const {mesh,box,stadium} of views)mesh.visible=stadium&&approach||frustum.intersectsBox(box);
     }
     updateScreen(_s);
     if(tone===night)return;

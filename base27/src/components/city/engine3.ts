@@ -1,4 +1,6 @@
 import * as T from "three";
+import {startupFetch} from "./startupAssets";
+import {createBrandDirectories,type DirectoryBrand} from "./brandDirectories";
 import { loadLighting } from "./pmremLighting";
 import { cullStaticBatches } from "./staticCulling";
 import { createCoast } from "./coast4";
@@ -45,6 +47,7 @@ export function createWalk(
   sites: WalkSite[],
   touch: boolean,
   dirty: () => void,
+  brands: DirectoryBrand[],
 ) {
   const start = performance.now();
   const timings: Timings = {};
@@ -59,6 +62,7 @@ export function createWalk(
     alpha: false,
     powerPreference: "high-performance",
   });
+  timings.webgl = interval(start);
   // Keep the heavier work off the UI thread whenever possible. Native
   // graphics resolution is restored when the camera is idle; on a busy GPU
   // spend the pixel budget on motion instead of oversized offscreen buffers.
@@ -69,7 +73,7 @@ export function createWalk(
     navigator.hardwareConcurrency <= 4 ||
     (mainThread && touch);
   const surfaceWeather = weatherSurfaces();
-  const scene = new T.Scene(), updateQuarters=createQuarters(scene,surfaceWeather),
+  const scene = new T.Scene(),
     lens = new T.PerspectiveCamera(56, 1, 0.075, 520);
   lens.layers.enable(1);
   const { sky, env } = createCoast(scene);
@@ -94,11 +98,12 @@ export function createWalk(
     finishes,
   );
   const cache = residency(renderer, finishes, limited || touch, () => wake());
+  const directories=createBrandDirectories(brands,cache.marks,finishes,()=>wake());
   const controller = new AbortController();
   finishes.itemStart(plans.metal);
   async function metal() {
     try {
-      const response = await fetch(plans.metal, { signal: controller.signal });
+      const response = await startupFetch(plans.metal, controller.signal);
       if (!response.ok) throw Error("Missing relief");
       const packed =
         response.body && typeof DecompressionStream !== "undefined"
@@ -152,6 +157,8 @@ export function createWalk(
   const street = new T.Group();
   scene.add(street);
   addStreet(street, m, finishes);
+  directories.addStreetDirectories(street);
+  const updateQuarters=createQuarters(scene,surfaceWeather,directories);
   const updateFinale = addFinaleLandmark(street,m,finishes);
   const weatherExclusions = new Set<T.Material>([m.signage,m.mirror,m.curtain,m.rawshan,m.linen,m.glass,m.blossom]);
   surfaceWeather.cover(street,weatherExclusions);
@@ -234,6 +241,24 @@ export function createWalk(
   }
   let settle = 0;
   timings.geometry = interval(start);
+  // Initialize textures already decoded while the remaining shared assets
+  // are downloading. This moves large mip uploads away from the first draw.
+  const startupTextures = new Set<T.Texture>();
+  scene.traverse(node=>{
+    const material=(node as T.Mesh).material;
+    if(!material)return;
+    for(const mat of Array.isArray(material)?material:[material])
+      for(const value of Object.values(mat))if(value instanceof T.Texture)startupTextures.add(value);
+  });
+  const uploadPrepared = () => {
+    for(const texture of startupTextures){
+      if(!texture.image)continue;
+      renderer.initTexture(texture);
+      startupTextures.delete(texture);
+      if(startupTextures.size && !lit)wake();
+      return;
+    }
+  };
   let firstFrame = true;
   const pixels = limited ? 3100000 : touch ? 5400000 : 3840 * 2160;
   const movingPixels = limited ? 1220000 : touch ? 1850000 : 3700000;
@@ -336,7 +361,7 @@ export function createWalk(
     sun.color.setHex(night ? 0xabbfea : 0xffe1b7).lerp(cloudSun,overcast*.78);
     sun.intensity=(night ? .59*(.65+.35*Math.sin(weather.moonPhase*Math.PI)) : 2.73)*(1-overcast*.78)+lightning*.32;
     fog.color.setHex(night ? 0x223454 : 0xbacada).lerp(night ? stormNight : stormDay,overcast*.75);
-    fog.density=(night ? .0059 : .0051)+weather.rain*.012+weather.flakes*.004;
+    fog.density=((night ? .0059 : .0051)+weather.rain*.012+weather.flakes*.004) * (1-.55*T.MathUtils.smoothstep(p.eye,20,75));
     scene.environmentIntensity=(night ? .32 : .7)*(1-overcast*.28);
     celestial.set(...(night ? weather.moon : weather.sun)).normalize().multiplyScalar(61);
     if(sunOffset.distanceToSquared(celestial)>.16){sunOffset.copy(celestial);shadowAt=Infinity;}
@@ -348,6 +373,7 @@ export function createWalk(
       // Upload one nearby detail per tick during lighting and program setup,
       // so the first swipe doesn't have to upload the storefront from scratch.
       cache.flush(false, true);
+      if(!mainThread)uploadPrepared();
       if (lit && !compiling) {
         compiling = true;
         // The geometry is rigid. Freeze its transforms once. Only warm
@@ -381,6 +407,15 @@ export function createWalk(
       return;
     }
     const renderStart = performance.now();
+    if(firstFrame){
+      const entries=performance.getEntriesByName("city:asset-decode");
+      const transfers=performance.getEntriesByName("city:asset-transfer");
+      const total=(list:PerformanceEntry[])=>list.reduce((sum,e)=>sum+e.duration,0);
+      if(entries.length)timings.decodeTotal={at:performance.timeOrigin+start,duration:total(entries)};
+      if(transfers.length)timings.transferTotal={at:performance.timeOrigin+start,duration:total(transfers)};
+      performance.clearMeasures("city:asset-decode");performance.clearMeasures("city:asset-transfer");
+      startupTextures.clear();
+    }
     const doors: DoorPlacement[] = [];
     cache.flush(moving && pressure > 4);
     const fx = Math.sin(p.yaw),

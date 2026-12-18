@@ -11,10 +11,10 @@ export function buildArena(d:DistrictKit) {
  const c=new T.Color();
  const rgb=(a:number,l=.53)=>c.setHSL(.785+.165*Math.sin(a*3-.2),.92,l,T.SRGBColorSpace).getHex();
  const row=(a:number,r:number,y:number)=>[Math.sin(a)*r,y,mid+Math.cos(a)*(r+2.5)] as [number,number,number];
- // Open the actual seating meshes along the new entrance/exit aisles.
+ // Open the actual seating meshes along the entrance aisle.
  const passage=(a:number,r:number)=>{
    const [x,,z]=row(a,r,0);
-   return (Math.abs(x)<2.6&&z>-3) || (x<-2.1&&Math.abs(z+.9)<3.05);
+   return Math.abs(x)<2.6&&z>-3.3;
  };
  function band(r:number,y:number,q:number,h:number,color:number,led=false){
   const n=pos.length/3;
@@ -25,7 +25,7 @@ export function buildArena(d:DistrictKit) {
    else c.setHex(color);
    colors.push(c.r,c.g,c.b,c.r,c.g,c.b);
    const k=n+j*2;
-   if(j<N && !passage(a+tau/(2*N),(r+q)/2))index.push(k,k+1,k+2,k+1,k+3,k+2);
+   if(j<N && (y<=.111&&h<=.111&&r!==q || !passage(a+tau/(2*N),(r+q)/2)))index.push(k,k+1,k+2,k+1,k+3,k+2);
   }
  }
  const ground=0x272338;

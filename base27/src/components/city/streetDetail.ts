@@ -197,6 +197,7 @@ export function residency(
     };
   }
   return {
+    marks,
     address,
     begin() {
       frame++;
