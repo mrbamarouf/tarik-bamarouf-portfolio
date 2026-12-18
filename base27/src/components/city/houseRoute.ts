@@ -48,7 +48,7 @@ export function houseCamera(s:number,w:number,h:number,destination:Destination="
   // Portrait composition has its own physical camera setback; the lens stays
   // constant throughout the entire route, including the city hand-off.
   const firstZ=portrait?Math.max(102, 11+48*h/w):Math.max(56, 10+72*h/w);
-  const initial:Node=[0,HOUSE_X+(portrait?4:5),firstZ,portrait?5.2:4.6,0,portrait?-.035:-.042];
+  const initial:Node=[0,HOUSE_X+(portrait?4:2),firstZ,portrait?5.2:4.6,0,portrait?-.035:-.042];
   const nodes:Node[]=destination==="city"?[initial,[7,-27,48,2.55,.52,.055],[14,-7,37,2.0,.30,.085],[20,0,31,1.79,0,.095]]:destination==="classic"?[initial,[8,-51,44,2.5,-.65,.035],[15,-61,28,1.9,-.10,.06],[20,-61,13.7,1.95,0,.055]]:[initial,...house.slice(1)];
   const [dist,x,z,eye,yaw,pitch]=sample(nodes,s);
   return {s:dist,x,z,eye,yaw,pitch,focal:h*.5/Math.tan(fov*Math.PI/360)};

@@ -104,14 +104,14 @@ export function createHouse(canvas:HTMLCanvasElement|OffscreenCanvas,brands:Dire
     k.box(x,.18,z,.18,.36,.18,0x443829,m.metal);k.box(x,.38,z,.24,.14,.24,0xffdeab,m.warm);
     k.put(poolGeometry,pool,0xffbc71,x,.041,z,5.4,6.6,1,-Math.PI/2);
   }
-  for(const x of [HOUSE_X-13.2,HOUSE_X+1.65,HOUSE_X+13.2])k.put(poolGeometry,pool,0xffd098,x,.045,40.0,5.6,7.1,1,-Math.PI/2);
+  for(const x of [HOUSE_X-13.2,HOUSE_X+1.65,HOUSE_X+13.2])k.put(poolGeometry,pool,0xffd098,x,.045,36.0,5.6,7.1,1,-Math.PI/2);
   const signData=[
     {id:"classic-sign" as const,x:HOUSE_X-13.2,ar:"معرض الأعمال",en:"PORTFOLIO 26",arrow:"left" as const},
     {id:"house-sign" as const,x:HOUSE_X+1.65,ar:"دار طارق",en:"TARIK’S HOUSE",arrow:"up" as const},
     {id:"city-sign" as const,x:HOUSE_X+13.2,ar:"المدينة 27",en:"CITY 27 · 3D",arrow:"right" as const}];
   const targets:Partial<Record<HouseTarget,T.Box3>>={};
   for(const item of signData){
-    const z=item.id==="house-sign"?38.4:36.0,face=panel(outside,k,m,item.x,1.26,z,4.8,1.65,plaque(item.ar,item.en,item.arrow));
+    const z=item.id==="house-sign"?34.4:32.0,face=panel(outside,k,m,item.x,1.26,z,4.8,1.65,plaque(item.ar,item.en,item.arrow));
     for(const sign of [-1,1]){k.box(item.x+sign*2.27,.66,z,.12,1.32,.14,0x354140,m.metal);k.box(item.x+sign*2.27,.12,z,.34,.24,.34,0xb6a28b,m.limestone);}
     targets[item.id]=new T.Box3(new T.Vector3(item.x-2.5,.1,z-.06),new T.Vector3(item.x+2.5,2.12,z+.15));
     face.name=item.id;
