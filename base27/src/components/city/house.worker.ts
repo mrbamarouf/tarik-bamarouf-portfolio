@@ -17,7 +17,11 @@ self.onmessage = ({
         event.preventDefault();
         reply({ error: "House context lost" });
       });
-      engine = createHouse(data.canvas, () => reply({ wake: true }));
+      engine = createHouse(
+        data.canvas,
+        () => reply({ wake: true }),
+        () => reply({ courtyardLoaded: true }),
+      );
       reply({ initialized: true });
     } else reply(engine?.render(data) ?? {});
   } catch (error) {

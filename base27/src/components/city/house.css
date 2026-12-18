@@ -1,8 +1,6 @@
 .v2 .house-walk {
   z-index: 5;
   touch-action: pan-y pinch-zoom;
-}
-.v2 .house-walk[data-stride] {
   overscroll-behavior: contain;
 }
 .house-viewport {
@@ -17,7 +15,7 @@
 .v2 .house-target {
   position: absolute;
   pointer-events: auto;
-  touch-action: pan-y pinch-zoom;
+  touch-action: none;
   min-height: 0;
 }
 .v2 .house-target[hidden] {
@@ -74,8 +72,7 @@
   padding: 0 8px;
   text-shadow: 0 1px 6px #000;
 }
-.v2 .house-room-navigation button:not(.house-read),
-.v2 .house-rail > button:last-child {
+.v2 .house-room-navigation button:not(.house-read) {
   width: 44px;
   padding: 0;
 }
@@ -90,31 +87,45 @@
   z-index: 5;
   top: calc(var(--head) + 18px);
   right: max(22px, env(safe-area-inset-right));
-  bottom: calc(var(--bottom) + 65px);
+  bottom: var(--bottom);
   width: min(395px, 38vw);
-  max-height: max-content;
-  align-self: center;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: fit-content;
+  max-height: calc(100% - var(--head) - var(--bottom) - 20px);
+  overflow: hidden;
   overscroll-behavior: contain;
   touch-action: pan-y;
   color: #f8efdf;
-  padding: clamp(19px, 2vw, 30px);
+  --gutter: clamp(17px, 1.6vw, 24px);
   border: 1px solid #d1b28470;
   background: linear-gradient(145deg, #251d16f7, #171918f7);
   border-radius: 6px;
   box-shadow: 0 15px 50px #0b080a66;
   scrollbar-width: thin;
 }
+.v2 .house-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 var(--gutter) var(--gutter);
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
 .v2 .house-reader header {
+  flex-shrink: 0;
+  padding: 9px var(--gutter) 6px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
-  color: #cfae7d;
+  color: #dfba85;
 }
 .v2 .house-reader header button {
-  min-height: 38px;
-  width: 38px;
+  min-height: 44px;
+  width: 44px;
   border-radius: 50%;
   border: 1px solid #bca07655;
 }
@@ -167,9 +178,9 @@
 .v2 .house-exhibit img {
   width: 100%;
   height: auto;
-  max-height: 180px;
-  object-fit: contain;
-  background: #100e0d;
+  max-height: none;
+  display: block;
+  border-radius: 3px;
 }
 .v2 .house-exhibit-controls {
   display: flex;
@@ -186,7 +197,8 @@
 }
 .v2 .house-exhibit-tabs button {
   padding: 7px 6px;
-  font-size: 12px;
+  min-height: 44px;
+  font-size: 13px;
   line-height: 1.45;
   border: 1px solid #c3a57d55;
 }
@@ -219,12 +231,15 @@
 @media (max-width: 700px) {
   .v2 .house-reader {
     top: auto;
-    bottom: calc(var(--bottom) + 65px);
+    bottom: var(--bottom);
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
     width: auto;
-    max-height: min(63dvh, calc(100dvh - var(--head) - 100px));
-    padding: 15px 18px;
+    --gutter: clamp(13px, 4vw, 20px);
+    max-height: min(72%, calc(100% - var(--head) - var(--bottom) - 10px));
+    border-radius: 15px;
+    margin: auto;
+    max-width: 480px;
   }
   .v2 .house-reader h1 {
     font-size: 24px;
@@ -239,12 +254,6 @@
   .v2 .house-reader .identity {
     width: 118px;
     margin: 10px auto;
-  }
-  .v2 .house-exhibit img {
-    max-height: 130px;
-  }
-  .v2 .house-exhibit-tabs button {
-    font-size: 11px;
   }
   .v2 .house-rail,
   .v2 .house-arrival-controls {
@@ -266,10 +275,6 @@
   }
   .v2 .house-room-navigation span {
     font-size: 12px;
-  }
-  .v2 .house-room-navigation button:not(.house-read),
-  .v2 .house-rail > button:last-child {
-    width: 38px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -381,14 +386,7 @@
 .v2 .house-room-navigation span {
   color: #fff0d4;
 }
-.v2 .house-reader {
-  bottom: 24px;
-}
 @media (max-width: 700px) {
-  .v2 .house-reader {
-    max-height: 40dvh;
-    bottom: max(16px, env(safe-area-inset-bottom));
-  }
   .v2 .atrium-choices {
     bottom: max(76px, calc(env(safe-area-inset-bottom) + 58px));
   }
@@ -417,12 +415,126 @@
 
 /* Returning from an active street keeps its WebGL surface in the same
    stacking context. Release it on the courtyard's first painted frame. */
-.v2[data-opening="false"] .walk[data-portal="true"]:has(canvas[data-fitted])
-  + .house-walk .house-viewport:not(:has(canvas[data-fitted])) {
+.v2[data-opening="false"]
+  .walk[data-portal="true"]:has(canvas[data-fitted])
+  + .house-walk
+  .house-viewport:not(:has(canvas[data-fitted])) {
   background: transparent;
   visibility: hidden;
 }
 .v2 .house-viewport:has(canvas[data-fitted]) .street-arrival,
 .v2 .walk[data-portal="true"] canvas[data-fitted] {
   transition: none;
+}
+
+.v2
+  .house-viewport
+  > :is(canvas, .house-hit-regions, .house-rail, .atrium-choices, .house-arrival-controls) {
+  touch-action: none;
+}
+.v2 .house-reader :is(a, button) {
+  min-height: 44px;
+}
+.v2 .house-reader footer a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+}
+.v2 .house-reader footer {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.v2 .house-reader .house-action {
+  text-align: center;
+  white-space: normal;
+}
+.v2 .house-reader .house-action svg {
+  flex: none;
+}
+.v2 .house-reader header small {
+  font-size: 15px;
+}
+.v2 .house-reader header button {
+  flex: none;
+}
+.v2 .house-reader .house-email {
+  display: flex;
+  align-items: center;
+}
+.v2 .house-rail {
+  justify-content: center;
+}
+.v2 .house-rail .house-back {
+  position: absolute;
+  inset-inline-start: 0;
+}
+.v2 .house-room-navigation button {
+  min-height: 44px;
+}
+.v2 .house-room-navigation button:disabled {
+  opacity: 0.45;
+}
+.v2 .house-read {
+  min-width: 130px;
+  color: #ffe0a6;
+}
+.v2 .house-rail[data-focused="true"] {
+  bottom: calc(var(--bottom) + 50px);
+}
+.v2 .plaza-forward {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(var(--bottom) + 58px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #ffedcf;
+  border: 1px solid #f0c68a78;
+  background: #152020dc;
+}
+@media (min-width: 1050px) and (min-aspect-ratio: 4/3) {
+  .v2 .plaza-forward {
+    bottom: var(--bottom);
+  }
+}
+@media (max-width: 700px) {
+  .v2 .house-rail {
+    justify-content: space-between;
+  }
+  .v2 .house-rail .house-back {
+    position: static;
+  }
+  .v2 .house-read {
+    min-width: 0;
+    flex: 1;
+  }
+  .v2 .house-room-navigation {
+    flex: 1;
+    justify-content: space-between;
+    max-width: 280px;
+  }
+  .v2 .house-room-navigation button:not(.house-read) {
+    flex-shrink: 0;
+  }
+  .v2 .house-rail {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .v2 .house-reader {
+    top: calc(var(--head) + 3px);
+    bottom: auto;
+    width: min(400px, 50vw);
+    max-height: calc(100% - var(--head) - var(--bottom) - 6px);
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    --gutter: 14px;
+  }
+  .v2 .house-reader header {
+    padding-block: 4px;
+  }
 }

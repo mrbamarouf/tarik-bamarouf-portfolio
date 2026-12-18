@@ -13,7 +13,8 @@ import { warmHouseAssets, cancelHouseAssets } from "./startupAssets";
 
 export type HouseFrame = {
   s: number;
-  lateral?: number;
+  plaza?: number;
+  shortcut?: [number, number];
   cityReady?: boolean;
   visit?: Excursion;
   destination: Destination;
@@ -35,6 +36,7 @@ export type HouseTarget =
   | HouseRoom;
 export type HouseReply = {
   initialized?: boolean;
+  courtyardLoaded?: boolean;
   wake?: boolean;
   error?: string;
   ready?: boolean;
@@ -60,7 +62,11 @@ const screenCorners = (box: T.Box3) => {
       for (const z of [box.min.z, box.max.z]) points.push(new T.Vector3(x, y, z));
   return points;
 };
-export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: () => void) {
+export function createHouse(
+  canvas: HTMLCanvasElement | OffscreenCanvas,
+  wake: () => void,
+  courtyardLoaded?: () => void,
+) {
   const start = performance.now();
   warmHouseAssets();
   const renderer = new T.WebGLRenderer({
@@ -87,6 +93,7 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
   const manager = new T.LoadingManager(
     () => {
       loaded = true;
+      courtyardLoaded?.();
       wake();
     },
     undefined,
@@ -98,7 +105,8 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
   // Give only the street-facing assets a vote on the first frame. The room
   // atlas and marble gallery decode concurrently with the opening signature.
   let roomsReady = false,
-    uploaded = false;
+    uploaded = false,
+    reflectionPrepared = false;
   const rooms = new T.LoadingManager(
     () => {
       roomsReady = true;
@@ -112,10 +120,14 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
   );
   const streetDetail = textureUpgrades(manager, wake);
   const suiteDetail = textureUpgrades(rooms, wake);
+  // Process studies are optional and never block the first courtyard frame.
+  const printQueue: (() => void)[] = [];
+  const art = new T.LoadingManager(wake, wake);
   const villa = buildHouse(
     scene,
     textureLoader(manager, undefined, false),
     textureLoader(rooms, undefined, false),
+    textureLoader(art, (task) => printQueue.push(task), false),
   );
   const projected = new T.Vector3();
   const targets = villa.targets;
@@ -142,6 +154,7 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
     held = undefined;
     if (
       result.frame.s === frame.s &&
+      result.frame.plaza === frame.plaza &&
       result.frame.night === frame.night &&
       result.frame.w === frame.w &&
       result.frame.h === frame.h &&
@@ -161,7 +174,7 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
 
     const houseJourney = destination === "house";
     const sheltered = houseJourney && s >= 35;
-    const pose = houseCamera(s, w, h, destination, frame.visit, frame.lateral);
+    const pose = houseCamera(s, w, h, destination, frame.visit, frame.plaza, frame.shortcut);
     if (width !== w || height !== h) {
       width = w;
       height = h;
@@ -179,10 +192,17 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
     villa.light.clouds.value = weather.clouds;
     villa.light.flash.value = sheltered ? 0 : lightning;
     villa.update(s, houseJourney, frame.cityReady, pose, destination === "city");
-    if (!loaded || (!roomsReady && houseJourney && s > 21)) return {};
+    if (houseJourney && s > 0 && printQueue.length) {
+      for (const start of printQueue.splice(0)) start();
+    }
+
+    if (!first && !reflectionPrepared) {
+      reflectionPrepared = true;
+      villa.warmReflection(renderer, camera);
+    }
     if (roomsReady && !uploaded && prepared && !first) {
       uploaded = villa.prewarm(renderer);
-      if(!uploaded)wake();
+      if (!uploaded) wake();
     }
     if (!prepared) {
       if (!compiling) {
@@ -210,6 +230,7 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
       }
       return {};
     }
+    if (!loaded || (!roomsReady && houseJourney && s > 21)) return {};
     // Keep the first presentation independent of the optional full-resolution
     // downloads. Prioritise thresholds and doors while approaching the house.
     if (!first && roomsReady) {
@@ -300,6 +321,7 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
     held = undefined;
     manager.abort();
     rooms.abort();
+    art.abort();
     streetDetail.dispose();
     suiteDetail.dispose();
     cancelHouseAssets();

@@ -1,10 +1,54 @@
+import opal from "../../assets/projects/opal-stones/01-homepage-hero-960.webp";
+import circle from "../../assets/projects/circle-section/01-hero-960.webp";
+import first from "../../assets/projects/first-advance/01-hero-homepage-960.webp";
+import sip from "../../assets/projects/sip/01-hero-960.webp";
+import tarta from "../../assets/projects/tarta-de-amor/01-hero-960.webp";
+import jorof from "../../assets/projects/jorof/01-hero-960.webp";
+import giraffe from "../../assets/projects/giraffe-travel-tourism/01-main-airplane-wing-hero-960.webp";
+import type { Loader } from "./textureLoader";
+import { SRGBColorSpace } from "three";
 import { entries, houseRooms, landing, type HouseRoom, roomLabels } from "./houseRoute";
 import type { Kit } from "./houseKit";
 import type { Craft } from "./houseCraft";
 const pi = Math.PI;
-export function furnish(k: Kit, f: Craft) {
+export function furnish(k: Kit, f: Craft, prints: Loader) {
   const { box, local, beam, orb, rnd, cylinder, tile, disc, shade, pad, canvas } = k,
     { lamp, sconce, plant, bay } = f;
+  // Each original sits inside a pierced wooden mount. Scale the aperture
+  // to the full source ratio; the actual boards retain their dimensions.
+  const studies = [
+    [opal, 463],
+    [tarta, 464],
+    [circle, 463],
+    [giraffe, 464],
+    [sip, 477],
+    [first, 461],
+    [jorof, 520],
+  ] as const;
+  function board(
+    index: number,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    flat = false,
+  ) {
+    const [url, height] = studies[index];
+    const paint = "study-" + index;
+    const texture = prints.load(url);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 8;
+    k.material(paint, { map: texture, emissiveMap: texture, emissive: 0x676059, roughness: 0.49 });
+    const mount = flat ? disc : tile;
+    const width = w - 0.082,
+      printHeight = (width * height) / 960;
+    const layer = (depth: number, width: number, height: number, material: string) =>
+      mount(x, y + (flat ? depth : 0), z + (flat ? 0 : depth), width, height, material);
+    layer(0, w, h, "cream");
+    layer(0.004, width + 0.018, printHeight + 0.018, "bronze");
+    layer(0.008, width, printHeight, paint);
+  }
   // Woven border and eightfold medallions at the scale of the actual rug.
   canvas("rug", 1024, 768, (c) => {
     c.fillStyle = "#832f20";
@@ -311,7 +355,7 @@ export function furnish(k: Kit, f: Craft) {
         for (const j of [-2.152, -4.929]) {
           local(s * 2.797, 0, j, (-s * pi) / 2, () => {
             box(0, 2.35, 0.193, 1.84, 1.278, 0.283, "wood");
-            tile(0, 2.35, 0.337, 1.77, 1.18, "plan");
+            board((s < 0 ? 0 : 2) + (j < -4 ? 1 : 0), 0, 2.35, 0.337, 1.77, 1.18);
           });
         }
       if (!study) lampTable(s * 2.114, -6.39);
@@ -397,7 +441,7 @@ export function furnish(k: Kit, f: Craft) {
           0,
           () => {
             box(0, 0, 0, 1.44, 0.056, 1.08, "wood");
-            disc(0, 0.036, 0, 1.358, 0.902, "plan");
+            board(4, 0, 0.036, 0, 1.358, 0.902, true);
           },
           0.342,
         );
@@ -418,7 +462,7 @@ export function furnish(k: Kit, f: Craft) {
           }
         for (const x of [-1.67, 1.67]) {
           box(x, 2.39, -7.105, 1.51, 1.19, 0.203, "wood");
-          tile(x, 2.39, -6.996, 1.41, 1.09, "plan");
+          board(x < 0 ? 5 : 6, x, 2.39, -6.996, 1.41, 1.09);
         }
       }
     } else {

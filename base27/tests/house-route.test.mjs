@@ -81,3 +81,41 @@ for (const [w, h] of views) {
     }
   });
 }
+
+import { plazaStops, nextStop, ATRIUM, nearestRoom } from "../src/components/city/houseRoute.ts";
+
+test("The crosswalk has three level, reversible stops and no automatic spur", () => {
+  assert.deepEqual(plazaStops, ["classic-sign", "house-sign", "city-sign"]);
+  for (const [w, h] of views) {
+    let prior;
+    for (let i = 0; i <= 300; i++) {
+      const p = houseCamera(0, w, h, "house", undefined, i / 100);
+      assert.equal(p.eye, 1.79);
+      if (prior) {
+        assert(Math.abs(p.yaw - prior.yaw) < 0.012);
+        assert(Math.hypot(p.x - prior.x, p.z - prior.z) < 0.21);
+      }
+      if (i % 100 === 0) {
+        for (const to of ["classic", "city"]) {
+          assert.deepEqual(houseCamera(0, w, h, to, undefined, i / 100), p);
+        }
+      }
+      prior = p;
+    }
+  }
+});
+test("Atrium order, optional entries, exact returns and direct approaches", () => {
+  let n = ATRIUM;
+  for (const r of houseRooms) {
+    const previous = n;
+    n = nextStop(n, 1);
+    assert.equal(nearestRoom(n), r);
+    assert.equal(nextStop(n, -1), previous);
+    const at = (s, via) => houseCamera(s, 390, 844, "house", undefined, 2, via);
+    assert.deepEqual(at(ATRIUM, [ATRIUM, n]), at(ATRIUM));
+    assert.deepEqual(at(n, [ATRIUM, n]), at(n));
+    assert.equal(houseCamera(n, 390, 844, "house", { room: r, progress: 1 }, 2).focal, at(n).focal);
+  }
+  assert.equal(nextStop(n, 1), undefined);
+  assert.equal(nextStop(ATRIUM, -1), 0);
+});

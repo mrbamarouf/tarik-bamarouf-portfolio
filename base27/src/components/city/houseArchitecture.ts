@@ -16,7 +16,7 @@ import { atrium, furnish } from "./houseRooms";
 import { entries, gateX, houseRooms, landing, smooth } from "./houseRoute";
 import type { HouseTarget } from "./houseEngine";
 
-export function buildHouse(scene: T.Scene, street: Loader, inner: Loader) {
+export function buildHouse(scene: T.Scene, street: Loader, inner: Loader, prints: Loader) {
   const kit = workshop(scene, street, inner),
     features = craft(kit),
     court = new T.Group(),
@@ -30,7 +30,7 @@ export function buildHouse(scene: T.Scene, street: Loader, inner: Loader) {
   let doors: T.Group[] = [];
   kit.zone(court, () => (doors = plaza(court, kit, features)));
   kit.zone(hall, () => atrium(kit, features));
-  kit.zone(rooms, () => furnish(kit, features));
+  kit.zone(rooms, () => furnish(kit, features, prints));
   kit.finish();
   // Render the first street in plaza coordinates while the city worker
   // streams the rest. The same builders own both sides of the threshold.
@@ -188,6 +188,17 @@ export function buildHouse(scene: T.Scene, street: Loader, inner: Loader) {
       if (prior !== n) {
         prior = n;
         sun.shadow.needsUpdate = true;
+      }
+    },
+    warmReflection(renderer: T.WebGLRenderer, camera: T.Camera) {
+      // Three chooses a different output transform for offscreen materials.
+      // Prepare the mirror pass without displaying it or allocating a new target.
+      const previous=renderer.getRenderTarget();
+      try {
+        renderer.setRenderTarget(mirror.getRenderTarget());
+        renderer.compile(scene,camera);
+      } finally {
+        renderer.setRenderTarget(previous);
       }
     },
     prewarm(renderer: T.WebGLRenderer) {

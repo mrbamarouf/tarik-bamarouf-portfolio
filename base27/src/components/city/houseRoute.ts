@@ -1,5 +1,5 @@
 export type Destination = "house" | "city" | "classic";
-export const ROOM_STOPS = { about: 56, services: 60, process: 60, contact: 56 } as const;
+export const ROOM_STOPS = { about: 56, services: 64, process: 72, contact: 80 } as const;
 export type HouseRoom = keyof typeof ROOM_STOPS;
 export type HousePose = {
   x: number;
@@ -10,7 +10,15 @@ export type HousePose = {
   focal: number;
   s: number;
 };
-export const HOUSE_END = 60;
+export const HOUSE_END = ROOM_STOPS.contact;
+export const ATRIUM = 48;
+export const plazaStops = ["classic-sign", "house-sign", "city-sign"] as const;
+export const roomStops = [ATRIUM, ...Object.values(ROOM_STOPS)];
+export function nextStop(s: number, direction: number) {
+  return direction > 0
+    ? roomStops.find((n) => n > s + 0.01)
+    : ([...roomStops].reverse().find((n) => n < s - 0.01) ?? 0);
+}
 export const houseRooms = Object.keys(ROOM_STOPS) as HouseRoom[];
 export const roomLabels: Record<HouseRoom, [string, string]> = {
   about: ["عني", "About me"],
@@ -45,6 +53,9 @@ function sample(nodes: Node[], s: number): Node {
   const len = c[0] - b[0],
     t = clamp((s - b[0]) / len),
     f = smooth(t);
+  // Return exact copies at stops, also when arriving by a different chord.
+  if (t === 0) return [...b];
+  if (t === 1) return [...c];
   const slope = (u: number, v: number) => (u * v <= 0 ? 0 : (2 * u * v) / (u + v));
   return [
     s,
@@ -78,7 +89,10 @@ const house: Node[] = [
   [36, doorX, -21.9, eye + landing, 0, 0.099],
   [42, -0.81, -23.35, eye + landing, 0.054, 0.175],
   [48, 0, hallZ, eye + landing, 0, 0.22],
-  [60, 0, -31.82, eye + landing, 0, 0.094],
+  [ROOM_STOPS.about, -1.64, -28.55, eye + landing, -1.17, 0.084],
+  [ROOM_STOPS.services, -1.62, -29.88, eye + landing, -0.245, 0.084],
+  [ROOM_STOPS.process, 1.62, -29.88, eye + landing, 0.245, 0.084],
+  [ROOM_STOPS.contact, 1.64, -28.55, eye + landing, 1.17, 0.084],
 ];
 export type Excursion = { room: HouseRoom; progress: number };
 export function houseCamera(
@@ -87,30 +101,48 @@ export function houseCamera(
   h: number,
   destination: Destination = "house",
   visit?: Excursion,
-  lateral = 0,
+  plaza = 0,
+  shortcut?: [number, number],
 ): HousePose {
   const side = destination === "city" ? 1 : -1;
+  // The crosswalk ends on the near side of the planting beds. A doorway
+  // spur starts at the actual parked eye, including direct off-axis picks.
+  const start = sample(
+    [
+      house[0],
+      [1, -9.82, -7.2, eye, -0.356, 0.186],
+      [2, 0, -7.2, eye, 0, 0.175],
+      [3, 9.82, -7.2, eye, 0.356, 0.186],
+    ],
+    plaza,
+  );
+  start[0] = 0;
   const nodes: Node[] =
     destination === "house"
-      ? house
+      ? plaza
+        ? [start, [10, -2.28, -10.73, eye, 0.09, 0.159], ...house.slice(2)]
+        : house
       : [
-          house[0],
-          [6, side * 4.65, -7.25, eye, side * 0.493, 0.133],
+          start,
+          [
+            6,
+            side * 4.65 + start[1] * 0.58,
+            -7.25 + start[2] * 0.4,
+            eye,
+            side * 0.493 - start[4] * 0.5,
+            0.133,
+          ],
           [12, side * 12.12, -12.9, eye, side * 0.237, 0.151],
           [16, side * gateX, -16.48, eye, 0, 0.098],
           [20, side * gateX, gateExit, eye, 0, 0.095],
         ];
-  const origin = sample(nodes, s);
+  // A directly selected door follows a chord across the clear atrium.
+  // Walking step-by-step still uses the physical left-to-right tour.
+  const origin =
+    shortcut && destination === "house" && shortcut[0] !== shortcut[1]
+      ? sample([sample(nodes, shortcut[0]), sample(nodes, shortcut[1])], s)
+      : sample(nodes, s);
   const t = visit?.progress ?? 0;
-  // Keep the whole swept eye capsule on the paving, between stair rails
-  // and inside the double leaf opening. In the hall it can move laterally.
-  const offset = clamp(lateral, -1, 1);
-  if (destination === "house") {
-    const garden = 1 - smooth((s - 8) / 8),
-      hall = smooth((s - 37) / 10);
-    origin[1] += offset * (garden * 2.6 + hall * 3.12);
-    origin[4] += offset * (garden * 0.24 + hall * 0.532);
-  }
   let pose = origin;
   if (visit && t > 0) {
     const { x, z, yaw } = entries[visit.room];
@@ -133,16 +165,14 @@ export function houseCamera(
     );
   }
   const [, x, z, y, yaw, pitch] = pose;
-  const wide = Math.min(w * 0.513, h * 1.08),
+  const overview = Math.min(w * 0.513, h * 1.08),
+    wide = overview + Math.max(0, h * 0.39 - overview) * smooth(plaza),
     portrait = smooth((1.06 - w / h) * 2);
   const cityLens = (h * 0.5) / Math.tan(((w < h ? 74 : h < 505 ? 60 : 56) * Math.PI) / 360);
   const interior = Math.min(w * 0.62, h * 0.683);
   const walking = wide + (Math.max(h * 0.52, Math.min(w * 0.54, h * 0.84)) - wide) * smooth(s / 24);
   const houseLens = walking + (Math.max(interior, h * 0.49) - walking) * smooth((s - 23) / 17);
-  const focal =
-    destination === "house"
-      ? houseLens + (Math.max(h * 0.52, Math.min(w * 0.76, h * 0.84)) - houseLens) * smooth(t)
-      : wide + (cityLens - wide) * smooth(s / 17);
+  const focal = destination === "house" ? houseLens : wide + (cityLens - wide) * smooth(s / 17);
   return {
     s,
     x,
@@ -153,8 +183,6 @@ export function houseCamera(
     focal,
   };
 }
-export function nearestRoom(s: number, lateral = 0): HouseRoom | undefined {
-  if (s < 44) return;
-  if (Math.abs(lateral) > 0.73) return lateral < 0 ? "about" : "contact";
-  return s > 52 || Math.abs(lateral) > 0.12 ? (lateral < 0 ? "services" : "process") : undefined;
+export function nearestRoom(s: number) {
+  return houseRooms.find((room) => Math.abs(ROOM_STOPS[room] - s) < 0.01);
 }

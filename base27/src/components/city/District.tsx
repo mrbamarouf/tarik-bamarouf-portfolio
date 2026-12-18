@@ -1,3 +1,4 @@
+import { StorefrontHint, useStorefrontPointer } from "./Storefront";
 import { useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { camera, clamp, smooth, START, END, tenants, mark, type Visit } from "./route";
 import type { Language } from "@/lib/language";
@@ -34,7 +35,7 @@ export function District({
 }: Props) {
   const road = useRef<HTMLDivElement>(null);
   const extent = useRef<HTMLDivElement>(null);
-  const pointer = useRef({ x: 0, y: 0, s: 0, cancel: false });
+  const { handlers, dragged } = useStorefrontPointer();
   const initial = useRef(visit),
     status = useRef({ night, active, tracing }),
     invalidate = useRef<() => void>(() => {});
@@ -445,21 +446,7 @@ export function District({
             road.current.scrollBy({ top: delta[e.key] });
         }
       }}
-      onPointerDownCapture={(e) => {
-        pointer.current = {
-          x: e.clientX,
-          y: e.clientY,
-          s: road.current!.scrollTop,
-          cancel: !e.isPrimary,
-        };
-      }}
-      onPointerMoveCapture={(e) => {
-        const a = pointer.current;
-        if (Math.hypot(a.x - e.clientX, a.y - e.clientY) > 9) a.cancel = true;
-      }}
-      onPointerCancelCapture={() => {
-        pointer.current.cancel = true;
-      }}
+      {...handlers}
     >
       <div className="viewport" data-end={END}>
         <div className="street-arrival" role="status">
@@ -479,8 +466,7 @@ export function District({
               data-at={at}
               aria-label={entry.name}
               onClick={(e) => {
-                const a = pointer.current;
-                if (e.detail && (a.cancel || Math.abs(road.current!.scrollTop - a.s) > 5)) return;
+                if (dragged(e.detail, road.current!.scrollTop)) return;
                 enter(entry.slug);
               }}
             >
@@ -493,9 +479,7 @@ export function District({
             </button>
           ))}
         </div>
-        <div className="storefront-hint" dir={ar ? "rtl" : "ltr"}>
-          {ar ? "اضغط على واجهة المتجر لاستكشاف عالمه" : "Select a storefront to explore its world"}
-        </div>
+        <StorefrontHint ar={ar} />
         <SignatureEnd ar={ar} />
       </div>
       <div ref={extent} aria-hidden />

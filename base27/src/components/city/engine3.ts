@@ -462,7 +462,10 @@ export function createWalk(
       performance.clearMeasures("city:asset-decode");performance.clearMeasures("city:asset-transfer");
       startupTextures.clear();
     }
-    if (!firstFrame) refinements?.flush();
+    // Through the plaza gate the whole street occupies a small aperture.
+    // Fetch close-up mip levels when the visitor approaches it, so the
+    // background city cannot saturate the connection for either other route.
+    if (!firstFrame && (!portal || (portal.x > 5 && portal.z < -5))) refinements?.flush();
     const doors: DoorPlacement[] = [];
     cache.flush(moving && pressure > 4);
     const fx = Math.sin(p.yaw),

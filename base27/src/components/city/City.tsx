@@ -13,6 +13,8 @@ import { HouseWalk } from "./HouseWalk";
 import { houseRoom, type HouseRoom } from "./houseRoute";
 import { crossing, remember } from "./crossing";
 import { roomSetting } from "./roomSetting";
+import { imagesOf, localized } from "./collection";
+import { getProjectImageMetadata } from "@/lib/projectImages";
 import { Showroom } from "./Showroom";
 import { initialMode, saveMode, nightFor, type LightMode } from "./sun";
 import { bySlug, type Visit } from "./route";
@@ -44,6 +46,7 @@ export function City() {
     [night, light] = useState(() => nightFor("auto")),
     [cityJourney, prepareCity] = useState(false),
     [classicJourney, prepareClassic] = useState(false),
+    [streetWarm,warmStreet]=useState(false),
     [cityReady, cityPrepared] = useState(false),
     [plazaRequest, requestPlaza] = useState(0);
   const houseLive=useRef(0);
@@ -65,7 +68,7 @@ export function City() {
   const cityHome=home&&(hash==="city"||hash.startsWith("door-")||visit.distance!=null);
   const housePage=houseRoom(page);
   const showHouse=(home&&!cityHome)||Boolean(housePage);
-  const showCity=showHouse||cityHome||(brand&&visit.source?.split("#")[0]==="/"&&visit.distance!=null)||cityJourney;
+  const showCity=(showHouse&&streetWarm)||cityHome||(brand&&visit.source?.split("#")[0]==="/"&&visit.distance!=null)||cityJourney;
   const roomPaths:Record<HouseRoom,string>={about:"/about",services:"/about#services",process:"/about#process",contact:"/contact"};
   const dismiss = useCallback(() => show(false), []);
   const signed = useCallback(() => ink(true), []);
@@ -158,6 +161,7 @@ export function City() {
     });
     history.flush();
   }
+  const warm=useCallback(()=>warmStreet(true),[]);
   const startCity=useCallback(()=>{show(false);prepareClassic(false);prepareCity(true);},[]);
   useEffect(()=>{
     if(!ready||!showHouse||opening||housePage||(!cityReady&&!classicJourney))return;
@@ -268,7 +272,7 @@ export function City() {
       data-dark={night}
       onWheel={(e)=>{
         if(showHouse&&home&&!cityJourney&&!classicJourney&&!(e.target as Element).closest(".walk")){
-          shell.current?.querySelector(".house-walk")?.scrollBy({top:e.deltaY});
+          shell.current?.querySelector(".house-walk")?.dispatchEvent(new WheelEvent("wheel",{deltaY:e.deltaY,bubbles:true}));
         }
       }}
       onTouchStartCapture={opening ? dismiss : undefined}
@@ -285,6 +289,16 @@ export function City() {
           ? scene.portrait
           : scene.landscape;
         image.decode().catch(() => {});
+        // Match the viewer's responsive source selection. Load only on real
+        // intent so a pass along the street never downloads every gallery.
+        const hero=imagesOf(localized(tenant.entry,language))[0];
+        if(hero){
+          const first=new Image();
+          first.sizes="(orientation: portrait) 90vw, 58vw";
+          first.srcset=getProjectImageMetadata(hero.image)?.srcSet ?? "";
+          first.src=hero.image;
+          void first.decode().catch(()=>{});
+        }
       }}
       onClickCapture={(e) => {
         if (opening) {
@@ -315,7 +329,7 @@ export function City() {
           enter={enter}
         />
       )}
-      {ready&&showHouse&&<HouseWalk
+      {ready&&showHouse&&<HouseWalk warmStreet={warm} streetMounted={!!showCity}
         night={night} opening={opening} active={true} room={housePage} initialRoom={housePage}
         cityJourney={cityJourney} classicJourney={classicJourney} startClassic={startClassic} finishClassic={finishClassic} cityReady={cityReady} startCity={startCity} finishCity={finishCity} cancelCity={cancelCity}
         goRoom={room=>go(roomPaths[room])} leaveRoom={()=>{history.replace(publicUrl("/"),{});history.flush();}} arrival={returnArrival} dismiss={dismiss} live={houseLive} plazaRequest={plazaRequest}

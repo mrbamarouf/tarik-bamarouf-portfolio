@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, MessageCircle, X } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { getWhatsappHref, WHATSAPP_NUMBER, CONTACT_EMAIL, emailHref, INSTAGRAM_URL, TIKTOK_URL } from "@/lib/contact";
@@ -14,9 +14,17 @@ export function HouseContent({room,close,next}:{room:HouseRoom;close:()=>void;ne
   const steps=ar?["الفكرة","التخطيط","التصميم","الإطلاق"]:["Idea","Planning","Design","Launch"];
   const service=services[selected];
   const photo=room==="services"?service.id: ["idea","planning","design","launch"][selected];
+  useEffect(()=>{
+    if(room!=="process"&&room!=="services")return;
+    const upcoming=(selected+1)%4;
+    const img=new Image();
+    img.fetchPriority="low";
+    img.src="/walk/v3/"+(room==="services"?services[upcoming].id:["idea","planning","design","launch"][upcoming])+".webp";
+  },[room,selected]);
   const message=ar?"السلام عليكم طارق، أرغب في طلب خدمة "+service[language][0]+".":"Hi Tarik, I’m interested in your "+service[language][0].toLowerCase()+" service.";
   return <article className="house-reader" data-room-content={room} dir={ar?"rtl":"ltr"} aria-label={roomLabels[room][ar?0:1]}>
     <header><small>{roomLabels[room][ar?0:1]}</small><button aria-label={ar?"إغلاق":"Close"} onClick={close}><X/></button></header>
+    <div className="house-body" tabIndex={0}>
     {room==="about"?<>
       <h1>{ar?"أنا طارق بامعروف":"I’m Tarik Bamarouf"}</h1>
       <p>{ar?"أصمّم وأطوّر مواقع ومتاجر إلكترونية من جدّة. أبدأ بسماع حكاية مشروعك، وأترجمها إلى تجربة تحمل طابع علامتك في كل تفصيلة.":"I design and build websites and online stores in Jeddah. I start with your story and carry the character of your brand through every detail."}</p>
@@ -33,10 +41,10 @@ export function HouseContent({room,close,next}:{room:HouseRoom;close:()=>void;ne
       </footer>
     </>:<>
       <div className="house-exhibit">
-        <img src={'/walk/v3/'+photo+'.webp'} alt="" width="760" height="502" decoding="async"/>
+        <img src={'/walk/v3/'+photo+'.webp'} alt="" decoding="async"/>
         <div className="house-exhibit-controls">
           <button aria-label={ar?"السابق":"Previous"} onClick={()=>select((selected+3)%4)}>{ar?<ChevronRight/>:<ChevronLeft/>}</button>
-          <small>{String(selected+1).padStart(2,"0")} / 04</small>
+          <small dir="ltr">{String(selected+1).padStart(2,"0")} / 04</small>
           <button aria-label={ar?"التالي":"Next"} onClick={()=>select((selected+1)%4)}>{ar?<ChevronLeft/>:<ChevronRight/>}</button>
         </div>
       </div>
@@ -46,5 +54,6 @@ export function HouseContent({room,close,next}:{room:HouseRoom;close:()=>void;ne
         <a className="house-plan" href="/walk/plan.webp" target="_blank" rel="noreferrer">{ar?"عرض المخطط":"View the blueprint"}<ArrowUpRight/></a>
       </>}
     </>}
+    </div>
   </article>;
 }

@@ -21,6 +21,10 @@ for(const year of [26,27]){
 }
 function readableFile(dest) { try { readdirSync(dest); return false } catch {return true} }
 
+// Warm the classic entry styles and split modules only when the visitor
+// actually approaches the left gate. These are the emitted content hashes.
+const classicAssets=[...read(target+'/_played.html').matchAll(/<link rel="(?:stylesheet|modulepreload)" href="(\/assets\/[^"]+)"/g)].map(match=>match[1]);
+const classicHints=`<script>addEventListener("classic-approach",()=>{for(const href of ${JSON.stringify(classicAssets)}){const hint=document.createElement("link");hint.rel="prefetch";hint.href=href;document.head.appendChild(hint)}},{once:true})</script>`;
 // Start fetching Arabic type while the document is parsed, before hydration.
 const arabicFonts=readdirSync(target+'/assets')
   .filter(f=>/^noto-(naskh|sans)-arabic-arabic-wght-normal-.*\.woff2$/.test(f))
@@ -42,7 +46,7 @@ const earlyPlaza=`<script>(()=>{try{
 }catch{}})()</script>`;
 // Let the worker own its request, deadline and recovery. Transferable stream
 // bridges can stall when Safari suspends the document or the sender's queue.
-const earlyWorker='<script>(()=>{try{if(location.hash&&location.hash!=="#city"&&!location.hash.startsWith("#door-"))return;if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};if(!location.hash||location.hash==="#city")w.postMessage({warm:true});setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},15000)}catch{}})()</script>';
+const earlyWorker='<script>(()=>{try{if(location.hash!=="#city"&&!location.hash.startsWith("#door-"))return;if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};if(!location.hash||location.hash==="#city")w.postMessage({warm:true});setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},15000)}catch{}})()</script>';
 
 // A failed app module can leave the server-rendered signature on screen
 // before any React watchdog exists. Retain access to the existing work page.
@@ -94,7 +98,9 @@ html:has(.house-viewport canvas[data-fitted],.house-fallback)::view-transition-o
 </style>`;
 for(const name of ['played','classic','city','arrival-played']){
  const page=target+'/_'+name+'.html';
- writeFileSync(page,read(page).replace('</head>',preloadArabic+(name==='arrival-played'?returnTransition:sharedTransition)+((name==='city'||name==='arrival-played')?earlyPlaza+earlyWorker+recoveryScript:'')+'</head>'));
+ const arrival=name==='city'||name==='arrival-played';
+ const html=arrival?read(page).replace('<head>','<head>'+earlyPlaza+earlyWorker):read(page);
+ writeFileSync(page,html.replace('</head>',preloadArabic+(name==='arrival-played'?returnTransition:sharedTransition)+(arrival?classicHints+recoveryScript:'')+'</head>'));
 }
 for(const dep of Object.keys(json('package.json').dependencies)){
  cpSync('node_modules/'+dep+'/LICENSE',target+'/licenses/'+dep.split('/').pop()+'.txt');

@@ -13,6 +13,9 @@ import {
   HOUSE_END,
   ROOM_STOPS,
   nearestRoom,
+  ATRIUM,
+  plazaStops,
+  nextStop,
   roomLabels,
   smooth,
   clamp,
@@ -32,13 +35,13 @@ import { CityWeather } from "./CityWeather";
 import { HouseContent } from "./HouseContent";
 import "./house.css";
 
-import { stride } from "./District";
+import { StorefrontHint, useStorefrontPointer } from "./Storefront";
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const destinationLabels = {
-  "classic-sign": ["معرض الأعمال", "Portfolio 26"],
+  "classic-sign": ["معرض الأعمال 26", "Portfolio 26"],
   "classic-building": ["دخول معرض الأعمال", "Enter Portfolio 26"],
   "house-sign": ["دار طارق", "TARIK’S HOUSE"],
-  "city-sign": ["المدينة", "THE CITY"],
+  "city-sign": ["المدينة 27", "City 27"],
   "house-building": ["دخول دار طارق", "Enter Tarik’s House"],
   "city-building": ["دخول المدينة", "Enter the city"],
 };
@@ -63,6 +66,8 @@ type Props = {
   dismiss: () => void;
   live: MutableRefObject<number>;
   plazaRequest: number;
+  warmStreet: () => void;
+  streetMounted: boolean;
 };
 export function HouseWalk(props: Props) {
   const { isArabic: ar } = useLanguage();
@@ -92,7 +97,7 @@ export function HouseWalk(props: Props) {
   const [attempt, retry] = useState(0),
     [fallback, setFallback] = useState(false),
     [loaded, setLoaded] = useState(false),
-    [position, setPosition] = useState(initialRoom ? 48 : live.current),
+    [position, setPosition] = useState(initialRoom ? ROOM_STOPS[initialRoom] : live.current),
     [open, setOpen] = useState<HouseRoom | undefined>();
   const state = useRef(props);
   state.current = props;
@@ -101,55 +106,90 @@ export function HouseWalk(props: Props) {
     branch = useRef<Excursion | undefined>(
       initialRoom ? { room: initialRoom, progress: 1 } : undefined,
     );
-  const [facing, face] = useState(0);
+  const [stop, park] = useState(0);
+  const [walking, walk] = useState(false);
+  const sweep = useRef(0);
+  const shortcut = useRef<[number, number] | undefined>(undefined);
+  const wheel = useRef({ time: -Infinity, distance: 0, consumed: false });
+  const { pointer, handlers, dragged } = useStorefrontPointer();
   const [excursion, inRoom] = useState(!!initialRoom);
   const plazaAfterReturn = useRef(false);
-  const pointer = useRef({ x: 0, y: 0, top: 0, moved: false });
-  const lateral = useRef(0),
-    aim = useRef(0);
   const travelMode = useRef<Destination>("house");
-  const initial = useRef(initialRoom ? 48 : live.current);
+  const initial = useRef(initialRoom ? ROOM_STOPS[initialRoom] : live.current);
   const destination = useRef(0);
-  // The compositor may round a programmatic scroll by one CSS pixel when
-  // a touch fling has just ended. Park only an explicitly completed seek.
-  const settled = useRef<number | undefined>(undefined);
+  // Only guided input advances the camera. Mobile browsers can scroll even
+  // an overflow-hidden element to reveal a focused control after navigation.
+  const distanceAlongWalk = useRef(initial.current);
   const lastPlazaRequest = useRef(props.plazaRequest);
-  function seek(s: number, done?: () => void) {
+  // Crosswalk travel is independent of the distance along each entry spur.
+  // Keep the parked crosswalk coordinate during a spur for the reverse trip.
+  function approach(index: number) {
+    cancelAnimationFrame(anim.current);
+    if (index === 1) window.dispatchEvent(new Event("classic-approach"));
+    const from = sweep.current;
+    const start = performance.now();
+    const duration = reduced() ? 0 : Math.max(700, Math.abs(index - from) * 1460);
+    walk(true);
+    function tick(now: number) {
+      const f = duration ? clamp((now - start) / duration) : 1;
+      sweep.current = from + (index - from) * smooth(f);
+      invalidate.current();
+      if (f < 1) anim.current = requestAnimationFrame(tick);
+      else {
+        park(index);
+        walk(false);
+      }
+    }
+    anim.current = requestAnimationFrame(tick);
+  }
+  function seek(s: number, done?: () => void, direct = false) {
     cancelAnimationFrame(anim.current);
     setOpen(undefined);
-    settled.current = undefined;
     destination.current = s;
     const scroll = road.current;
     if (!scroll) {
       done?.();
       return;
     }
-    const from = scroll.scrollTop / stride,
+    walk(true);
+    const from = distanceAlongWalk.current,
       distance = Math.abs(s - from),
       time = reduced()
         ? 0
-        : Math.min(5500, Math.max(650, distance * (travelMode.current === "house" ? 98 : 158)));
+        : direct
+          ? 1320
+          : Math.min(5500, Math.max(1050, distance * (travelMode.current === "house" ? 98 : 158)));
+    shortcut.current = direct ? [Math.min(from, s), Math.max(from, s)] : undefined;
     const begin = performance.now();
     function tick(now: number) {
       const f = time ? clamp((now - begin) / time) : 1;
-      if (f === 1) settled.current = s;
-      scroll!.scrollTop = (f === 1 ? s : from + (s - from) * smooth(f)) * stride;
+      distanceAlongWalk.current = f === 1 ? s : from + (s - from) * smooth(f);
       invalidate.current();
       if (f < 1) anim.current = requestAnimationFrame(tick);
-      else done?.();
+      else {
+        walk(false);
+        done?.();
+      }
     }
     anim.current = requestAnimationFrame(tick);
   }
-  // Leave native scroll parked at the exact departure point while following a
+  // Leave the guided walk parked at the exact departure point while following a
   // room spur. Reversing uses the same parameter, including interrupted trips.
   function visit(r?: HouseRoom) {
     cancelAnimationFrame(anim.current);
     setOpen(undefined);
     const scroll = road.current!;
     if (!branch.current && r) {
-      const parked = scroll.scrollTop;
-      scroll.style.overflowY = "hidden";
-      scroll.scrollTop = parked;
+      if (distanceAlongWalk.current !== ROOM_STOPS[r]) {
+        seek(
+          ROOM_STOPS[r],
+          () => {
+            if (state.current.room === r) visit(r);
+          },
+          distanceAlongWalk.current >= ATRIUM,
+        );
+        return;
+      }
       branch.current = { room: r, progress: 0 };
       inRoom(true);
     }
@@ -160,7 +200,7 @@ export function HouseWalk(props: Props) {
       begin = performance.now();
     const ms = reduced()
       ? 0
-      : Math.abs(goal - start) * (scroll.scrollTop <= stride * 51 ? 1850 : 1350);
+      : Math.abs(goal - start) * (distanceAlongWalk.current <= 51 ? 1850 : 1350);
     function advance(now: number) {
       const f = ms ? clamp((now - begin) / ms) : 1;
       track!.progress = start + (goal - start) * smooth(f);
@@ -178,12 +218,12 @@ export function HouseWalk(props: Props) {
         visit(r);
         return;
       }
-      scroll.style.removeProperty("overflow-y");
+
       inRoom(false);
       scroll.focus({ preventScroll: true });
       if (plazaAfterReturn.current) {
         plazaAfterReturn.current = false;
-        seek(0, arrival);
+        returnToStart();
       }
     }
     anim.current = requestAnimationFrame(advance);
@@ -193,8 +233,17 @@ export function HouseWalk(props: Props) {
     else visit();
   }
   function houseEntry() {
-    seek(48);
+    seek(ATRIUM);
     dismiss();
+  }
+  function returnToStart() {
+    const reset = () => {
+      arrival();
+      if (sweep.current) approach(0);
+    };
+    if (distanceAlongWalk.current > ATRIUM) seek(ATRIUM, () => seek(0, reset), true);
+    else if (distanceAlongWalk.current) seek(0, reset);
+    else reset();
   }
   function backToPlaza() {
     setOpen(undefined);
@@ -207,7 +256,7 @@ export function HouseWalk(props: Props) {
       leave();
       return;
     }
-    seek(0, arrival);
+    returnToStart();
   }
   function pick(t: HouseTarget) {
     if (t === "house-sign" || t === "house-building") houseEntry();
@@ -229,10 +278,9 @@ export function HouseWalk(props: Props) {
   }, [room, loaded]);
   useLayoutEffect(() => {
     if (journey && loaded) {
-      aim.current = 0;
-      face(0);
+      if (classicJourney) window.dispatchEvent(new Event("classic-approach"));
       travelMode.current = cityJourney ? "city" : "classic";
-      road.current!.scrollTop = 0;
+      distanceAlongWalk.current = 0;
       seek(20);
     } else if (!journey && destination.current === 20 && loaded)
       seek(0, () => {
@@ -292,7 +340,17 @@ export function HouseWalk(props: Props) {
       console.warn("House renderer recovery", e);
       worker?.terminate();
       worker = undefined;
-      initial.current = scroll.scrollTop / stride;
+      // An interrupted animation is disposed with this renderer. Restore
+      // its destination rather than leaving the new walk locked in transit.
+      initial.current = destination.current || distanceAlongWalk.current;
+      if (initial.current < ATRIUM && !state.current.cityJourney && !state.current.classicJourney) {
+        initial.current = 0;
+        travelMode.current = "house";
+      }
+      shortcut.current = undefined;
+      sweep.current = Math.round(sweep.current);
+      park(sweep.current);
+      walk(false);
       setLoaded(false);
       if (attempt === 0) retry(1);
       else {
@@ -308,6 +366,7 @@ export function HouseWalk(props: Props) {
         stage.dataset.renderer = "webgl";
         stage.dataset.thread = worker ? "worker" : "main";
         setLoaded(true);
+
         if (document.activeElement === document.body) scroll.focus({ preventScroll: true });
         performance.measure("house:ready", { start: started });
         // Repaint after the compositing boundary; a stationary first scene
@@ -329,7 +388,7 @@ export function HouseWalk(props: Props) {
       if (reply.time) stage.dataset.prepareMs = String(Math.round(reply.time));
       if (
         Math.abs(pose.s - lastPaint) > 0.045 ||
-        (pose.s === settled.current && pose.s !== lastPaint)
+        (pose.s === destination.current && pose.s !== lastPaint)
       ) {
         lastPaint = pose.s;
         setPosition(pose.s);
@@ -354,21 +413,12 @@ export function HouseWalk(props: Props) {
         lastWeather = Date.now();
       }
       const travel: Destination = travelMode.current;
-      const top = scroll.scrollTop;
-      if (top / stride > 20 && top / stride < 38 && aim.current !== 0) {
-        aim.current = 0;
-        face(0);
-      }
-      if (settled.current !== undefined && Math.abs(top - settled.current * stride) > 1)
-        settled.current = undefined;
-      const drift = aim.current - lateral.current;
-      lateral.current += Math.abs(drift) < 0.002 ? drift : drift * 0.19;
-      if (Math.abs(drift) > 0.002) queue();
       const frame: HouseFrame = {
-        lateral: lateral.current,
+        plaza: sweep.current,
+        shortcut: shortcut.current,
         cityReady: state.current.cityReady,
         visit: branch.current,
-        s: clamp(settled.current ?? top / stride, 0, travel !== "house" ? 20 : HOUSE_END),
+        s: clamp(distanceAlongWalk.current, 0, travel !== "house" ? 20 : HOUSE_END),
         destination: travel,
         w,
         h,
@@ -413,8 +463,7 @@ export function HouseWalk(props: Props) {
     resize.observe(stage);
     w = stage.clientWidth;
     h = stage.clientHeight;
-    scroll.scrollTop = initial.current * stride;
-    scroll.addEventListener("scroll", queue, { passive: true });
+    distanceAlongWalk.current = initial.current;
     const lost = (ev: Event) => {
       ev.preventDefault();
       fail("WebGL context lost");
@@ -478,6 +527,10 @@ export function HouseWalk(props: Props) {
             fail(data.error);
             return;
           }
+          if (data.courtyardLoaded) {
+            if (!state.current.room) state.current.warmStreet();
+            return;
+          }
           if (data.initialized || data.wake) {
             queue();
             return;
@@ -513,7 +566,6 @@ export function HouseWalk(props: Props) {
       cancelAnimationFrame(anim.current);
       clearInterval(weatherTimer);
       resize.disconnect();
-      scroll.removeEventListener("scroll", queue);
       document.removeEventListener("visibilitychange", visibility);
       canvas.removeEventListener("webglcontextlost", lost);
       worker?.terminate();
@@ -523,34 +575,57 @@ export function HouseWalk(props: Props) {
   }, [attempt, fallback, live]);
   useLayoutEffect(() => {
     invalidate.current();
-  }, [night, opening, cityReady, cityJourney, classicJourney, active]);
-  const current = nearestRoom(position, facing);
-  const atPlaza = position < 0.85;
+    if (loaded && !room && !props.streetMounted) props.warmStreet();
+  }, [
+    night,
+    opening,
+    cityReady,
+    cityJourney,
+    classicJourney,
+    active,
+    props.streetMounted,
+    loaded,
+    room,
+    props.warmStreet,
+  ]);
+  const atPlaza = position < 0.01;
+  const current = atPlaza ? plazaStops[stop - 1] : nearestRoom(position);
   const labels = (t: HouseTarget) =>
     t in destinationLabels
       ? destinationLabels[t as keyof typeof destinationLabels][ar ? 0 : 1]
       : roomLabels[t as HouseRoom][ar ? 0 : 1];
   const rooms = ar ? "غرف الدار" : "House rooms";
-  function turn(direction: number) {
+  function step(direction: number) {
+    if (!loaded || walking || branch.current || room || journey || !direction) return;
+    dismiss();
     if (atPlaza) {
-      if (direction < 0) startClassic();
-      else startCity();
+      const target = clamp(stop + direction, 0, plazaStops.length);
+      if (target !== stop) approach(target);
       return;
     }
-    if (position > 42 || position < 16) {
-      aim.current = clamp(aim.current + direction * 0.5, -1, 1);
-      face(aim.current);
-      invalidate.current();
+    const target = nextStop(position, direction);
+    if (target !== undefined) seek(target);
+  }
+  function gesture(dx: number, dy: number) {
+    if (branch.current || room || walking) return;
+    if (journey) {
+      if (dy > 56) cancelCity();
+      return;
     }
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      if (atPlaza && !stop) pick(dx < 0 ? "classic-sign" : "city-sign");
+      else step(Math.sign(dx));
+    } else if (Math.abs(dy) > 35) step(-Math.sign(dy));
   }
-  function step(direction: number) {
-    const stops = [0, 26, 48, HOUSE_END];
-    const s =
-      direction > 0
-        ? stops.find((s) => s > position + 1)
-        : [...stops].reverse().find((s) => s < position - 1);
-    if (s != null) seek(s);
-  }
+  const approachingRoom = room ?? nearestRoom(position);
+  useLayoutEffect(() => {
+    const r = approachingRoom;
+    if (r !== "services" && r !== "process") return;
+    const image = new Image();
+    image.src = "/walk/v3/" + (r === "services" ? "site" : "idea") + ".webp";
+  }, [approachingRoom]);
+  const overview = atPlaza && !stop;
+  const canChoose = current && !walking && !excursion && !room && !journey;
   if (fallback)
     return (
       <div className="house-fallback accessible-city" dir={ar ? "rtl" : "ltr"}>
@@ -583,128 +658,87 @@ export function HouseWalk(props: Props) {
     <div
       className="house-walk walk"
       data-house-walk=""
-      data-stride={stride}
       ref={road}
-      style={{ overflowY: excursion || journey ? "hidden" : undefined }}
+      style={{ overflowY: "hidden" }}
+      data-approach={walking ? "moving" : (current ?? (atPlaza ? "plaza" : "atrium"))}
       inert={!active}
       tabIndex={0}
       aria-label={ar ? "جولة في دار طارق" : "Walk through Tarik’s House"}
+      {...handlers}
       onWheel={(e) => {
-        if ((e.target as Element).closest(".house-reader")) return;
-        if (journey || branch.current) {
-          if (e.deltaY < -12) {
-            if (journey) cancelCity();
-            else if (room) leave();
-          }
+        if ((e.target as Element).closest(".house-reader") || branch.current || room || e.ctrlKey)
+          return;
+        const burst = wheel.current,
+          now = performance.now();
+        if (now - burst.time > 170) {
+          burst.distance = 0;
+          burst.consumed = false;
+        }
+        burst.time = now;
+        burst.distance += e.deltaY * (e.deltaMode ? 30 : 1);
+        if (burst.consumed || Math.abs(burst.distance) < 12) return;
+        burst.consumed = true;
+        if (journey) {
+          if (burst.distance < 0) cancelCity();
           return;
         }
-        dismiss();
-        cancelAnimationFrame(anim.current);
-        if (open) setOpen(undefined);
-      }}
-      onTouchEnd={(e) => {
-        if (!e.changedTouches.length || (e.target as Element).closest(".house-reader")) return;
-        if (branch.current || journey) {
-          if (e.changedTouches[0].clientY - pointer.current.y > 56) {
-            if (journey) cancelCity();
-            else if (room) leave();
-          }
-          return;
-        }
-        const t = e.changedTouches[0],
-          a = pointer.current,
-          dx = t.clientX - a.x,
-          dy = t.clientY - a.y;
-        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-          turn(Math.sign(dx));
-        }
-      }}
-      onTouchStart={(e) => {
-        if (e.touches.length === 1) {
-          const t = e.touches[0];
-          pointer.current = {
-            x: t.clientX,
-            y: t.clientY,
-            top: road.current!.scrollTop,
-            moved: false,
-          };
-        }
-      }}
-      onTouchMove={(e) => {
-        if (journey || branch.current || (e.target as Element).closest(".house-reader")) return;
-        dismiss();
-        cancelAnimationFrame(anim.current);
-      }}
-      onPointerCancelCapture={() => {
-        pointer.current.moved = true;
-      }}
-      onPointerDownCapture={(e) => {
-        pointer.current = {
-          x: e.clientX,
-          y: e.clientY,
-          top: road.current!.scrollTop,
-          moved: !e.isPrimary,
-        };
+        step(Math.sign(burst.distance));
       }}
       onPointerUpCapture={(e) => {
-        if (e.pointerType !== "touch" && !branch.current && !journey && pointer.current.moved) {
-          const dx = e.clientX - pointer.current.x,
-            dy = e.clientY - pointer.current.y;
-          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.35) {
-            turn(Math.sign(dx));
-          }
-        }
-      }}
-      onPointerMoveCapture={(e) => {
-        if (Math.hypot(e.clientX - pointer.current.x, e.clientY - pointer.current.y) > 9)
-          pointer.current.moved = true;
+        if (!e.isPrimary || (e.target as Element).closest(".house-reader")) return;
+        const a = pointer.current;
+        if (a.cancel) gesture(e.clientX - a.x, e.clientY - a.y);
       }}
       onKeyDown={(e) => {
-        if (e.altKey || e.metaKey || e.ctrlKey) return;
-        if (branch.current || journey) {
-          if (e.key === "ArrowDown" || e.key === "s") {
-            e.preventDefault();
-            if (journey) cancelCity();
-            else leave();
-          }
+        if (
+          e.altKey ||
+          e.metaKey ||
+          e.ctrlKey ||
+          room ||
+          branch.current ||
+          (e.target as Element).closest(".house-reader")
+        )
+          return;
+        const key = e.key;
+        if (journey) {
+          if (key === "Escape" || key === "ArrowDown" || key === "s") cancelCity();
           return;
         }
-        if (e.key === "ArrowLeft" || e.key === "a") {
+        if (key === "Enter" && e.target === road.current) {
           e.preventDefault();
-          turn(-1);
+          if (canChoose) pick(current);
           return;
         }
-        if (e.key === "ArrowRight" || e.key === "d") {
+        if (key === "Home") {
           e.preventDefault();
-          turn(1);
+          backToPlaza();
           return;
         }
-        if (e.key === "Enter" && e.target === road.current) {
-          if (current) goRoom(current);
-          else if (position < 44) houseEntry();
-          return;
-        }
-        const delta: Record<string, number> = {
-          w: 150,
-          s: -150,
-          ArrowUp: 150,
-          ArrowDown: -150,
-          PageDown: 510,
-          PageUp: -510,
-          Home: -1e6,
-          End: 1e6,
+        const dir: Record<string, number> = {
+          w: 1,
+          s: -1,
+          ArrowUp: 1,
+          ArrowDown: -1,
+          PageDown: 1,
+          PageUp: -1,
+          ArrowLeft: -1,
+          ArrowRight: 1,
+          a: -1,
+          d: 1,
         };
-        if (e.key in delta) {
+        if (key in dir) {
           e.preventDefault();
-          dismiss();
-          cancelAnimationFrame(anim.current);
-          road.current?.scrollBy({ top: delta[e.key] });
+          if (e.repeat || !loaded) return;
+          if (overview && !walking && ["ArrowLeft", "ArrowRight", "a", "d"].includes(key))
+            pick(dir[key] < 0 ? "classic-sign" : "city-sign");
+          else step(dir[key]);
         }
       }}
     >
       <div
         className="viewport house-viewport"
         ref={viewport}
+        data-storefront-hint={canChoose ? "" : undefined}
         data-house-phase={
           atPlaza
             ? "arrival"
@@ -725,7 +759,7 @@ export function HouseWalk(props: Props) {
         <div
           className="house-hit-regions"
           aria-hidden={opening || journey}
-          inert={opening || journey || excursion}
+          inert={opening || journey || excursion || walking || !!room}
         >
           {[...destinations, ...houseRooms].map((t) => (
             <button
@@ -735,12 +769,7 @@ export function HouseWalk(props: Props) {
               hidden
               aria-label={labels(t)}
               onClick={(e) => {
-                if (
-                  e.detail &&
-                  (pointer.current.moved ||
-                    Math.abs(road.current!.scrollTop - pointer.current.top) > 5)
-                )
-                  return;
+                if (dragged(e.detail, road.current!.scrollTop)) return;
                 pick(t);
               }}
             />
@@ -748,7 +777,7 @@ export function HouseWalk(props: Props) {
         </div>
         {loaded && !opening && (
           <>
-            {position >= 44 && !journey && !excursion && (
+            {position === ATRIUM && !walking && !journey && !excursion && !room && (
               <nav className="atrium-choices" dir="ltr" aria-label={rooms}>
                 {houseRooms.map((r) => (
                   <button key={r} onClick={() => pick(r)}>
@@ -757,65 +786,83 @@ export function HouseWalk(props: Props) {
                 ))}
               </nav>
             )}
-            {excursion ? null : atPlaza && !journey ? (
-              <div className="house-arrival-controls" dir="ltr">
-                <button onClick={startClassic}>
-                  <ArrowLeft />
-                  <span dir={ar ? "rtl" : "ltr"}>{ar ? "معرض 26" : "Portfolio 26"}</span>
-                </button>
-                <button onClick={houseEntry}>
-                  <ArrowUp />
-                  <span dir={ar ? "rtl" : "ltr"}>{ar ? "دار طارق" : "Tarik’s House"}</span>
-                </button>
-                <button onClick={startCity}>
-                  <span dir={ar ? "rtl" : "ltr"}>{ar ? "المدينة" : "The city"}</span>
-                  <ArrowRight />
-                </button>
-              </div>
-            ) : !journey ? (
-              <div className="house-rail" dir={ar ? "rtl" : "ltr"}>
-                <button className="house-back" onClick={backToPlaza}>
-                  <CornerDownLeft />
-                  {ar ? "الساحة" : "Arrival"}
-                </button>
-                <div className="house-room-navigation" aria-label={rooms}>
-                  <button aria-label={ar ? "رجوع" : "Walk back"} onClick={() => step(-1)}>
-                    <ChevronDown />
+            {excursion || (walking && !journey) || room ? null : overview && !journey ? (
+              <>
+                <div className="house-arrival-controls" dir="ltr">
+                  <button onClick={startClassic}>
+                    <ArrowLeft />
+                    <span dir={ar ? "rtl" : "ltr"}>{ar ? "معرض 26" : "Portfolio 26"}</span>
                   </button>
-                  {current ? (
-                    <button className="house-read" onClick={() => pick(current)}>
-                      {roomLabels[current][ar ? 0 : 1]}
-                    </button>
-                  ) : (
-                    <span>
-                      {position < 38
-                        ? ar
-                          ? "دار طارق"
-                          : "Tarik’s House"
-                        : ar
-                          ? "البهو"
-                          : "The atrium"}
-                    </span>
-                  )}
-                  <button
-                    aria-label={ar ? "متابعة" : "Walk forward"}
-                    disabled={position >= HOUSE_END - 0.5}
-                    onClick={() => step(1)}
-                  >
-                    <ChevronUp />
+                  <button onClick={houseEntry}>
+                    <ArrowUp />
+                    <span dir={ar ? "rtl" : "ltr"}>{ar ? "دار طارق" : "Tarik’s House"}</span>
+                  </button>
+                  <button onClick={startCity}>
+                    <span dir={ar ? "rtl" : "ltr"}>{ar ? "المدينة" : "The city"}</span>
+                    <ArrowRight />
                   </button>
                 </div>
                 <button
-                  onClick={() => {
-                    seek(0, () => {
-                      arrival();
-                    });
-                  }}
-                  aria-label={ar ? "العودة للمدخل" : "Return to entrance"}
+                  className="plaza-forward"
+                  data-walk-next=""
+                  aria-label={ar ? "متابعة" : "Walk forward"}
+                  onClick={() => step(1)}
                 >
-                  <ArrowUp />
+                  <ChevronUp />
                 </button>
-              </div>
+              </>
+            ) : !journey ? (
+              <>
+                {canChoose && (
+                  <StorefrontHint ar={ar} label={ar ? "اضغط للدخول" : "Select to enter"} />
+                )}
+                <div className="house-rail" data-focused={!!current} dir={ar ? "rtl" : "ltr"}>
+                  <button className="house-back" onClick={backToPlaza}>
+                    <CornerDownLeft />
+                    {ar ? "الساحة" : "Arrival"}
+                  </button>
+                  <div
+                    className="house-room-navigation"
+                    aria-live="polite"
+                    aria-label={atPlaza ? (ar ? "الساحة" : "Arrival plaza") : rooms}
+                  >
+                    <button
+                      data-walk-previous=""
+                      aria-label={ar ? "رجوع" : "Walk back"}
+                      onClick={() => step(-1)}
+                    >
+                      <ChevronDown />
+                    </button>
+                    {current ? (
+                      <button
+                        data-enter={current}
+                        className="house-read"
+                        onClick={() => pick(current)}
+                      >
+                        {labels(current)}
+                      </button>
+                    ) : (
+                      <span>
+                        {position < 38
+                          ? ar
+                            ? "دار طارق"
+                            : "Tarik’s House"
+                          : ar
+                            ? "البهو"
+                            : "The atrium"}
+                      </span>
+                    )}
+                    <button
+                      aria-label={ar ? "متابعة" : "Walk forward"}
+                      data-walk-next=""
+                      disabled={atPlaza ? stop === plazaStops.length : position >= HOUSE_END}
+                      onClick={() => step(1)}
+                    >
+                      <ChevronUp />
+                    </button>
+                  </div>
+                </div>
+              </>
             ) : (
               <div className="house-transition" role="status">
                 {cityJourney && position >= 19.94 && !cityReady
@@ -839,7 +886,6 @@ export function HouseWalk(props: Props) {
           </>
         )}
       </div>
-      <div aria-hidden="true" style={{ height: (journey ? 20 : HOUSE_END) * stride }} />
     </div>
   );
 }
