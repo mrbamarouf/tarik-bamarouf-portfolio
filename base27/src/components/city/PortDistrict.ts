@@ -253,7 +253,7 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     }
     for(let j=0;j<9;j++){
       const x=-74+j*13;
-      if(Math.abs(x)<11)continue;
+      if(Math.abs(x)<11 || (x>26 && x<38))continue; // leave the upper-exit stair landing clear
       const z=Math.abs(x+59+morePort)<6?17.5:12.5;
       tree(x,z);
       walk.box(x+2.2,.287,z,2.7,.5,.73,0x614b38,'wood');
