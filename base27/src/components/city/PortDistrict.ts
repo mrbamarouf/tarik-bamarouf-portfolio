@@ -3,6 +3,7 @@ import {buildPortal} from './Portal';
 import {buildPier} from './Pier';
 import {morePort,moreStage} from './Blocks';
 import {buildArena} from './Arena';
+import {buildStadiumWalk} from './StadiumWalk';
 import * as T from 'three';
 import {point} from './road3';
 import {DistrictKit} from './DistrictKit';
@@ -39,7 +40,7 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     root.rotation.y=Math.PI/2-38*Math.PI/180+(reverse?Math.PI:0);
     root.position.set(a.x+shift*Math.cos(38*Math.PI/180),0,a.z+shift*Math.sin(38*Math.PI/180));
     scene.add(root);
-    if(d!==skin)weather.cover(root,excluded,title==='harbour'||title==='pier'||title==='Jeddah inland'||title==='event plaza'||title==='Events gate'?'outdoor':'office');
+    if(d!==skin)weather.cover(root,excluded,title==='Events gate'?'portal':title==='harbour'||title==='pier'||title==='Jeddah inland'||title==='event plaza'?'outdoor':'office');
     freeze(root);
     parts.push({kit:d,center:at,range});
   }
@@ -110,25 +111,7 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
         material.customProgramCacheKey=()=>"stadium-project-crossfade";
         updateScreen=s=>{const next=stadiumScreenMix(s);material.map=screens.get(next.from.slug)!;second.value=screens.get(next.to.slug)!;mix.value=next.mix;};
       }
-      // New stairs and a viewing landing replace the exhibition stalls.
-      // The meshes track the surveyed walking elevation, with clear width
-      // and low side rails. Existing seating and stage architecture remain.
-      const stone=0x66586b,edge=0xa897ad;
-      for(let j=0;j<26;j++){
-        const z=13.2-j*.52,y=.24+j*.081;
-        d.box(0,y*.5,z,4.85,y,.53,stone);
-        d.box(0,y+.009,z+.22,4.73,.018,.055,edge,'metal');
-        for(const side of [-1,1])if(j%3===0){
-          d.box(side*2.42,y+.37,z,.085,.74,.085,edge,'metal');
-          d.beam([side*2.42,y+.72,z],[side*2.42,y+.96,z-1.56],.065,edge,'metal');
-        }
-      }
-      d.box(0,1.15,-.9,4.85,2.3,4.55,stone);
-      d.box(0,2.31,-.9,4.73,.04,4.47,0x8e8195);
-      for(const side of [-1,1]){
-        for(const z of [-2.9,-.9,1.1])d.box(side*2.42,2.72,z,.085,.82,.085,edge,'metal');
-        d.beam([side*2.42,3.08,-2.9],[side*2.42,3.08,1.1],.065,edge,'metal');
-      }
+      buildStadiumWalk(d);
       for(let j=-6;j<=6;j++)d.pool(j*2.4,.25,-15.1,4,7,j<0?0xfa2787:0x338cff,.39,true);
       for(let j=0;j<28;j++){
         const a=j*Math.PI/14;
@@ -295,9 +278,9 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
       const dx=pos.x-stadiumCenter.x,dz=pos.z-stadiumCenter.z;
       // The bowl now stays present throughout the real entrance and exit.
       // No alternate shopping hall or shell visibility substitution.
-      const near=dx*dx+dz*dz<42*42;
+      const near=dx*dx+dz*dz<58*58;
       skin.root.visible=true;
-      indoor.visible=near||pos.y>15.7;
+      indoor.visible=near||pos.y>15.7||(_s>=304+morePort&&_s<=378+morePort+moreStage);
       for(const {kit} of parts) kit.root.visible=true;
       for(const {mesh,box} of views)mesh.visible=frustum.intersectsBox(box);
     }

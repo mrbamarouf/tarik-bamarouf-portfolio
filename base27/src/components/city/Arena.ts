@@ -14,7 +14,7 @@ export function buildArena(d:DistrictKit) {
  // Open the actual seating meshes along the new entrance/exit aisles.
  const passage=(a:number,r:number)=>{
    const [x,,z]=row(a,r,0);
-   return Math.abs(x)<2.6&&z>-3;
+   return (Math.abs(x)<2.6&&z>-3) || (x<-2.1&&Math.abs(z+.9)<3.05);
  };
  function band(r:number,y:number,q:number,h:number,color:number,led=false){
   const n=pos.length/3;

@@ -8,7 +8,7 @@ export function buildPortal(d:DistrictKit){
   const glow=0xffd28e,ivory=0xffe2b5;
   // Limestone floor and continuous ceiling, including the canopy overhang.
   box(0,.09,-4.03,13.96,.10,9.94,stone);
-  box(0,.144,.906,13.96,.012,.077,brass,'metal');
+  box(0,.141,.906,13.96,.003,.077,brass,'metal');
   for(let i=0;i<8;i++)box(0,.142,-.2-i*1.2,8,.004,.016,0x756654,'metal');
   for(const x of [-2.4,-1.2,0,1.2,2.4])box(x,.142,-4.03,.015,.004,9.94,0x756654,'metal');
   box(0,5.945,-4.07,13.98,1.69,9.86,graphite);

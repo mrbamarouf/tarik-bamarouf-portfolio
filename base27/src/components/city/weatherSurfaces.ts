@@ -49,7 +49,7 @@ function snowField() {
 }
 
 type Surface = T.MeshStandardMaterial | T.MeshLambertMaterial | T.MeshBasicMaterial;
-type Shelter = "outdoor" | "shop" | "office" | "stage";
+type Shelter = "outdoor" | "shop" | "office" | "stage" | "portal";
 export function weatherSurfaces() {
   const field = snowField();
   const snow = { value: 0 },
@@ -99,7 +99,9 @@ export function weatherSurfaces() {
             ? "vWeatherLocal.y<4.2 && vWeatherLocal.z> -11.2 && vWeatherLocal.z<-.3 && abs(vWeatherLocal.x)<7.4"
             : shelter === "stage"
               ? "vWeatherLocal.y<10.4 && vWeatherLocal.z< -18.8 && vWeatherLocal.z> -30. && abs(vWeatherLocal.x)<15.2"
-              : "false";
+              : shelter === "portal"
+                ? "vWeatherLocal.y<5.02 && abs(vWeatherLocal.x)<4.02 && vWeatherLocal.z<.91 && vWeatherLocal.z> -9.04"
+                : "false";
       const effect = `
         float snowLayer=0.; float wetLayer=0.; float weatherPuddle=0.;
         if((weatherSnow>0.001||weatherWet>0.001) && !(${sheltered})) {

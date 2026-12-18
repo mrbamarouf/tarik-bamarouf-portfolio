@@ -17,7 +17,7 @@ export type WeatherState = {
 const hour = 3600000;
 const day = 24 * hour;
 const offset = 3 * hour; // Jeddah has a fixed UTC+03:00 offset.
-const slot = 3 * hour;
+const fadeTime=12*60000;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (x: number) => {
@@ -42,23 +42,20 @@ function winterAt(ms: number) {
   const month = date.getUTCMonth();
   return month === 11 || month <= 1;
 }
-function frontAt(index: number): Weather {
-  const ms = index * slot - offset;
-  const month = new Date(ms + offset).getUTCMonth();
-  const winter = winterAt(ms);
-  const r = noise(index + 73421);
-  // Each winter snow front alternates with a rain front. Rain intensity
-  // varies deterministically while the persistent snowpack remains in place.
-  if (winter) {
-    if (index % 2 === 0) return "snow";
-    return r < .75 ? "rain" : r < .95 ? "heavy-rain" : "storm";
-  }
-  // The warmer months retain the existing clear/cloud/rain schedule.
-  const hot = month >= 5 && month <= 8;
-  if (r < (hot ? 0.72 : 0.55)) return "clear";
-  if (r < (hot ? 0.9 : 0.77)) return "clouds";
-  if (r < 0.94) return "rain";
-  return r < 0.985 ? "heavy-rain" : "storm";
+type RainPeriod = {start:number;end:number;kind:"rain"|"heavy-rain"|"storm"};
+// Three daily weather windows are seeded by the Jeddah calendar date. Start
+// times and duration vary around morning, afternoon and evening. Periods
+// spanning midnight still belong to the day on which they started.
+function dailyRain(d:number):RainPeriod[] {
+  const starts=[7.8,15.7,21.5];
+  const stormWindow=Math.floor(noise(d+1491)*starts.length);
+  return starts.map((base,i)=>{
+    const seed=d*13+i*17;
+    const start=(d*24+base+noise(seed+153)*1.85)*hour-offset;
+    const duration=(1.15+noise(seed+294)*1.55)*hour;
+    const kind=i===stormWindow?"storm":noise(seed+421)>.69?"heavy-rain":"rain";
+    return {start,end:start+duration,kind};
+  });
 }
 
 function snowCover(ms: number) {
@@ -88,49 +85,44 @@ function skyPositions(now: Date, night: boolean) {
 
 export function weatherAt(now: Date, night: boolean, override?: string): WeatherState {
   const ms = now.getTime();
-  const time = (ms + offset) / slot;
-  const index = Math.floor(time),
-    progress = time - index;
-  const transition = smooth(progress / 0.065);
-  const current = frontAt(index),
-    previous = frontAt(index - 1);
-  const kind = transition < 0.5 ? previous : current;
-  const a = fronts[previous],
-    b = fronts[current];
-  const cover = snowCover(ms);
-  let wet = 0;
-  // Wetness integrates recent rain, then dries over several hours. It is a
-  // function of absolute time, so closing the tab never changes the result.
-  for (let i = 1; i <= 4; i++) {
-    const rain = fronts[frontAt(index - i)][1];
-    wet = Math.max(
-      wet,
-      rain > 0 ? Math.min(1, rain * 1.8) * Math.exp(-(i - 1 + progress) * 0.82) : 0,
-    );
+  const localDay=Math.floor((ms+offset)/day);
+  // Include yesterday for midnight-crossing events and their drying surfaces.
+  const windows=[...dailyRain(localDay-1),...dailyRain(localDay)];
+  const cover=snowCover(ms);
+  const cloudTime=(ms+offset)/(6*hour),cloudIndex=Math.floor(cloudTime);
+  const clearClouds=.08+.48*mix(noise(cloudIndex+25),noise(cloudIndex+26),smooth(cloudTime-cloudIndex));
+  let clouds=cover?.72:clearClouds, rain=0, storm=0, wet=0;
+  let flakes=cover?.62:0;
+  let kind:Weather=cover?"snow":clearClouds>.42?"clouds":"clear";
+  for(const period of windows){
+    const front=fronts[period.kind];
+    if(ms>=period.start&&ms<period.end){
+      const envelope=smooth((ms-period.start)/fadeTime)*smooth((period.end-ms)/fadeTime);
+      kind=period.kind;
+      // During the soft boundary precipitation changes smoothly, rather than
+      // abruptly swapping the shared materials and sky lighting.
+      rain=front[1]*envelope;
+      storm=front[3]*envelope;
+      clouds=mix(clouds,front[0],envelope);
+      flakes=cover?.62*(1-envelope):0;
+      wet=Math.max(wet,clamp(front[1]*1.8)*smooth((ms-period.start)/fadeTime));
+    } else if(ms>=period.end) {
+      wet=Math.max(wet,Math.min(1,front[1]*1.8)*Math.exp(-(ms-period.end)/(2.7*hour)));
+    }
   }
-  const rain = mix(a[1], b[1], transition);
-  wet = Math.max(wet, rain > 0 ? clamp(rain * 1.8) : 0);
-  const state: WeatherState = {
-    kind: !cover && kind === "snow" ? "clouds" : kind,
-    snow: cover,
-    wet,
-    clouds: mix(a[0], b[0], transition),
-    rain,
-    flakes: cover ? mix(a[2], b[2], transition) : 0,
-    storm: mix(a[3], b[3], transition),
-    ...skyPositions(now, night),
-  };
+  wet=Math.max(wet,clamp(rain*1.8));
+  const state: WeatherState={kind,snow:cover,wet,clouds,rain,flakes,storm,...skyPositions(now,night)};
   if (override === "summer")
     return { ...state, kind: "clear", snow: 0, wet: 0, clouds: 0.08, rain: 0, flakes: 0, storm: 0 };
   if (override === "winter")
     return {
       ...state,
-      kind: "clouds",
+      kind: "snow",
       snow: 0.91,
       wet: 0,
-      clouds: 0.5,
+      clouds: 0.72,
       rain: 0,
-      flakes: 0,
+      flakes: 0.62,
       storm: 0,
     };
   if (override && Object.hasOwn(fronts, override)) {

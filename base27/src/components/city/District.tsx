@@ -136,7 +136,7 @@ export function District({
         deadline = window.setTimeout(timeout, 15000);
       else timeout();
     }, (initial.current.distance ? 50000 : 17500));
-    function present({ doors: visible, timings, pose, framing }: WalkReply, frame: WalkFrame) {
+    function present({ doors: visible, timings, pose, framing, stats }: WalkReply, frame: WalkFrame) {
       // Acknowledge the actual painted frame, not where the user has scrolled
       // in the meantime. This keeps the touch regions attached to their shops.
       if (!visible || disposed) return;
@@ -161,6 +161,7 @@ export function District({
       stage.dataset.weather=frame.weather.kind;
       stage.dataset.weatherState=JSON.stringify(frame.weather);
       stage.dataset.lightning=String(frame.lightning);
+      if(stats)stage.dataset.renderStats=JSON.stringify(stats);
       stage.dataset.distance = frame.p.s.toFixed(4);
       live.current = { districtPath:trip, distance:frame.p.s, yaw:painted.yaw, top:fromRoad(frame.p.s)*stride };
       // Reveal the approved closing content as the painted camera sees the

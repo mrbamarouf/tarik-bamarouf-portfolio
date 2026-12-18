@@ -72,7 +72,7 @@ export function addDistrictGateways(stage:T.Group,m:Finishes){
     k.finish();
   }
   {
-    const {root,k}=mount(371,"Business District");
+    const {root,k}=mount(382,"Business District");
     for(const side of [-1,1]){
       k.box(side*6.2,3.4,0,1.8,6.8,2.8,0x2c4655,m.curtain);
       k.box(side*6.2,.24,0,2.05,.48,3,0xaca39a,m.marble);

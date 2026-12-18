@@ -36,7 +36,8 @@ export type WalkFrame = {
 };
 type DoorPlacement = { index: number; box: string; plaque: string; tin?: string };
 type Timings = Record<string, { at: number; duration: number }>;
-export type WalkResult = { doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
+type RenderStats = { geometries:number; textures:number; programs:number; calls:number; triangles:number; pixels:number };
+export type WalkResult = { stats?: RenderStats; doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
 export type WalkReply = Partial<WalkResult> & { wake?: boolean; error?: string };
 
 export function createWalk(
@@ -51,6 +52,7 @@ export function createWalk(
     at: performance.timeOrigin + at,
     duration: performance.now() - at,
   });
+  let lastStatsAt=-Infinity;
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: !touch,
@@ -474,13 +476,20 @@ export function createWalk(
         gl.flush();
       } else track = false;
     }
+    const statsAt=performance.now();
+    let stats:RenderStats|undefined;
+    if(statsAt-lastStatsAt>=1000){
+      lastStatsAt=statsAt;
+      const {memory,render,programs}=renderer.info;
+      stats={geometries:memory.geometries,textures:memory.textures,programs:programs?.length??0,calls:render.calls,triangles:render.triangles,pixels:gl.drawingBufferWidth*gl.drawingBufferHeight};
+    }
     if (firstFrame) {
       firstFrame = false;
       timings.firstRender = interval(renderStart);
       timings.prepare = interval(start);
-      return { doors, timings, pose:p, framing:framed.framing };
+      return { doors, timings, pose:p, framing:framed.framing,stats };
     }
-    return { doors, pose:p, framing:framed.framing };
+    return { doors, pose:p, framing:framed.framing,stats };
   }
   function destroy() {
     stopped = true;

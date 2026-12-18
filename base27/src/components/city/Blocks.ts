@@ -1,3 +1,4 @@
+import { exitProfile, STADIUM_ORIGIN } from "./StadiumWalk";
 // The logistics pier and the event plaza have independent address books.
 export const operators=[{slug:"kayan-tuwaiq",sign:"kayan",ar:"كيان طويق",en:"Kayan Tuwaiq",truck:true}];
 export const venues=[{slug:"ex-events-exhibitions",screen:"exscreen",ar:"EX Events",en:"EX Events"}];
@@ -104,24 +105,22 @@ function itinerary(m:number,way:Trip){
  plaza(320,.16,7.1-15*m,2.25,half,.1-.05*m);
  {
   // Walk through the existing gateway, under its canopy, then up the new
-  // central aisle into the seating bowl. Turn through the landing and walk
-  // through the open gateway, then follow the plaza toward the towers.
+  // central aisle into the seating bowl, upper walkway and a separate exit.
   plaza(324,0,14.8,2.33,half,.023);
   plaza(329,0,23.5,2.34,half,.035);
   plaza(334,0,29.1,2.78,half,.057);
   plaza(338,0,33.4,3.55,half,.063);
   plaza(343,0,36.4-2*m,3.95,half,.055);
   plaza(348,-.25,39.6-3*m,4.16,half,.035);
-  plaza(354+b,.35,40.25-3*m,4.22,half,.035);
-  plaza(356+b,.55,40.1-3*m,4.21,.72,.025);
-  plaza(358+b,.48,39.2-2*m,4.08,-.62,.005);
-  plaza(360+b,.45,34.5,3.65,-half,-.033);
-  plaza(363+b,.1,27.3,2.74,-half,-.015);
-  plaza(366+b,.2,18.4,2.32,-1.36,.014);
-  plaza(369+b,3.4,8.4,2.22,-.65,.064);
-  plaza(372+b,12,.4,2.2,-.24,.095);
-  plaza(375+b,29.5,0,2.04,.02,.101);
-  plaza(376.8+b,39.2,0,2.12,0,.115);
+  plaza(354+b,.05,40.25-1.0*m,4.21,half,.035);
+  // Use the same metres and floor elevations as the real upper exit stair.
+  const exitAt=[354.95,356,357.2,358.4,359.8,361.1,362.2,363.2,364,365,366.1,367.5,369,370.5,372,373.4,375.3,377];
+  for(let i=0;i<exitProfile.length;i++){
+    const [x,z,y]=exitProfile[i],next=exitProfile[Math.min(i+1,exitProfile.length-1)];
+    const dx=-(next[0]-x),dz=-(next[1]-z);
+    const heading=i===0?half:i===exitProfile.length-1?0:Math.atan2(dz,dx);
+    plaza(exitAt[i]+b,-x,STADIUM_ORIGIN-z,y+1.82,heading,i<8?.055:-.05);
+  }
  }
  plaza(378+b,45+b,0,2.12,0,.115);
  plaza(384+b,51+b,0,1.79,0,.141);
@@ -138,8 +137,9 @@ export function survey(p:{s:number,x:number,z:number,yaw:number,pitch:number,eye
  if(prev!==m){paths={port:itinerary(m,'port'),arena:itinerary(m,'arena'),towers:itinerary(m,'towers')};prev=m}
  // Only the short existing entrance canopy is covered. The bowl, seating
  // and exit route are open air, including in snow and rain.
- (p as any).inGallery=trip!=="port"&&((s>=325+morePort&&s<=330.2+morePort)||(s>=364+morePort+moreStage&&s<=367.3+morePort+moreStage));
+
  const [x,z,eye,yaw,pitch]=pose(paths[trip],s);
+ (p as any).inGallery=trip!=="port"&&s>=304+morePort&&s<333+morePort&&z>=16&&z<=26&&Math.abs(x-(59+morePort))<4.1;
  const weight=smooth((s-227)/15)*(1-smooth((s-merge)/6));
  const dx=x+berth-s;
  p.x+=(dx*Math.sin(angle)+z*Math.cos(angle))*weight;
