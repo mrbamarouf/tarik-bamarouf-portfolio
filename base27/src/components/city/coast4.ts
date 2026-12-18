@@ -349,10 +349,10 @@ function fountain(env: { time: T.IUniform<number>; night: T.IUniform<number> }, 
   return root;
 }
 
-export function createCoast(scene: T.Scene) {
+export function createCoast(scene: T.Scene, seaside = true) {
   const field = waveTile();
   const env = { night: { value: 0 }, time: { value: 0 }, clouds:{value:0},rain:{value:0},flash:{value:0},sun:{value:new T.Vector3(-.882,.206,-.424)},moon:{value:new T.Vector3(.3,.55,-.7)},moonPhase:{value:.5} };
-  scene.add(fountain(env, field));
+  if (seaside) scene.add(fountain(env, field));
   // Mirror the marina group at (-46, -231), rotated through half a turn.
   const hulls = marina.map(
     ([x, z, size, angle]) =>
@@ -382,10 +382,16 @@ export function createCoast(scene: T.Scene) {
     scene.add(mesh);
     return mesh;
   }
-  const sky = surface(new T.SphereGeometry(390, 48, 24), skyShader, true);
-  const sea = surface(new T.PlaneGeometry(1150, 1150), seaShader);
-  sea.rotation.x = -Math.PI / 2;
-  sea.position.set(0, -0.66, -175);
+  // The forecourt uses a warmer blue-hour exposure while preserving the
+  // existing city sky shader and its shared solar/lunar weather state.
+  const arrivalSky = skyShader.replace("vec3 col = air(h, west);", "vec3 col = air(h, west); col = mix(col, mix(vec3(.062,.155,.34),vec3(.27,.41,.63),exp(-h*4.2)), night*.73);")
+    .replace("vec3(.043,.075,.152)","vec3(.088,.158,.32)");
+  const sky = surface(new T.SphereGeometry(390, 48, 24), seaside ? skyShader : arrivalSky, true);
+  if (seaside) {
+    const sea = surface(new T.PlaneGeometry(1150, 1150), seaShader);
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.set(0, -0.66, -175);
+  }
   sky.material.addEventListener("dispose", () => field.dispose());
   return { sky, env };
 }

@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import cinematicHero from "@/assets/cinematic-hero.webp";
-import aboutImg from "@/assets/about.webp";
 import finalCtaWall from "@/assets/final-cta-wall.webp";
 import circleSectionLogo from "@/assets/marquee/circleSectionLogo.webp";
 import doubleActLogo from "@/assets/marquee/doubleActLogo.webp";
@@ -34,7 +33,6 @@ import sultanMaaroufLogo from "@/assets/marquee/sultanMaaroufLogo.webp";
 import bamaSmartSolutionLogo from "@/assets/marquee/bamaSmartSolutionLogo.webp";
 import mohammedBawazirTradingLogo from "@/assets/client-logos/mohammed-bawazir-trading-logo.svg";
 import { SiteLayout } from "@/components/site/Layout";
-import { CONTACT_EMAIL, emailHref, getWhatsappHref } from "@/lib/contact";
 import {
   BidiText,
   EnglishLayoutSlot,
@@ -45,10 +43,6 @@ import {
 } from "@/lib/language";
 import { portfolioProjects } from "@/lib/portfolio-projects";
 import { getProjectImageMetadata } from "@/lib/projectImages";
-import serviceBrandWebsites from "@/assets/services/brand-websites.webp";
-import serviceBusinessWebsites from "@/assets/services/business-websites.webp";
-import serviceDesignDevelopment from "@/assets/services/design-development.webp";
-import serviceEcommerceStores from "@/assets/services/ecommerce-stores.webp";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -157,13 +151,6 @@ const steps = [
     n: "05",
     icon: Code2,
   },
-] as const;
-
-const serviceVisuals = [
-  { image: serviceBrandWebsites, position: "52% 44%" },
-  { image: serviceBusinessWebsites, position: "50% 48%" },
-  { image: serviceEcommerceStores, position: "50% 44%" },
-  { image: serviceDesignDevelopment, position: "center" },
 ] as const;
 
 const credentialDocuments = {
@@ -375,18 +362,13 @@ function renderProjectCountLine(line: string, projectCount: number, language: "e
 function Index() {
   const { language } = useLanguage();
   const t = siteCopy[language];
-  const localizedServices = t.services;
-  const localizedSteps = t.steps;
   const projectCount = projects.length;
   const selectedWorkCount = projectCount;
   const selectedWorkCountLabel = formatLocalizedNumber(selectedWorkCount, language, {
     minimumIntegerDigits: 2,
   });
   const credentials = professionalCredentialsCopy[language];
-  const whatsappUrl = getWhatsappHref(language);
-  const serviceCarouselRef = useRef<HTMLDivElement | null>(null);
   const marqueeRef = useRef<HTMLDivElement | null>(null);
-  const [activeServiceIndex, setActiveServiceIndex] = useState(0);
   const [activeApproachIndex, setActiveApproachIndex] = useState<number | null>(null);
   const [isApproachMobile, setIsApproachMobile] = useState(false);
   const approachStages = t.home.approachStages;
@@ -457,61 +439,6 @@ function Index() {
 
     return () => mobileQuery.removeEventListener("change", syncApproachMode);
   }, []);
-
-  useEffect(() => {
-    const carousel = serviceCarouselRef.current;
-    if (!carousel) return undefined;
-
-    const mobileQuery = window.matchMedia("(max-width: 767px)");
-    const cards = Array.from(carousel.querySelectorAll<HTMLElement>(".service-card"));
-    let frame = 0;
-
-    const updateActiveService = () => {
-      if (!mobileQuery.matches) {
-        setActiveServiceIndex((current) => (current === 0 ? current : 0));
-        return;
-      }
-
-      if (!cards.length) return;
-
-      const carouselRect = carousel.getBoundingClientRect();
-      const carouselCenter = carouselRect.left + carouselRect.width / 2;
-
-      const closestIndex = cards.reduce(
-        (closest, card, index) => {
-          const rect = card.getBoundingClientRect();
-          const cardCenter = rect.left + rect.width / 2;
-          const distance = Math.abs(cardCenter - carouselCenter);
-          return distance < closest.distance ? { index, distance } : closest;
-        },
-        { index: 0, distance: Number.POSITIVE_INFINITY },
-      ).index;
-
-      setActiveServiceIndex((current) => (current === closestIndex ? current : closestIndex));
-    };
-
-    const scheduleUpdate = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        updateActiveService();
-      });
-    };
-
-    const handleMediaChange = () => scheduleUpdate();
-
-    carousel.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate);
-    mobileQuery.addEventListener("change", handleMediaChange);
-    scheduleUpdate();
-
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      carousel.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", scheduleUpdate);
-      mobileQuery.removeEventListener("change", handleMediaChange);
-    };
-  }, [localizedServices.length]);
 
   const handleApproachStageClick = (index: number) => {
     if (isApproachMobileViewport()) {
@@ -611,17 +538,15 @@ function Index() {
               </EnglishLayoutSlot>
             </p>
             <div className="reveal reveal-delay-3 mt-9 flex flex-wrap items-center gap-4">
-              <Link
-                to="/work"
+              <a
+                href="#projects"
                 className="inline-flex items-center gap-3 bg-bronze px-7 py-4 text-[11px] uppercase tracking-editorial text-ink shadow-[0_18px_60px_oklch(0.72_0.09_70/.20)] transition-colors duration-500 hover:bg-bronze-soft"
               >
                 {t.home.viewWork}
                 <ArrowRight className="lang-arrow h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
+              </a>
               <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/2027/contact"
                 aria-label={t.home.startProject}
                 className="group inline-flex items-center gap-3 px-3 py-4 text-[11px] uppercase tracking-editorial text-foreground/88 transition-colors duration-500 hover:text-bronze"
               >
@@ -800,7 +725,7 @@ function Index() {
         </div>
       </section>
 
-      <section className="selected-work relative overflow-hidden border-y border-border/25 bg-background py-18 md:py-24">
+      <section id="projects" className="selected-work relative overflow-hidden border-y border-border/25 bg-background py-18 md:py-24">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,oklch(0.72_0.09_70/.08),transparent_30%)]" />
         <div className="w-full px-6 md:px-10 lg:px-14">
           <div
@@ -874,192 +799,7 @@ function Index() {
             })}
           </div>
 
-          <Link
-            to="/work"
-            className="mt-8 inline-flex items-center gap-3 text-[11px] uppercase tracking-editorial text-bronze md:hidden"
-          >
-            {t.common.viewAllProjects}
-            <ArrowRight className="lang-arrow h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
 
-      <section
-        id="about"
-        className="home-about relative overflow-hidden bg-ink py-24 md:min-h-[640px] md:py-34"
-      >
-        <div className="absolute inset-0">
-          <img
-            src={aboutImg}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="home-about__image cinematic-drift h-full w-full object-cover object-[24%_center] opacity-72 saturate-75 contrast-110"
-          />
-          <div className="home-about__shade absolute inset-0 bg-[linear-gradient(90deg,oklch(0.035_0.006_65/.90)_0%,oklch(0.035_0.006_65/.68)_40%,oklch(0.035_0.006_65/.22)_100%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_48%,oklch(0.72_0.09_70/.20),transparent_33%),radial-gradient(circle_at_74%_34%,oklch(0.82_0.07_78/.12),transparent_28%)]" />
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background via-background/70 to-transparent" />
-        </div>
-        <div className="pointer-events-none absolute left-6 top-24 h-80 w-[42rem] max-w-[88vw] bg-[radial-gradient(ellipse_at_center,oklch(0.72_0.09_70/.18),transparent_68%)] blur-2xl md:left-10 lg:left-14" />
-        <div className="home-about__content relative z-10 grid min-h-[430px] w-full grid-cols-12 items-center gap-8 px-6 md:px-10 lg:px-14">
-          <div className="home-about__heading col-span-12 lg:col-span-5">
-            <p
-              className="scroll-reveal text-[10px] uppercase tracking-luxury text-bronze"
-              data-scroll-reveal
-            >
-              {t.home.aboutLabel}
-            </p>
-            <h2
-              className="scroll-reveal mt-6 font-serif text-5xl font-light leading-[0.98] text-foreground drop-shadow-[0_20px_60px_oklch(0_0_0/.55)] md:text-7xl lg:text-8xl"
-              data-scroll-reveal
-              style={{ transitionDelay: "120ms" }}
-            >
-              {t.home.aboutTitle.split("\n").map((line, index, lines) => (
-                <span key={line}>
-                  <BidiText>{line}</BidiText>
-                  {index < lines.length - 1 && <br />}
-                </span>
-              ))}
-            </h2>
-          </div>
-          <div className="home-about__body col-span-12 flex flex-col items-start justify-start lg:col-span-4 lg:col-start-6 lg:justify-center xl:col-start-6">
-            <p
-              className="scroll-reveal max-w-md text-base font-light leading-8 text-foreground/82"
-              data-scroll-reveal
-              style={{ transitionDelay: "220ms" }}
-            >
-              <EnglishLayoutSlot master={siteCopy.en.home.aboutBody}>
-                {t.home.aboutBody}
-              </EnglishLayoutSlot>
-            </p>
-            <Link
-              to="/about"
-              className="scroll-reveal group mt-9 inline-flex w-fit items-center gap-3 text-[11px] uppercase tracking-editorial text-bronze transition-colors duration-500 hover:text-bronze-soft"
-              data-scroll-reveal
-              style={{ transitionDelay: "320ms" }}
-            >
-              {t.home.aboutCta}
-              <ArrowRight
-                className="lang-arrow h-3.5 w-3.5 transition-transform duration-500 group-hover:translate-x-1"
-                aria-hidden="true"
-              />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section
-        id="services"
-        className="home-services relative overflow-hidden border-y border-border/25 bg-background py-18 md:py-24"
-      >
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,oklch(0.72_0.09_70/.10),transparent_32%)]" />
-        <div className="relative z-10 w-full px-6 md:px-10 lg:px-14">
-          <p
-            className="scroll-reveal text-[10px] uppercase tracking-luxury text-bronze"
-            data-scroll-reveal
-          >
-            {t.home.servicesLabel}
-          </p>
-          <div
-            ref={serviceCarouselRef}
-            className="mt-9 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4"
-          >
-            {localizedServices.map((service, i) => {
-              const visual = serviceVisuals[i % serviceVisuals.length];
-
-              return (
-                <article
-                  key={service.t}
-                  className="service-card group relative min-h-[390px] overflow-hidden border border-bronze/18 bg-ink/68 p-7 shadow-[0_24px_80px_oklch(0_0_0/.22)] transition-all duration-700 hover:-translate-y-2 hover:border-bronze/42 hover:bg-ink/82 hover:shadow-[0_34px_110px_oklch(0_0_0/.38)] lg:p-8"
-                >
-                  <img
-                    src={visual.image}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className="service-card__image absolute inset-0 h-full w-full object-cover opacity-[0.94] transition-all duration-[1400ms] group-hover:scale-[1.045] group-hover:opacity-100"
-                    style={{ objectPosition: visual.position }}
-                  />
-                  <div className="absolute inset-0 bg-[linear-gradient(180deg,oklch(0.035_0.006_65/.00)_0%,oklch(0.035_0.006_65/.08)_38%,oklch(0.035_0.006_65/.62)_100%)]" />
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,oklch(0.78_0.10_72/.14),transparent_30%),radial-gradient(circle_at_82%_18%,oklch(0.72_0.09_70/.10),transparent_28%)] opacity-80 transition-opacity duration-700 group-hover:opacity-100" />
-                  <div className="absolute inset-x-7 top-7 h-px bg-gradient-to-r from-bronze/70 via-bronze/20 to-transparent" />
-                  <div className="service-card__content relative z-10 flex h-full min-h-[310px] flex-col justify-between">
-                    <span className="font-serif text-2xl italic text-bronze drop-shadow-[0_8px_24px_oklch(0_0_0/.45)]">
-                      {formatLocalizedNumber(i + 1, language, { minimumIntegerDigits: 2 })}
-                    </span>
-                    <div>
-                      <h3 className="font-serif text-3xl font-light leading-tight text-foreground transition-colors duration-500 group-hover:text-bronze-soft">
-                        <BidiText>{service.t}</BidiText>
-                      </h3>
-                      <p className="mt-4 text-sm font-light leading-7 text-foreground/74">
-                        <BidiText>{service.d}</BidiText>
-                      </p>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-          <div className="service-carousel-dots md:hidden" aria-hidden="true">
-            {localizedServices.map((service, i) => (
-              <span
-                key={service.t}
-                className={
-                  i === activeServiceIndex
-                    ? "service-carousel-dots__dot is-active"
-                    : "service-carousel-dots__dot"
-                }
-              />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="process" className="process-timeline-section">
-        <div className="process-timeline-section__ambient" aria-hidden="true" />
-        <div className="process-timeline__inner">
-          <div className="process-timeline__header scroll-reveal" data-scroll-reveal>
-            <p>{t.home.processLabel}</p>
-            <span aria-hidden="true" />
-          </div>
-
-          <div className="process-timeline" role="list">
-            {steps.map((step, i) => {
-              const Icon = step.icon;
-
-              return (
-                <div
-                  key={step.n}
-                  className={`process-timeline__row process-timeline__row--${i % 2 === 0 ? "odd" : "even"} scroll-reveal`}
-                  data-scroll-reveal
-                  role="listitem"
-                  style={{ transitionDelay: `${i * 90}ms` }}
-                >
-                  <span className="process-timeline__number" aria-hidden="true">
-                    {step.n}
-                  </span>
-                  <span className="process-timeline__node" aria-hidden="true" />
-                  <article className="process-timeline__card">
-                    <span className="process-timeline__icon" aria-hidden="true">
-                      <Icon />
-                    </span>
-                    <span className="process-timeline__copy">
-                      <h3>
-                        <EnglishLayoutSlot master={siteCopy.en.steps[i].t}>
-                          {localizedSteps[i].t}
-                        </EnglishLayoutSlot>
-                      </h3>
-                      <p>
-                        <EnglishLayoutSlot master={siteCopy.en.steps[i].d}>
-                          {localizedSteps[i].d}
-                        </EnglishLayoutSlot>
-                      </p>
-                    </span>
-                  </article>
-                </div>
-              );
-            })}
-          </div>
         </div>
       </section>
 
@@ -1174,22 +914,14 @@ function Index() {
             </p>
             <div className="mt-9 flex flex-wrap gap-4">
               <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t.home.ctaButton}
+                href="/2027/contact"
+                aria-label={language==="ar"?"تواصل داخل دار طارق":"Contact Tarik in his house"}
                 className="final-cta__button final-cta__button--primary inline-flex items-center gap-3 bg-bronze px-7 py-4 text-[11px] uppercase tracking-editorial text-ink transition-colors duration-500 hover:bg-bronze-soft"
               >
-                {t.home.ctaButton}
+                {language==="ar"?"تواصل":"Contact"}
                 <ArrowRight className="lang-arrow h-3.5 w-3.5" aria-hidden="true" />
               </a>
-              <a
-                href={emailHref}
-                aria-label={`Email: ${CONTACT_EMAIL}`}
-                className="final-cta__button final-cta__button--secondary inline-flex items-center gap-3 border border-bronze/30 px-7 py-4 text-[11px] uppercase tracking-editorial text-bronze transition-colors duration-500 hover:border-bronze hover:text-bronze-soft"
-              >
-                {CONTACT_EMAIL}
-              </a>
+
             </div>
           </div>
         </div>

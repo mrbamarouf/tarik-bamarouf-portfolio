@@ -20,7 +20,7 @@ for(const year of [26,27]){
  execFileSync(process.execPath,['render.mjs',String(year)],{stdio:'inherit'});
 }
 function readableFile(dest) { try { readdirSync(dest); return false } catch {return true} }
-cpSync('gateway',target,{recursive:true});
+
 // Start fetching Arabic type while the document is parsed, before hydration.
 const arabicFonts=readdirSync(target+'/assets')
   .filter(f=>/^noto-(naskh|sans)-arabic-arabic-wght-normal-.*\.woff2$/.test(f))
@@ -30,10 +30,10 @@ const preloadArabic='<script>try{if(localStorage.getItem("tarik-bamarouf-languag
 const workerFile=readdirSync(target+'/assets').find(f=>/^walk[.]worker-[\w-]+[.]js$/.test(f));
 if(!workerFile)throw Error("Missing city worker");
 const workerURL='/assets/'+workerFile;
-const startupPack=json('base27/src/components/city/startupPack.json');
+const housePack=json("base27/src/components/city/housePack.json");
 // Let the worker own its request, deadline and recovery. Transferable stream
 // bridges can stall when Safari suspends the document or the sender's queue.
-const earlyWorker='<script>(()=>{try{if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};if(!location.hash)w.postMessage({warm:true});setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},15000)}catch{}})()</script>';
+const earlyWorker='<script>(()=>{try{if(location.hash!=="#city"&&!location.hash.startsWith("#door-"))return;if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};if(location.hash==="#city")w.postMessage({warm:true});setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},15000)}catch{}})()</script>';
 
 // A failed app module can leave the server-rendered signature on screen
 // before any React watchdog exists. Retain access to the existing work page.
@@ -70,30 +70,21 @@ const recoveryScript=`<script>(()=>{
  const hydrated=new MutationObserver(()=>{if(ready()){hydrated.disconnect();try{sessionStorage.removeItem(key)}catch{}}});
  hydrated.observe(document.documentElement,{attributes:true,childList:true,subtree:true,attributeFilter:['data-ready']});
 })()</script>`;
-for(const name of ['played','classic','city']){
+for(const name of ['played','classic','city','arrival-played']){
  const page=target+'/_'+name+'.html';
- writeFileSync(page,read(page).replace('</head>',preloadArabic+(name==='city'?earlyWorker+recoveryScript:'')+'</head>'));
+ writeFileSync(page,read(page).replace('</head>',preloadArabic+((name==='city'||name==='arrival-played')?earlyWorker+recoveryScript+("<script>if(!location.hash){const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href="+JSON.stringify(housePack.url)+";document.head.appendChild(l)}</script>"):'')+'</head>'));
 }
 for(const dep of Object.keys(json('package.json').dependencies)){
  cpSync('node_modules/'+dep+'/LICENSE',target+'/licenses/'+dep.split('/').pop()+'.txt');
 }
-const files={2026:'played',2027:'city'},manifest={};
-for(const [year,name] of Object.entries(files)){
- const head=read(target+'/_'+name+'.html').split('</head>')[0];
- manifest[year]=[...head.matchAll(/<link\b[^>]* href="(\/assets\/[^"]+)"[^>]*>/g)].map(m=>m[1]).filter(path=>/\.(js|css)$|\/(cinematic-hero|signature)-[^/]+\.webp$/.test(path));
- if(year==='2027'){
-  manifest[year].push(workerURL,startupPack.url);
- }
- if(!manifest[year].length||manifest[year].some(p=>!existsSync(target+p)))throw Error('Missing entry assets');
-}
-const lobby=read(target+'/index.html').replace('/*ENTRY_ASSETS*/{}',JSON.stringify(manifest)).replace('</title>','</title>\n<link rel="canonical" href="https://tarikbamarouf.com/">\n<meta property="og:url" content="https://tarikbamarouf.com/">');
-if(!lobby.includes('cinematic-hero-')||lobby.includes('_vercel_share'))throw Error('Incorrect gateway');
-writeFileSync(target+'/index.html',lobby);
 // Calculate the local sunrise on every visit, even when the initial HTML is edge-cached.
 const bundle=createRequire(new URL('./base27/package.json',import.meta.url))('esbuild').buildSync({stdin:{contents:'import {isNight} from "./base27/src/components/city/sun.ts";export const dark=isNight(new Date());',resolveDir:process.cwd()},bundle:true,minify:true,format:'iife',globalName:'jeddah',write:false}).outputFiles[0].text;
 const city=read(target+'/_city.html').replace(/const t=Date\.now\(\);const dark=m==="night"\|\|\(m!=="day"&&\(t<\d+\|\|t>=\d+\)\);/,()=>bundle+'const dark=m==="night"||(m!=="day"&&jeddah.dark);');
 if (!city.includes('jeddah.dark')) throw Error('Sunrise logic missing');
 writeFileSync(target+'/_city.html',city);
+writeFileSync(target+'/index.html',city);
+const arrivalPlayed=read(target+'/_arrival-played.html').replace(/const t=Date\.now\(\);const dark=m==="night"\|\|\(m!=="day"&&\(t<\d+\|\|t>=\d+\)\);/,()=>bundle+'const dark=m==="night"||(m!=="day"&&jeddah.dark);');
+writeFileSync(target+'/_arrival-played.html',arrivalPlayed);
 const home='https://tarikbamarouf.com';
 const sitemap=read('base26/'+target+'/sitemap.xml');
 const slugs=[...sitemap.matchAll(/<loc>https:\/\/tarikbamarouf\.com(\/[^<]*)<\/loc>/g)].map(m=>m[1]);
@@ -103,9 +94,10 @@ const original=json('base27/'+dir+'/config.json');
 const headers=original.routes.slice(0,original.routes.findIndex(r=>r.handle==='filesystem'));
 const entryHeaders={'cache-control':'public, max-age=120, must-revalidate','content-type':'text/html; charset=utf-8'};
 const conf={version:3,routes:[
- {src:'^/$',dest:'/index.html',headers:{...entryHeaders,'cache-control':'public, max-age=0, must-revalidate'}},
+ {src:'^/$',has:[{type:'query',key:'tb-intro',value:'played'}],dest:'/_arrival-played.html',headers:entryHeaders},
+ {src:'^/$',dest:'/_city.html',headers:{...entryHeaders,'cache-control':'public, max-age=0, must-revalidate'}},
  {src:'^/2026/?$',has:[{type:'query',key:'tb-intro',value:'played'}],dest:'/_played.html',headers:entryHeaders},
- {src:'^/2026/?$',dest:'/_classic.html',headers:entryHeaders},
+ {src:'^/2026/?$',dest:'/_played.html',headers:entryHeaders},
  {src:'^/2027/?$',dest:'/_city.html',headers:{...entryHeaders,'cache-control':'public, max-age=0, must-revalidate'}},
  {src:'/intro/(.*)',headers:{'cache-control':'public, max-age=86400, stale-while-revalidate=604800'},continue:true},
  {src:'^/(scene(-phone|-wide|-tablet)?[.]webp|years[.]woff|opening/first/.*[.]webp)$',headers:{'cache-control':'public, max-age=86400, stale-while-revalidate=86400'},continue:true},

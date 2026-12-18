@@ -16,7 +16,7 @@ const listener=createServer(async(req,res)=>{
      res.writeHead(response.status,Object.fromEntries(response.headers.entries()));
      res.end(Buffer.from(await response.arrayBuffer()));return;
    }
-   const name=url.pathname==='/'?'/index.html':/^\/2026\/?$/.test(url.pathname)?(url.searchParams.get('tb-intro')==='played'?'/_played.html':'/_classic.html'):/^\/2027\/?$/.test(url.pathname)?'/_city.html':decodeURIComponent(url.pathname);
+   const name=url.pathname==='/'?(url.searchParams.get('tb-intro')==='played'?'/_arrival-played.html':'/index.html'):/^\/2026\/?$/.test(url.pathname)?(url.searchParams.get('tb-intro')==='played'?'/_played.html':'/_classic.html'):/^\/2027\/?$/.test(url.pathname)?'/_city.html':decodeURIComponent(url.pathname);
    const path=resolve(root,'.'+name);
    if(path.startsWith(root+'/')&&(await stat(path).catch(()=>null))?.isFile()){
       let data=await readFile(path);

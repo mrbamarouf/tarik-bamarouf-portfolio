@@ -1,9 +1,10 @@
 import pack from "./startupPack.json";
+import housePack from "./housePack.json";
+type Pack = typeof pack;
 
-const entries = new Map(pack.entries.map(([url, length, type, preview]) => [String(url), { length: Number(length), type: String(type), preview: Boolean(preview) }]));
 const pending = new Map<string, Promise<Response | undefined>>();
-let started = false;
-let packing: AbortController | undefined;
+const packs = new Map<string, AbortController>();
+const started = new Set<string>();
 
 // Bound the whole response, including its body. A resolved fetch only means
 // headers arrived; the connection can still stop delivering texture data.
@@ -33,10 +34,11 @@ export async function retryAsset<T>(url:string,read:(response:Response)=>Promise
 
 // Entries are published as they arrive. A stalled stream only poisons its
 // unfinished entries, which immediately fall back to individual originals.
-export function warmStartupAssets() {
-  if (started) return;
-  started = true;
-  const controller = packing = new AbortController();
+function warmPack(pack:Pack) {
+  if (started.has(pack.url)) return;
+  started.add(pack.url);
+  const entries = new Map(pack.entries.map(([url, length, type, preview]) => [String(url), { length: Number(length), type: String(type), preview: Boolean(preview) }]));
+  const controller = new AbortController();packs.set(pack.url,controller);
   const publish = new Map<string, (response?: Response) => void>();
   for (const url of entries.keys()) pending.set(url, new Promise(resolve => publish.set(url, resolve)));
   let timer:ReturnType<typeof setTimeout>|undefined;
@@ -75,16 +77,20 @@ export function warmStartupAssets() {
       for (const resolve of publish.values()) resolve();
     } finally {
       clearTimeout(timer);
-      if(packing===controller)packing=undefined;
+      if(packs.get(pack.url)===controller)packs.delete(pack.url);
     }
   })();
 }
 
-export function cancelStartupAssets(){
-  packing?.abort();
-  pending.clear();
-  started=false;
+function cancelPack(pack:Pack){
+  packs.get(pack.url)?.abort();
+  for(const [url] of pack.entries)pending.delete(String(url));
+  started.delete(pack.url);
 }
+export const warmStartupAssets=()=>warmPack(pack);
+export const cancelStartupAssets=()=>cancelPack(pack);
+export const warmHouseAssets=()=>warmPack(housePack);
+export const cancelHouseAssets=()=>cancelPack(housePack);
 
 export async function startupAsset<T>(url:string,read:(response:Response)=>Promise<T>,signal?:AbortSignal):Promise<T>{
   const prepared=pending.get(url);

@@ -7689,3 +7689,6 @@ body[data-lang="ar"] .project-detail__next-copy h3 { overflow-wrap: anywhere; }
  background:linear-gradient(to bottom,#060707 0%,#06070784 15%,transparent 30%,#06070742 45%,#060707ee 82%,#060707 100%);
  }
 }
+.unified-classic-header { display:flex;align-items:center;justify-content:space-between;gap:12px;padding-inline:clamp(14px,3.5vw,56px);padding-top:max(12px,env(safe-area-inset-top)); }
+.unified-classic-header>div { display:flex;align-items:center;gap:clamp(12px,3vw,32px);font-size:12px;color:#e5c18e; }
+.unified-classic-header>div>a,.unified-classic-header>div>button { min-height:44px;display:inline-flex;align-items:center;gap:7px; }

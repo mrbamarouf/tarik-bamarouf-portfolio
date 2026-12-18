@@ -19,7 +19,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: site + "2027" },
+      { property: "og:url", content: site },
       { property: "og:image", content: image },
       { property: "og:image:secure_url", content: image },
       { property: "og:image:type", content: "image/jpeg" },
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
       { name: "twitter:image", content: image },
       { name: "twitter:image:alt", content: alt },
     ],
-    links: [{ rel: "canonical", href: "https://tarikbamarouf.com/2027" }],
+    links: [{ rel: "canonical", href: "https://tarikbamarouf.com/" }],
   }),
   component: () => null,
 });

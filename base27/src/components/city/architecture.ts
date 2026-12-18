@@ -6,14 +6,14 @@ import { metric, brushed, enamelPlate } from "./surfaces";
 import { heritageDoor } from "./heritage";
 import { radius, square, stops } from "./legacy-route";
 
-export function palette(onTexture?: () => void, compactMaps = false, manager?: T.LoadingManager) {
+export function palette(onTexture?: () => void, compactMaps = false, manager?: T.LoadingManager, houseMaps = false) {
   const loader = textureLoader(manager);
   function finish(base: string, strength: number, span = 2.4) {
     function layer(suffix: string) {
       const id = base + "-" + suffix;
       const packed = (plans.materials as Record<string, string>)[id];
       const t = loader.load(
-        compactMaps ? (packed ?? "/walk/v3/finish/" + id + ".webp") : "/materials/" + id + ".jpg",
+        houseMaps ? "/walk/house/" + id + ".webp" : compactMaps ? (packed ?? "/walk/v3/finish/" + id + ".webp") : "/materials/" + id + ".jpg",
         onTexture,
       );
       t.wrapS = t.wrapT = T.RepeatWrapping;

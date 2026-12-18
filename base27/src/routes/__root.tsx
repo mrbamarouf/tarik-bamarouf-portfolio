@@ -218,7 +218,7 @@ function RootComponent() {
 
 function PortfolioExperience() {
   const path = useLocation({ select: (location) => location.pathname });
-  const current = cityPath(path, useRouter().basepath).replace(/\/$/, "");
+  const current = cityPath(path, "/2027").replace(/\/$/, "");
   return ["", "/about", "/contact", "/work"].includes(current) ||
     entrances.some((e) => current === "/work/" + e.slug) ? (
     <main className="site-main">
@@ -314,7 +314,7 @@ function GoogleAnalyticsPageViews() {
     const last = previousPath.current;
     previousPath.current = pagePath;
     if (last === pagePath || typeof window.gtag !== "function") return;
-    const project = entrances.find((e) => cityPath(location.pathname, basepath) === "/work/" + e.slug);
+    const project = entrances.find((e) => cityPath(location.pathname, "/2027") === "/work/" + e.slug);
     if (project) window.gtag("event", "project_open", { project_id: project.slug });
     if (!last) return;
 

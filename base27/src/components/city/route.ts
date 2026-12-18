@@ -40,13 +40,14 @@ export type Visit = {
 };
 
 export const sections = [
-  ["/", "المدينة", "City"],
+  ["/", "الساحة", "Arrival plaza"],
   ["/work", "الأعمال", "Work"],
   ["/about", "عني", "About"],
   ["/about#services", "خدماتي", "Services"],
   ["/about#process", "كيف أعمل", "How I work"],
   ["/about#credentials", "الاعتمادات", "Credentials"],
   ["/contact", "تواصل", "Contact"],
+  ["/#city", "المدينة", "City"],
 ] as const;
 
 import {stops} from "./Blocks";

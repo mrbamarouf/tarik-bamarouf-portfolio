@@ -9,6 +9,10 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: false,
+    rewrite: {
+      input: ({url})=>{if(/^\/2027(?:\/|$)/.test(url.pathname))url.pathname=url.pathname.slice(5)||"/";return url;},
+      output: ({url})=>{if(url.pathname!=="/"&&!url.pathname.startsWith("/2027/"))url.pathname="/2027"+url.pathname;return url;},
+    },
     defaultPreloadStaleTime: 0,
   });
 

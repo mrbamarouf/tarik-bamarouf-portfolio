@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { MessageCircle } from "lucide-react";
 import { InstagramIcon, TikTokIcon } from "@/components/icons/SocialIcons";
 import bamaroufStudioLogoFull from "@/assets/bamarouf-studio-logo-full.png";
@@ -25,8 +24,8 @@ export function Footer() {
       <div className="site-footer__inner w-full px-6 py-16 md:px-10 md:py-20 lg:px-14">
         <div className="site-footer__grid grid grid-cols-1 gap-12 md:grid-cols-12 md:gap-16">
           <div className="site-footer__brand md:col-span-5">
-            <Link
-              to="/"
+            <a
+              href="/?tb-intro=played"
               className="site-footer__brand-logo inline-flex"
               aria-label={`Tarik Bamarouf ${t.nav.home}`}
             >
@@ -37,7 +36,7 @@ export function Footer() {
                 decoding="async"
                 className="h-auto w-[250px] drop-shadow-[0_14px_38px_oklch(0.72_0.09_70/.16)] md:w-[330px]"
               />
-            </Link>
+            </a>
             <p className="site-footer__headline mt-8 max-w-md font-serif text-2xl font-light leading-snug text-foreground/90 md:text-3xl">
               <BidiText>{t.footer.headline}</BidiText>
             </p>
@@ -69,37 +68,10 @@ export function Footer() {
               </p>
               <ul className="site-footer__nav-list space-y-3 font-serif text-xl font-light">
                 <li>
-                  <Link to="/" className="link-underline">
-                    {t.nav.home}
-                  </Link>
+                  <a href="/2026#projects" className="link-underline">{t.nav.work}</a>
                 </li>
-                <li>
-                  <Link to="/work" className="link-underline">
-                    {t.nav.work}
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/about" className="link-underline">
-                    {t.nav.about}
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/contact" className="link-underline">
-                    {t.nav.contact}
-                  </Link>
-                </li>
-                <li>
-                  <a
-                    href="/"
-                    target="_top"
-                    data-experience-gateway=""
-                    className="site-footer__experience"
-                    dir={language === "ar" ? "rtl" : "ltr"}
-                  >
-                    {language === "ar" ? "اختيار التجربة" : "Choose experience"}
-                    <bdi dir="ltr">2026 / 2027</bdi>
-                  </a>
-                </li>
+                <li><a href="/2027/contact" className="link-underline">{t.nav.contact}</a></li>
+                <li><a href="/?tb-intro=played" className="link-underline">{language==="ar"?"الساحة":"Arrival plaza"}</a></li>
               </ul>
             </div>
 

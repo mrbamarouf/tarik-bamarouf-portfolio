@@ -400,11 +400,11 @@ function gate(stage: T.Group, k: Build, m: Palette) {
   }
 }
 
-function oldTown(stage: T.Group, k: Build, m: Palette) {
+export function oldTown(stage: T.Group, k: Build, m: Palette, entranceOnly = false) {
   // Recessed side streets between the freestanding shopfronts. The timber
   // bays project from the plaster, with an actual shadow gap behind each.
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < (entranceOnly ? 4 : 13); i++) {
       const s = i * 9.8 - 10 + 1.5 * side,
         { at, yaw } = frame(s);
       const rows = 2 + ((i + (side > 0 ? 1 : 0)) % 3),
@@ -535,6 +535,7 @@ function oldTown(stage: T.Group, k: Build, m: Palette) {
       }
     }
   }
+  if (entranceOnly) return;
   const blank = plots.find((p) => !p.slug && !p.level && p.at < 115);
   if (blank) {
     const { at, yaw } = frame(blank.at);

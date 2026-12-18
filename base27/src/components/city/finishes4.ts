@@ -9,10 +9,11 @@ export function detailing(
   night: { value: number },
   dirty: () => void,
   manager: T.LoadingManager,
+  houseMaps = false,
 ) {
   const loader = textureLoader(manager);
   function map(file: string) {
-    const t = loader.load("/walk/v4/" + file + ".webp", dirty);
+    const t = loader.load((houseMaps?"/walk/house/":"/walk/v4/") + file + ".webp", dirty);
     t.colorSpace = T.SRGBColorSpace;
     t.anisotropy = 8;
     return t;

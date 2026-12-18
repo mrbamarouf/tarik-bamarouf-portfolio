@@ -1,6 +1,6 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Clock3, Sun, Moon, Menu, X, Columns2 } from "lucide-react";
+import { Clock3, Sun, Moon, CornerDownLeft, Grid2X2 } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { cityPath } from "@/lib/experienceGateway";
 import { Identity } from "./Identity";
@@ -8,7 +8,9 @@ import { District } from "./District";
 import { bindWeatherAudio } from "./WeatherAudio";
 import { Overture } from "./Reel";
 import { sections } from "./route";
-import { Directory, Pages, Process } from "./Pages";
+import { Directory, Credentials } from "./Pages";
+import { HouseWalk } from "./HouseWalk";
+import { houseRoom, type HouseRoom } from "./houseRoute";
 import { crossing, remember } from "./crossing";
 import { roomSetting } from "./roomSetting";
 import { Showroom } from "./Showroom";
@@ -29,20 +31,23 @@ const modes = [
 ] as const;
 export function City() {
   const { language, isArabic: ar, setLanguage } = useLanguage(),
-    { history, basepath } = useRouter(),
+    { history } = useRouter(),
     loc = useLocation();
-  const base = basepath.replace(/\/$/, "");
-  const path = cityPath(loc.pathname, basepath);
-  const publicUrl = (local: string) => (local === "/" && base ? base : base + local);
-  const experienceLabel = ar ? "اختيار التجربة" : "Choose experience";
+  const base = "/2027";
+  const path = cityPath(loc.pathname, base);
+  const publicUrl = (local: string) => local==="/"?"/":local.startsWith("/#")?base+local:base+local;
+  const plazaLabel=ar?"الساحة":"Arrival plaza";
   const [ready, mount] = useState(false),
-    [opening, show] = useState(() => path === "/" && !entered),
+    [opening, show] = useState(() => path === "/" && !entered && !new URLSearchParams(loc.searchStr).has("tb-intro")),
     [drawn, ink] = useState(false),
     [mode, choose] = useState<LightMode>("auto"),
     [night, light] = useState(() => nightFor("auto")),
-    [menu, toggle] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null),
-    live = useRef<Visit>({}),
+    [cityJourney, prepareCity] = useState(false),
+    [classicJourney, prepareClassic] = useState(false),
+    [cityReady, cityPrepared] = useState(false),
+    [plazaRequest, requestPlaza] = useState(0);
+  const houseLive=useRef(0);
+  const live = useRef<Visit>({}),
     previous = useRef(""),
     shell = useRef<HTMLElement>(null);
   const hash = ready ? loc.hash : "";
@@ -52,11 +57,16 @@ export function City() {
       ([url]) =>
         url === path + (hash ? "#" + hash : "") || (path === "/" && hash && url.endsWith(hash)),
     ) || sections.find(([url]) => url === path);
-  const page = brand ? "project" : section?.[0] || "/",
+  const page = brand ? "project" : section?.[0] === "/#city" ? "/" : section?.[0] || "/",
     home = page === "/",
     work = page === "/work";
   const visit: Visit = ready ? { ...(loc.state as Visit) } : {};
   const anchor = home ? hash : visit.source?.split("#")[1] || "";
+  const cityHome=home&&(hash==="city"||hash.startsWith("door-")||visit.distance!=null);
+  const housePage=houseRoom(page);
+  const showHouse=(home&&!cityHome)||Boolean(housePage);
+  const showCity=cityHome||(brand&&visit.source?.split("#")[0]==="/"&&visit.distance!=null)||cityJourney;
+  const roomPaths:Record<HouseRoom,string>={about:"/about",services:"/about#services",process:"/about#process",contact:"/contact"};
   const dismiss = useCallback(() => show(false), []);
   const signed = useCallback(() => ink(true), []);
   if (hash.startsWith("door-") && visit.distance == null)
@@ -72,17 +82,19 @@ export function City() {
       !entered &&
       (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)
         ?.type !== "back_forward" &&
-      cityPath(window.location.pathname, basepath) === "/" &&
+      cityPath(window.location.pathname, base) === "/" &&
       !window.location.hash &&
+      new URLSearchParams(window.location.search).get("tb-intro")!=="played" &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       show(true);
     else show(false);
     const url = new URL(window.location.href);
     const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    const freshCity = cityPath(url.pathname, basepath) === "/" && !url.hash && navigation?.type !== "back_forward";
-    if (freshCity || url.searchParams.has("tb-entry-at")) {
+    const freshCity = cityPath(url.pathname, base) === "/" && !url.hash && navigation?.type !== "back_forward";
+    if (freshCity || url.searchParams.has("tb-entry-at") || url.searchParams.has("tb-intro")) {
       url.searchParams.delete("tb-entry-at");
+      url.searchParams.delete("tb-intro");
       const state = freshCity
         ? { ...history.location.state, distance: undefined, top: undefined, districtPath: undefined, source: undefined, focus: undefined }
         : history.location.state;
@@ -107,32 +119,28 @@ export function City() {
     };
   }, [ready, mode]);
   useLayoutEffect(() => {
-    toggle(false);
     if (path !== "/" || hash) show(false);
+    if(path!=="/"||hash){prepareCity(false);prepareClassic(false);cityPrepared(false);}
     const current = brand?.entry.slug || "";
     if (current !== previous.current) {
       crossing(shell.current!, previous.current, current);
     }
     previous.current = current;
   }, [path, hash, brand]);
-  useEffect(() => {
-    if (menu) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [menu]);
   const save = (extra: Visit = {}) => {
     const state = {
       ...history.location.state,
-      ...(home || work ? live.current : {}),
+      ...(cityHome || work ? live.current : {}),
       ...extra,
     };
     history.replace(history.location.href, state);
     history.flush();
   };
   function go(url: string, focus?: string) {
-    toggle(false);
     show(false);
     const current = path + (hash ? "#" + hash : "");
     if (url === current) {
+      if(home&&!cityHome){requestPlaza(n=>n+1);return;}
       if (home)
         shell.current?.querySelector(".walk")?.scrollTo({
           top: 0,
@@ -141,12 +149,33 @@ export function City() {
       return;
     }
     save({ focus });
+    if(url==="/"&&showHouse){requestPlaza(n=>n+1);return;}
+    if(url==="/"){houseLive.current=0;prepareCity(false);prepareClassic(false);}
+    if(url==="/#city"&&showHouse){startCity();return;}
     history.push(publicUrl(url), {
       source: current,
-      distance: home ? (live.current.distance ?? visit.distance) : undefined,
+      distance: cityHome&&url.startsWith("/work/") ? (live.current.distance ?? visit.distance) : undefined,
     });
     history.flush();
   }
+  const startCity=useCallback(()=>{show(false);prepareClassic(false);cityPrepared(false);prepareCity(true);},[]);
+  const startClassic=useCallback(()=>{show(false);prepareCity(false);prepareClassic(true);},[]);
+  const finishClassic=useCallback(()=>{window.location.assign("/2026?tb-intro=played");},[]);
+  const cancelCity=useCallback(()=>{prepareCity(false);prepareClassic(false);cityPrepared(false);},[]);
+  const returnArrival=()=>{
+    houseLive.current=0;
+    if(path!=="/"||hash){history.replace(publicUrl("/"),{});history.flush();}
+  };
+  const finishCity=useCallback(()=>{
+    history.replace(publicUrl("/#city"),{});history.flush();
+    prepareCity(false);cityPrepared(false);houseLive.current=0;
+  },[base,history]);
+  useLayoutEffect(()=>{
+    if(!cityJourney)return;
+    const el=shell.current!;
+    const check=()=>{if(el.querySelector('.walk:not(.house-walk) canvas[data-fitted="true"], .walk.accessible-city:not(.house-fallback)'))cityPrepared(true);};
+    const observer=new MutationObserver(check);observer.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:["data-fitted"]});check();return()=>observer.disconnect();
+  },[cityJourney]);
   function layer(name: string) {
     history.push(publicUrl(path + "#" + name), {
       ...history.location.state,
@@ -164,12 +193,14 @@ export function City() {
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (menu || hash === "info" || hash === "view" || e.defaultPrevented) return;
+      if (hash === "info" || hash === "view" || e.defaultPrevented) return;
       if (e.key === "Escape") {
         if (opening) show(false);
         else if (!home) back();
         return;
       }
+      if(showHouse&&home&&houseLive.current<1&&e.key==="ArrowLeft"){e.preventDefault();startClassic();return;}
+      if(showHouse&&home&&houseLive.current<1&&e.key==="ArrowRight"){e.preventDefault();startCity();return;}
       if (
         home &&
         document.activeElement === document.body &&
@@ -177,7 +208,7 @@ export function City() {
       ) {
         e.preventDefault();
         show(false);
-        const box = shell.current?.querySelector(".walk");
+        const box = shell.current?.querySelector(showHouse?".house-walk":".walk");
         box?.scrollBy(
           0,
           e.key === "Home"
@@ -216,6 +247,7 @@ export function City() {
       lang={language}
       data-ready={ready}
       data-page={page}
+      data-house={showHouse}
       data-opening={opening}
       data-dark={night}
       onTouchStartCapture={opening ? dismiss : undefined}
@@ -249,20 +281,25 @@ export function City() {
           );
       }}
     >
-      {ready && (home || (brand && visit.source?.split("#")[0] === "/")) && (
+      {ready && showCity && (
         <District
-          active={home}
+          active={home || cityJourney}
           tracing={opening && !drawn}
           key={anchor.startsWith("door-") ? anchor : "walk"}
           language={language}
           night={night}
-          visit={visit}
+          visit={cityJourney?{}:visit}
           live={live}
           dismiss={dismiss}
           enter={enter}
         />
       )}
-      {home ? null : work ? (
+      {ready&&showHouse&&<HouseWalk
+        night={night} opening={opening} active={true} room={housePage} initialRoom={housePage}
+        cityJourney={cityJourney} classicJourney={classicJourney} startClassic={startClassic} finishClassic={finishClassic} cityReady={cityReady} startCity={startCity} finishCity={finishCity} cancelCity={cancelCity}
+        goRoom={room=>go(roomPaths[room])} arrival={returnArrival} dismiss={dismiss} live={houseLive} plazaRequest={plazaRequest}
+      />}
+      {home || housePage ? null : work ? (
         <Directory key={String(ready)} live={live} visit={visit} enter={enter} />
       ) : brand ? (
         <Showroom
@@ -273,108 +310,29 @@ export function City() {
           night={night}
           back={back}
           layer={layer}
-          home={() => go("/")}
+          home={() => go("/#city")}
           save={save}
         />
-      ) : page === "/about#process" ? (
-        <Process />
       ) : (
-        <Pages key={page} page={page} go={go} enter={enter} />
+        <Credentials />
       )}
       <div className="mast">
-        <button aria-label={ar ? "المدينة" : "City"} onClick={() => go("/")}>
+        <button aria-label={ar ? "الساحة" : "Arrival plaza"} onClick={() => go("/")}>
           <Identity />
         </button>
-        <nav className="switcher" dir="rtl">
-          {sections.slice(0, 2).map(([url, a, b]) => (
-            <button
-              key={url}
-              aria-current={page === url ? "page" : undefined}
-              onClick={() => go(url)}
-            >
-              {ar ? a : b}
-            </button>
-          ))}
-        </nav>
-        <div className="utilities">
-          <a
-            className="mast-gateway"
-            href="/"
-            dir={ar ? "rtl" : "ltr"}
-            aria-label={experienceLabel + " — 2026 / 2027"}
-            title={experienceLabel}
-          >
-            <Columns2 aria-hidden="true" />
-            <span>{experienceLabel}</span>
-            <bdi dir="ltr">2026 / 2027</bdi>
-          </a>
-          <button className="language" onClick={() => setLanguage(ar ? "en" : "ar")}>
-            {ar ? "EN" : "عربي"}
-          </button>
-          <button
-            aria-label={ar ? "القائمة" : "Menu"}
-            aria-haspopup="dialog" aria-expanded={menu} className="hamburger"
-            onClick={() => toggle(true)}
-          >
-            <Menu />
-          </button>
+        <div className="utilities unified-utilities">
+          {(!showHouse||housePage)&&<button className="plaza-return" onClick={()=>go("/")} aria-label={plazaLabel}><CornerDownLeft/><span>{plazaLabel}</span></button>}
+          {cityHome&&<button className="unified-index" onClick={()=>go("/work")} aria-label={ar?"فهرس المشاريع":"Project directory"}><Grid2X2/></button>}
+          {!brand&&<button className="unified-light" aria-label={ar?"تغيير الإضاءة":"Change lighting"} title={ar?"تلقائي / نهار / ليل":"Auto / Day / Night"} onClick={()=>{const next=modes[(modes.findIndex(m=>m[0]===mode)+1)%3][0];choose(next);saveMode(next);}}>{mode==="auto"?<Clock3/>:mode==="day"?<Sun/>:<Moon/>}</button>}
+          <button className="language" onClick={() => setLanguage(ar ? "en" : "ar")}>{ar ? "EN" : "عربي"}</button>
         </div>
       </div>
-      <dialog
-        className="walk-menu" data-section={page}
-        ref={dialog}
-        aria-label={ar ? "القائمة" : "Menu"}
-        dir={ar ? "rtl" : "ltr"}
-        onCancel={() => toggle(false)}
-        onClick={(e) => {
-          if (e.target === dialog.current) toggle(false);
-        }}
-      >
-        <div>
-          <div className="walk-menu-head">
-            <span>{ar ? "القائمة" : "Menu"}</span>
-            <button
-              className="menu-close"
-              aria-label={ar ? "إغلاق" : "Close"}
-              onClick={() => toggle(false)}
-            >
-              <X aria-hidden="true" />
-            </button>
-          </div>
-          <a className="experience-gateway" href="/">
-            <Columns2 aria-hidden="true" />
-            <span>{experienceLabel}</span>
-            <bdi dir="ltr">2026 / 2027</bdi>
-          </a>
-          {sections.map(([url, a, b]) => (
-            <button key={url} onClick={() => go(url)}>
-              {ar ? a : b}
-            </button>
-          ))}
-          <div className="lights">
-            {modes.map(([m, Icon, a, b]) => (
-              <button
-                key={m}
-                aria-pressed={mode === m}
-                onClick={() => {
-                  choose(m);
-                  saveMode(m);
-                }}
-              >
-                <Icon />
-                {ar ? a : b}
-              </button>
-            ))}
-          </div>
-        </div>
-      </dialog>
       {opening && <Overture ar={ar} dismiss={dismiss} signed={signed} />}
     </section>
   );
 }
 
 import {seats} from "./Blocks";
-import "./menu.css";
 import "./seafront.css";
 
 import { useGalleryIntent } from "./galleryFlow";

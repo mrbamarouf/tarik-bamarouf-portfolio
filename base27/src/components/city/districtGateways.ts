@@ -54,20 +54,10 @@ function panel(group:T.Group,mat:T.Material,index:number,y:number,z:number,rever
   const mesh=new T.Mesh(geo,mat);mesh.position.set(0,y,z);mesh.rotation.y=reverse?Math.PI:0;group.add(mesh);
 }
 
-export function addDistrictGateways(stage:T.Group,m:Finishes){
-  const board=signAtlas();
-  // The heritage arch at 115 already exists. A pair of bilingual plaques
-  // on its approach and departure establish the two worlds.
-  function mount(at:number,name:string){
-    const p=point(at),root=new T.Group();
-    root.position.set(p.x,0,p.z);root.rotation.y=-bearing(at);
-    root.name=name;stage.add(root);
-    return {root,k:kit(root,m)};
-  }
-  {
+export function addHeritageGateway(root:T.Group,m:Finishes){
     // A real coral-stone entrance with a clear through-arch. Its directory
     // sits above the aperture, framed by traditional projecting timber bays.
-    const {root,k}=mount(-7,"Al Balad entrance");
+    const k=kit(root,m);
     const radius=3.55,spring=2.45,halfWidth=6.3;
     const sand=0xe5cdb0, trim=0xf4e0c3, timber=0x72503a;
     const outline=new T.Shape();
@@ -183,7 +173,25 @@ export function addDistrictGateways(stage:T.Group,m:Finishes){
       sign.position.set(0,7.85,face*1.015);sign.rotation.y=face===1?0:Math.PI;root.add(sign);
     }
     k.finish();
+}
+
+export function addDistrictGateways(stage:T.Group,m:Finishes){
+  const board=signAtlas();
+  // The heritage arch at 115 already exists. A pair of bilingual plaques
+  // on its approach and departure establish the two worlds.
+  function mount(at:number,name:string){
+    const p=point(at),root=new T.Group();
+    root.position.set(p.x,0,p.z);root.rotation.y=-bearing(at);
+    root.name=name;stage.add(root);
+    return {root,k:kit(root,m)};
   }
+  const entrance = new T.Group();
+  entrance.name = "Al Balad entrance";
+  const origin = point(-7);
+  entrance.position.set(origin.x, 0, origin.z);
+  entrance.rotation.y = -bearing(-7);
+  stage.add(entrance);
+  addHeritageGateway(entrance,m);
   {
     const {root,k}=mount(115,"Al Balad / Waterfront");
     panel(root,board,1,8.005,1.18,false,5.8,.76);
