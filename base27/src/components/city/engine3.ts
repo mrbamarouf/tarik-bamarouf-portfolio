@@ -16,6 +16,7 @@ import { makeSign } from "./signage5";
 import { roomUrl } from "./exposures5";
 import { frontage } from "./lens3";
 import { frameStorefronts, measureStorefront, type CameraPose, screenBounds } from "./framing";
+import { measureLandmarks, frameLandmarks } from "./landmarkFraming";
 import plans from "./streetMaps.json";
 import { residency } from "./streetDetail";
 import type { Tenant, camera } from "./route";
@@ -213,6 +214,7 @@ export function createWalk(
     return { index, at, shop, sign, maps, relief, spill, frame };
   });
   const frames = stores.map(s=>s.frame);
+  const landmarks=measureLandmarks(scene);
   let compiling = false,
     prepared = false;
   let lastFrame = 0,
@@ -287,8 +289,10 @@ export function createWalk(
       const completed=firstPaint;firstPaint=undefined;timings.prepare=interval(start);
       return completed;
     }
-    const framed = frameStorefronts(p, frames, w,h);
-    p = framed.pose;
+    const storefront=frameStorefronts(p,frames,w,h);
+    const landmark=frameLandmarks(storefront.pose,landmarks,w,h,p);
+    const framed={pose:landmark.pose,framing:landmark.framing??storefront.framing};
+    p=framed.pose;
     if (missingFinish) throw Error("City material unavailable");
     const now = performance.now(),
       elapsed = now - lastFrame;

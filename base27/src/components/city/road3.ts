@@ -1,5 +1,5 @@
 // Metres of native fore/aft scroll. The street starts at eye level.
-export const START = 0;
+export { START } from "./Blocks";
 export const districts = [
   { key: "al-balad", ar: "البلد", en: "Al Balad", at: 0 },
   { key: "waterfront", ar: "ممشى البحر", en: "Waterfront", at: 128 },

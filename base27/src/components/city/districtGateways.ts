@@ -5,7 +5,7 @@ import { point } from "./road3";
 import { bearing } from "./lens3";
 
 const names=[
- ["البلد","AL BALAD"],
+ ["البلد","AL-BALAD"],
  ["الواجهة البحرية","WATERFRONT"],
  ["الميناء","PORT"],
  ["الأبراج","BUSINESS DISTRICT"],
@@ -33,6 +33,20 @@ function signAtlas() {
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   return new T.MeshBasicMaterial({map,toneMapped:false});
 }
+// A dedicated wide nameplate fills the new entrance's upper timber lintel.
+function heritageSign() {
+  const canvas=typeof OffscreenCanvas!=="undefined"?new OffscreenCanvas(1536,256):document.createElement("canvas");
+  canvas.width=1536;canvas.height=256;
+  const c=canvas.getContext("2d") as CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D;
+  c.fillStyle="#172c27";c.fillRect(0,0,1536,256);
+  c.strokeStyle="#cfb181";c.lineWidth=5;c.strokeRect(12,12,1512,232);
+  c.fillStyle="#fcebd3";c.textAlign="center";c.textBaseline="middle";
+  c.direction="rtl";c.font='600 154px "Geeza Pro","Arial",sans-serif';c.fillText("البلد",1110,124,650);
+  c.direction="ltr";c.font="600 122px Arial,sans-serif";c.fillText("AL-BALAD",410,132,690);
+  c.fillRect(768,48,4,160);
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+  return new T.MeshBasicMaterial({map,toneMapped:false});
+}
 function panel(group:T.Group,mat:T.Material,index:number,y:number,z:number,reverse=false,w=6.8,h=1.1){
   const geo=new T.PlaneGeometry(w,h),uv=geo.getAttribute("uv");
   for(let i=0;i<uv.count;i++)uv.setY(i,(7-index+uv.getY(i)) / 8);
@@ -48,6 +62,56 @@ export function addDistrictGateways(stage:T.Group,m:Finishes){
     root.position.set(p.x,0,p.z);root.rotation.y=-bearing(at);
     root.name=name;stage.add(root);
     return {root,k:kit(root,m)};
+  }
+  {
+    // A real coral-stone entrance with a clear through-arch. Its directory
+    // sits above the aperture, framed by traditional projecting timber bays.
+    const {root,k}=mount(-7,"Al Balad entrance");
+    const radius=3.55,spring=2.45,halfWidth=6.3;
+    const sand=0xe5cdb0, trim=0xf4e0c3, timber=0x72503a;
+    const outline=new T.Shape();
+    outline.moveTo(-halfWidth,0);outline.lineTo(-halfWidth,8.5);
+    outline.lineTo(halfWidth,8.5);outline.lineTo(halfWidth,0);
+    outline.lineTo(radius,0);outline.lineTo(radius,spring);
+    outline.absarc(0,spring,radius,0,Math.PI,false);
+    outline.lineTo(-radius,0);outline.closePath();
+    const arch=new T.ExtrudeGeometry(outline,{depth:1.6,bevelEnabled:false,curveSegments:32});
+    arch.translate(0,0,-.8);
+    k.put(arch,m.limestone,sand,0,0,0,1,1,1);
+    k.box(0,8.51,0,13.04,.22,2.05,trim,m.stucco);
+    for(let i=-6;i<=6;i++){
+      k.box(i,8.86,0,.64,.58,1.72,sand,m.limestone);
+      k.box(i,9.18,0,.72,.095,1.83,trim,m.stucco);
+    }
+    for(const side of [-1,1]){
+      const x=side*5.15;
+      k.box(x,4.2,0,2.05,8.4,2.24,sand,m.limestone);
+      for(const y of [.27,2.45,4.85,8.28])k.box(x,y,0,2.3,.21,2.47,trim,m.stucco);
+      for(const face of [-1,1]){
+        // Recessed wooden lattice and carved cornices, built from repeated
+        // geometry using the same finishes as the historic street.
+        k.box(x,6.13,face*1.15,1.65,2.52,.38,timber,m.wood);
+        k.box(x,6.13,face*1.36,1.38,2.18,.055,0x263f39,m.plaster);
+        for(let i=-4;i<=4;i++)k.box(x+i*.15,6.13,face*1.405,.047,2.20,.085,timber,m.wood);
+        for(let i=-5;i<=5;i++)k.box(x,6.13+i*.18,face*1.44,1.40,.045,.065,0x9d7750,m.wood);
+        for(const y of [4.79,7.45])k.box(x,y,face*1.18,1.89,.15,.65,0x94704e,m.wood);
+        for(const y of [2.01,2.71])k.box(x,y,face*1.42,.35,.07,.36,0x56442c,m.metal);
+        k.box(x,2.36,face*1.42,.24,.59,.24,0xffd99c,m.warm);
+        k.glow(x,2.36,face*1.59,.92,.84);
+        k.box(side*(radius+.14),spring/2,face*.86,.28,spring,.19,trim,m.stucco);
+        for(let i=0;i<17;i++){
+          const a=(i+.5)*Math.PI/34;
+          k.box(side*3.69*Math.cos(a),spring+3.69*Math.sin(a),face*.86,.36,.31,.20,i%2?sand:trim,m.stucco,0,side*a);
+        }
+      }
+    }
+    const plate=heritageSign();
+    for(const face of [-1,1]){
+      k.box(0,7.85,face*.89,7.85,1.15,.22,0x24362e,m.wood);
+      const sign=new T.Mesh(new T.PlaneGeometry(7.64,1.07),plate);
+      sign.position.set(0,7.85,face*1.015);sign.rotation.y=face===1?0:Math.PI;root.add(sign);
+    }
+    k.finish();
   }
   {
     const {root,k}=mount(115,"Al Balad / Waterfront");

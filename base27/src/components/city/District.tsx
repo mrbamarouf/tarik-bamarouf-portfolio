@@ -57,7 +57,7 @@ export function District({
   useLayoutEffect(() => {
     // The head already preloads the correct scene. Wait for City to apply
     // the visitor's light preference before emitting an actual image URL.
-    if (startInWorker && !initial.current.distance) setShowArrival(true);
+    if (startInWorker && (initial.current.distance == null || initial.current.distance === START)) setShowArrival(true);
   }, [startInWorker]);
   useLayoutEffect(() => {
     const image = arrival.current;
@@ -136,7 +136,7 @@ export function District({
       if (worker && image?.complete && image.naturalWidth > 0)
         deadline = window.setTimeout(timeout, 15000);
       else timeout();
-    }, (initial.current.distance ? 50000 : 17500));
+    }, (initial.current.distance != null && initial.current.distance !== START ? 50000 : 17500));
     function present({ doors: visible, timings, pose, framing, stats }: WalkReply, frame: WalkFrame) {
       // Acknowledge the actual painted frame, not where the user has scrolled
       // in the meantime. This keeps the touch regions attached to their shops.
@@ -198,7 +198,7 @@ export function District({
     function render() {
       id = 0;
       if (disposed || !status.current.active || document.hidden || !w || !h) return;
-      const s = Math.min(END, Math.max(START, toRoad(scroll.scrollTop / stride + START)));
+      const s = Math.min(END, Math.max(START, toRoad(scroll.scrollTop / stride)));
       const p = camera(s, w, h); survey(p,w,h);
       if(lastNight!==status.current.night || Date.now()>=nextWeather){weather=weatherNow(status.current.night);lastNight=status.current.night;nextWeather=Date.now()+5000;}
       const frame: WalkFrame = {
@@ -396,19 +396,27 @@ export function District({
           {showArrival && (
             <picture>
               <source
+                media="(aspect-ratio < 2/5)"
+                srcSet={`/opening/first/gate-narrow-${night ? "night" : "day"}.webp`}
+              />
+              <source
+                media="(aspect-ratio >= 3/5) and (aspect-ratio < 1/1)"
+                srcSet={`/opening/first/gate-tablet-${night ? "night" : "day"}.webp`}
+              />
+              <source
                 media="(aspect-ratio < 1/1)"
-                srcSet={`/opening/first/upright-${night ? "night" : "day"}.webp`}
+                srcSet={`/opening/first/gate-upright-${night ? "night" : "day"}.webp`}
               />
               <source
                 media="(max-height: 504px)"
-                srcSet={`/opening/first/wide-${night ? "night" : "day"}.webp`}
+                srcSet={`/opening/first/gate-wide-${night ? "night" : "day"}.webp`}
               />
               <img
                 ref={arrival}
                 alt=""
                 decoding="async"
                 fetchPriority="high"
-                src={`/opening/first/landscape-${night ? "night" : "day"}.webp`}
+                src={`/opening/first/gate-landscape-${night ? "night" : "day"}.webp`}
                 onLoad={(event) => {
                   event.currentTarget.hidden = false;
                   event.currentTarget.dataset.ready = "true";

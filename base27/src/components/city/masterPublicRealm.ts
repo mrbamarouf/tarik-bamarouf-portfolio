@@ -77,11 +77,12 @@ function aircraft(k: Kit, m: Finishes, manager: T.LoadingManager) {
 }
 
 export function addPublicRealm(stage: T.Group, m: Finishes, manager: T.LoadingManager) {
-  function local(at: number,offset: number) {
+  function local(at: number,offset: number,name?:string) {
     const p=point(at), yaw=bearing(at);
     const group=new T.Group();
     group.position.set(p.x+offset*Math.cos(yaw),0,p.z+offset*Math.sin(yaw));
     group.rotation.y=-yaw;
+    if(name)group.name=name;
     stage.add(group);
     return kit(group,m);
   }
@@ -151,7 +152,9 @@ export function addPublicRealm(stage: T.Group, m: Finishes, manager: T.LoadingMa
     const z=15.2+i*.64;
     apron.box(d*2.67,.041,z,3.7,.019,.25,0xf3ede1,m.enamel);
   }
-  aircraft(apron,m,manager);
+  const plane=local(615,-21.8,"Saudi aircraft");
+  aircraft(plane,m,manager);
+  plane.finish();
   // Service ground unit and passenger steps are placed outside the wings.
   const {box,beam,put}=apron;
   box(-9.7,.44,-10.2,2.35,.7,2.6,0xe5e2d5,m.metal);
@@ -168,7 +171,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes, manager: T.LoadingMa
 
   // A modern open-span terminal concourse with curved standing-seam roof.
   // The aircraft apron is visible through the glazed facade.
-  const terminal=local(616,-37.7);
+  const terminal=local(616,-37.7,"Airport terminal");
   const span=43,depth=12.8,height=6.9;
   terminal.box(0,.08,0,depth,.16,span,0xcdc6b7,m.marble);
   terminal.box(-depth/2+.14,height/2,0,.18,height,span,0x7b9197,m.curtain);

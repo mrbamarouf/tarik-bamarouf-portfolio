@@ -2,7 +2,7 @@ import * as T from "three";
 import { bearing, type camera } from "./lens3";
 
 export type CameraPose = ReturnType<typeof camera>;
-type FrameBounds = { at: number; slug: string; corners: T.Vector3[]; center: T.Vector3; tower: boolean };
+export type FrameBounds = { at: number; slug: string; corners: T.Vector3[]; center: T.Vector3; tower: boolean };
 const smooth = T.MathUtils.smoothstep;
 
 // Measure the actual solid facade geometry once, before its transforms are
@@ -62,7 +62,7 @@ function compose(base: CameraPose, target: FrameBounds, w: number, h: number) {
   const portrait=w<h, center=target.center;
   const dx=base.x-center.x,dz=base.z-center.z;
   const radius=Math.hypot(dx,dz);
-  const distance=target.tower ? 16 : portrait ? 15 : 11;
+  const distance=target.tower ? (portrait ? 21 : 16) : portrait ? 17 : 11;
   const scale=Math.max(1,distance/Math.max(radius,.01));
   // Keep the lens low and in the public forecourt. Small setback changes
   // are eased by the walk path; projection, not a fixed crop, does the rest.
@@ -70,7 +70,7 @@ function compose(base: CameraPose, target: FrameBounds, w: number, h: number) {
   const forwardX=Math.sin(direction),forwardZ=-Math.cos(direction);
   const rightX=Math.cos(direction),rightZ=Math.sin(direction);
   function safePosition(x:number,z:number) {
-    const along=T.MathUtils.clamp((x-base.x)*forwardX+(z-base.z)*forwardZ,-8,3);
+    const along=T.MathUtils.clamp((x-base.x)*forwardX+(z-base.z)*forwardZ,portrait?-10:-8,3);
     const lateral=T.MathUtils.clamp((x-base.x)*rightX+(z-base.z)*rightZ,-3.65,3.65);
     return [base.x+along*forwardX+lateral*rightX,base.z+along*forwardZ+lateral*rightZ];
   }
@@ -103,11 +103,12 @@ function compose(base: CameraPose, target: FrameBounds, w: number, h: number) {
 export function frameStorefronts(base: CameraPose, frames: FrameBounds[], w: number,h: number) {
   // A single smooth window per approach. Adjacent tower windows meet and
   // blend without additive turns or interrupting native scroll.
+  const portrait=w<h;
   const active=frames.filter(f=>Math.abs(base.s-(f.at-9))<8);
   let weight=0, x=0,z=0,eye=0,yaw=0,pitch=0,focal=0;
   for(const f of active){
     const offset=Math.abs(base.s-(f.at-9));
-    const influence=1-smooth(offset,1,8);
+    const influence=1-smooth(offset,portrait?2.3:1,8);
     const target=compose(base,f,w,h);
     weight+=influence;
     x+=target.x*influence;z+=target.z*influence;eye+=target.eye*influence;

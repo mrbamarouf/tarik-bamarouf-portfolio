@@ -6,7 +6,7 @@ import { trip, selectTrip, fromRoad, toRoad, morePort, venues, operators, fork, 
 
 type Scene='invite'|'pier'|'port'|'port-return'|'stands'|'walk';
 function scene(s:number):Scene {
-  if(s<41)return 'invite';
+  if(s>=0&&s<41)return 'invite';
   if(s>=239&&s<=260)return 'pier';
   if(trip==='port'&&s>260&&s<304+morePort)return s>=277&&s<290+morePort?'port':'port-return';
   if(isStadiumShowcase(s))return 'stands';

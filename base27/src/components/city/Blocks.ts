@@ -33,6 +33,7 @@ export function stadiumScreenMix(s:number){
 }
 export function isStadiumShowcase(s:number){return s>=showcaseStart-.05&&s<=showcaseEnd+.05;}
 export const merge=378+morePort+moreStage;
+export const START=-31;
 const begin=251;
 let previous=0;
 export function selectTrip(which:Trip){trip=which==='port'?'port':'arena'}
@@ -46,8 +47,11 @@ export function restoreTrip(s:number, remembered?:Trip){
 // The waterfront is the default road. Both detours begin and end at
 // shared camera poses so walking backwards through them is continuous.
 const factor=2.18;
-export const toRoad=(s:number)=>s<=begin?s:s+Math.min((merge-begin)/factor,s-begin)*(factor-1);
-export const fromRoad=(s:number)=>s<=begin?s:s-Math.min(merge-begin,s-begin)*(1-1/factor);
+export const toRoad=(distance:number)=>{
+ const s=distance+START;
+ return s<=begin?s:s+Math.min((merge-begin)/factor,s-begin)*(factor-1);
+};
+export const fromRoad=(s:number)=>(s<=begin?s:s-Math.min(merge-begin,s-begin)*(1-1/factor))-START;
 type Key=[number,number,number,number,number,number];
 // Each pose in the local frame is [walk distance, along the coast, inland,
 // elevation, heading, pitch]. Positive heading turns toward the stadium.
@@ -118,9 +122,12 @@ function itinerary(m:number,way:Trip){
   plaza(359+b,0,51,35+15*m,half,-.82);
   plaza(362+b,2,35,69+47*m,1.66,-1.29);
   plaza(365+b,7,25,66+39*m,1.79,-1.19);
-  plaza(369+b,23,7,48+14*m,1.38,-.72);
-  plaza(372+b,32,0,20+5*m,.35,-.22);
-  plaza(376+b,42,0,3.25,.04,.045);
+  // Complete the aerial turn above the open plaza, then descend on its
+  // centreline with a full, ground-level approach to the business gate.
+  plaza(368+b,9,9,39+15*m,1.14,-.68);
+  plaza(371+b,12,0,5.8,.12,.015);
+  plaza(373+b,18,0,2.32,0,.10);
+  plaza(375+b,29,0,2.16,0,.115);
  }
  plaza(378+b,45+b,0,2.12,0,.115);
  plaza(384+b,51+b,0,1.79,0,.141);

@@ -1,6 +1,5 @@
 import * as T from "three";
-import { point, type Zone } from "./road3";
-import { bearing } from "./lens3";
+import type { Zone } from "./road3";
 import { textureLoader } from "./textureLoader";
 import plans from "./streetMaps.json";
 
@@ -89,20 +88,8 @@ export function createBrandDirectories(
   }
 
   function addStreetDirectories(street:T.Group) {
-    // A compact suspended plaque at the entrance to the old quarter.
-    // Its supports are on the two forecourts, never in the central walk.
-    const start=point(20),yaw=bearing(20);
-    const monument=new T.Group();
-    monument.position.set(start.x,0,start.z);
-    monument.rotation.y=-yaw;
-    street.add(monument);
-    for(const side of [-1,1]){
-      box(monument,bronze,side*5.15,.18,0,.42,.36,.42);
-      box(monument,backing,side*5.15,2.5,0,.13,4.95,.13);
-      box(monument,bronze,side*5.15,4.97,0,.23,.13,.23);
-    }
-    box(monument,bronze,0,4.94,0,10.5,.075,.08);
-    mount(monument,"al-balad",0,4.35,.055,4.55,1.11);
+    const entrance=street.getObjectByName("Al Balad entrance");
+    if(entrance)mount(entrance,"al-balad",0,6.73,1.04,7.65,1.27);
     const heritage=street.getObjectByName("Al Balad / Waterfront");
     if(heritage) {
       const a=mount(heritage,"waterfront",0,6.75,1.22,5.2,1.05);
