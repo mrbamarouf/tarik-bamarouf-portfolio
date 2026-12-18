@@ -376,6 +376,19 @@ export function workshop(scene: T.Scene, street: Loader, hall: Loader) {
   ) => piece("o", ball, p, x, y, z, w, h, d, tint);
   const tile = (x: number, y: number, z: number, w: number, h: number, p: Paint, tint = 0xffffff) =>
     piece("f", plane, p, x, y, z, w, h, 1, tint);
+  // The joinery is a matched pair. Keep a single material and cut the
+  // UVs at the meeting stile so each hinge carries just its own leaf.
+  function doorLeaf(side: number) {
+    const key = side < 0 ? "leftLeaf" : "rightLeaf";
+    const leaf = shape(key, () => {
+      const g = plane.clone();
+      const uv = g.getAttribute("uv");
+      for (let i = 0; i < uv.count; i++)
+        uv.setX(i, 0.5 * (uv.getX(i) + (side > 0 ? 1 : 0)));
+      return g;
+    });
+    piece(key, leaf, "door", -side * 0.476, 1.46, 0.067, 0.95, 2.92, 1);
+  }
   const disc = (x: number, y: number, z: number, w: number, h: number, p: Paint, tint = 0xffffff) =>
     local(x, y, z, 0, () => tile(0, 0, 0, w, h, p, tint), -pi / 2);
   const shade = (x: number, y: number, z: number, w: number, h: number) =>
@@ -531,6 +544,7 @@ export function workshop(scene: T.Scene, street: Loader, hall: Loader) {
     disc,
     shade,
     caption,
+    doorLeaf,
     local,
     canvas,
     material,

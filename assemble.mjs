@@ -94,7 +94,7 @@ html:has(.house-viewport canvas[data-fitted],.house-fallback)::view-transition-o
 </style>`;
 for(const name of ['played','classic','city','arrival-played']){
  const page=target+'/_'+name+'.html';
- writeFileSync(page,read(page).replace('</head>',preloadArabic+(name==='arrival-played'?returnTransition:name==='played'||name==='classic'?sharedTransition:'')+((name==='city'||name==='arrival-played')?earlyPlaza+earlyWorker+recoveryScript:'')+'</head>'));
+ writeFileSync(page,read(page).replace('</head>',preloadArabic+(name==='arrival-played'?returnTransition:sharedTransition)+((name==='city'||name==='arrival-played')?earlyPlaza+earlyWorker+recoveryScript:'')+'</head>'));
 }
 for(const dep of Object.keys(json('package.json').dependencies)){
  cpSync('node_modules/'+dep+'/LICENSE',target+'/licenses/'+dep.split('/').pop()+'.txt');

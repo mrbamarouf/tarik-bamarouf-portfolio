@@ -288,8 +288,13 @@ export function plaza(group: T.Group, k: Kit, f: Craft) {
     shutters.push(door);
     k.zone(door, () => {
       box(-dir * 0.476, 1.46, 0, 0.95, 2.92, 0.131, "wood");
-      tile(-dir * 0.476, 1.46, 0.067, 0.95, 2.92, "door");
-      cylinder(-dir * 0.072, 1.37, 0.105, 0.021, 0.37, "gold");
+      k.doorLeaf(dir);
+      const pull = -dir * 0.89;
+      cylinder(pull, 1.493, 0.119, 0.016, 0.376, "gold");
+      for (const y of [1.305, 1.681]) {
+        orb(pull, y, 0.074, 0.035, 0.041, 0.016, "bronze");
+        beam([pull, y, 0.067], [pull, y, 0.122], 0.017, "gold");
+      }
     });
   }
   return shutters;

@@ -105,7 +105,7 @@ export function District({
       disposed = false,
       focus = initial.current.focus;
     let recovering=false, initialized=false;
-    let lastReply=performance.now(), activeTime=0, lastCheck=lastReply;
+    let pendingMs=0, activeTime=0, lastCheck=performance.now();
     let w = 0,
       h = 0;
     let weather=weatherNow(status.current.night),lastNight=status.current.night;
@@ -157,7 +157,10 @@ export function District({
       lastCheck=now;
       if(disposed||recovering||document.hidden||!status.current.active)return;
       activeTime+=step;silentMs+=step;
-      if(worker && (!initialized || pending) && now-lastReply>4500){
+      // A delayed main-thread timer is not proof of a dead worker. Count
+      // only visible polling intervals and reset on actual worker progress.
+      pendingMs = worker && (!initialized || pending) ? pendingMs + step : 0;
+      if(worker && pendingMs>4500){
         fail(new Error(initialized?"Worker frame acknowledgement timed out":"Worker initialization timed out"));return;
       }
       if(!canvas.dataset.fitted&&(silentMs>(attempt.main?12500:15000)||activeTime>30000))
@@ -258,7 +261,7 @@ export function District({
           return;
         }
         pending = frame;
-        lastReply=performance.now();
+        pendingMs=0;
         try{worker.postMessage(frame)}catch(error){fail(error)}
       } else if (boot) {
         if (status.current.tracing) return;
@@ -296,7 +299,7 @@ export function District({
     size();
     scroll.addEventListener("scroll", queue, { passive: true });
     function visibilityChanged(){
-      lastCheck=lastReply=performance.now();
+      lastCheck=performance.now();pendingMs=0;
       if(!document.hidden)queue();
     }
     document.addEventListener("visibilitychange", visibilityChanged);
@@ -320,13 +323,13 @@ export function District({
         worker.onmessage = ({ data }: MessageEvent<WalkReply>) => {
           if (disposed || recovering || !worker) return;
           if (data.error) {fail(data.error);return;}
-          if(data.progress){progress();return;}
-          if(data.initialized){initialized=true;lastReply=performance.now();queue();return;}
+          if(data.progress){pendingMs=0;progress();return;}
+          if(data.initialized){initialized=true;pendingMs=0;queue();return;}
           if (data.wake) {
             queue();
             return;
           }
-          lastReply=performance.now();
+          pendingMs=0;
           if (pending) present(data, pending);
           pending = undefined;
           if (queued) {
