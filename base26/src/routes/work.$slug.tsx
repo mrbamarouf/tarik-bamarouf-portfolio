@@ -229,7 +229,7 @@ type ProjectData = {
 };
 
 const SITE_URL = "https://tarikbamarouf.com";
-const PROJECT_EARLY_GALLERY_IMAGE_COUNT = 2;
+const PROJECT_EARLY_GALLERY_IMAGE_COUNT = 1;
 const LEGACY_PROJECT_SLUGS: Record<string, string> = {
   "maison-elan": "couture-experience",
 };
@@ -2434,6 +2434,7 @@ function ProjectDetail() {
                         alt={g.title}
                         className={`absolute inset-0 w-full h-full ${imageFitClass}`}
                         loading={i < PROJECT_EARLY_GALLERY_IMAGE_COUNT ? "eager" : "lazy"}
+                        fetchPriority="low"
                         decoding="async"
                         sizes={PROJECT_GALLERY_IMAGE_SIZES}
                       />

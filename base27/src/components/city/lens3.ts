@@ -31,7 +31,7 @@ export function camera(s: number, w: number, h: number) {
   const origin = point(s),
     forward = bearing(s + 3);
   let yaw = forward;
-  for (const plot of plots) {
+  if(portrait) for (const plot of plots) {
     if (!plot.slug || plot.level) continue;
     const gap = plot.at - s;
     if (gap < 0 || gap > 19) continue;
@@ -39,7 +39,7 @@ export function camera(s: number, w: number, h: number) {
     const direction = Math.atan2(front.x - origin.x, origin.z - front.z);
     // Frame one shop at a time without changing walking speed or grabbing scroll.
     const attention = blend(gap / 8.8) * blend((19 - gap) / 10);
-    yaw += (direction - forward) * attention * (portrait ? 0.91 : 0.56);
+    yaw += (direction - forward) * attention * 0.91;
   }
   const reveal = blend((s - 105) / 9) * blend((129 - s) / 12);
   const skyline = blend((s - 211) / 18) * blend((243 - s) / 12);
@@ -62,7 +62,7 @@ export function camera(s: number, w: number, h: number) {
     flight,
     x: origin.x,
     z: origin.z,
-    eye: 1.79 + 1.45 * skyline,
+    eye: 1.79 + (portrait ? 1.45 * skyline : 0),
     yaw,
     pitch,
     focal,

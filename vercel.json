@@ -1,1 +1,11 @@
-{"framework":null,"buildCommand":"npm run build","installCommand":"echo Installing pinned dependencies for each experience during build","outputDirectory":null}
+{
+  "framework": null,
+  "buildCommand": "npm run build",
+  "installCommand": "echo Installing pinned dependencies for each experience during build",
+  "outputDirectory": null,
+  "git": {
+    "deploymentEnabled": {
+      "release/portfolio-unified-2026-12-19": false
+    }
+  }
+}

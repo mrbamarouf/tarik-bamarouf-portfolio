@@ -144,6 +144,8 @@ export function buildHouse(scene: T.Scene, street: Loader, inner: Loader) {
     const { x, z, yaw } = entries[r];
     target(r, x, landing + 1.91, z, yaw ? 0.45 : 3.68, 3.82, yaw ? 3.68 : 0.45);
   }
+  const moonlight = new T.Color(0x8aaaf2);
+  let nextUpload=0;
   let prior = -1;
   return {
     light,
@@ -174,7 +176,7 @@ export function buildHouse(scene: T.Scene, street: Loader, inner: Loader) {
       });
       const intensity = n * (1 - indoor);
       ambient.intensity = 1.69 - 0.9 * intensity + indoor * 0.16 + light.flash.value;
-      ambient.color.set(0xfffaf8).lerp(new T.Color(0x8aaaf2), intensity);
+      ambient.color.set(0xfffaf8).lerp(moonlight, intensity);
       sun.intensity = (1 - indoor) * (2.13 - 1.92 * n) * (1 - 0.48 * light.clouds.value);
       chandelier.intensity = 28 * indoor;
       fill.intensity = indoor * 18;
@@ -189,7 +191,13 @@ export function buildHouse(scene: T.Scene, street: Loader, inner: Loader) {
       }
     },
     prewarm(renderer: T.WebGLRenderer) {
-      for (const texture of kit.textures) if (texture.image) renderer.initTexture(texture);
+      // Stage the indoor mip chains across frames after arrival.
+      const end=Math.min(kit.textures.length,nextUpload+2);
+      while(nextUpload<end){
+        const texture=kit.textures[nextUpload++];
+        if(texture.image)renderer.initTexture(texture);
+      }
+      return nextUpload===kit.textures.length;
     },
     dispose() {
       mirror.dispose();

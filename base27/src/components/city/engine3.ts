@@ -1,4 +1,5 @@
 import * as T from "three";
+import { decodeRelief } from "./decodeRelief";
 import {startupAsset,cancelStartupAssets,warmStartupAssets} from "./startupAssets";
 import { textureLoader, textureUpgrades } from "./textureLoader";
 import { START, END } from "./road3";
@@ -119,24 +120,7 @@ export function createWalk(
         if(bytes.length!==expected)throw Error("Incomplete relief");
         return bytes;
       },controller.signal);
-      const data = new ArrayBuffer(packed.length);
-      const bytes = new Uint8Array(data);
-      // Inverse of the offline lane packing, once before the first frame.
-      for (const { offset, count } of Object.values(plans.bays)) {
-        let at = offset;
-        for (const [stride, size] of [
-          [6, count * 6],
-          [3, count * 3],
-          [3, count * 3],
-          [24, count * 8],
-        ]) {
-          const base = at;
-          for (let i = 0; i < stride; i++) {
-            let prev = 0;
-            for (let j = i; j < size; j += stride) bytes[base + j] = prev += packed[at++];
-          }
-        }
-      }
+      const data = decodeRelief(packed, Object.values(plans.bays));
       if (stopped) return;
       for (const store of stores) {
         store.relief(data);
@@ -171,7 +155,9 @@ export function createWalk(
       const job=regionalJobs[i];
       // A generous horizon keeps these small assets ready before the model
       // is in view; direct deep links start their own region immediately.
-      if(Math.abs(job.at-s)>155)continue;
+      const lead=Math.min(65,Math.abs(velocity)*1.25);
+      const approaching=(job.at-s)*velocity>0;
+      if(Math.abs(job.at-s)>155+(approaching?lead:0))continue;
       regionalJobs.splice(i,1);
       job.load();
     }

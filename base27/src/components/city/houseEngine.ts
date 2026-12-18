@@ -117,6 +117,7 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
     textureLoader(manager, undefined, false),
     textureLoader(rooms, undefined, false),
   );
+  const projected = new T.Vector3();
   const targets = villa.targets;
   const corners = Object.fromEntries(
     Object.entries(targets).map(([id, box]) => [id, screenCorners(box)]),
@@ -180,8 +181,8 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
     villa.update(s, houseJourney, frame.cityReady, pose, destination === "city");
     if (!loaded || (!roomsReady && houseJourney && s > 21)) return {};
     if (roomsReady && !uploaded && prepared && !first) {
-      villa.prewarm(renderer);
-      uploaded = true;
+      uploaded = villa.prewarm(renderer);
+      if(!uploaded)wake();
     }
     if (!prepared) {
       if (!compiling) {
@@ -230,7 +231,7 @@ export function createHouse(canvas: HTMLCanvasElement | OffscreenCanvas, wake: (
         b = 0,
         valid = true;
       for (const p of points) {
-        const v = p.clone().project(camera);
+        const v = projected.copy(p).project(camera);
         if (v.z > 1 || v.z < -1) {
           valid = false;
           break;

@@ -287,7 +287,12 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
       indoor.visible=near||(_s>=295+morePort&&_s<=385+morePort+moreStage);
       for(const {kit} of parts) kit.root.visible=true;
       const approach=_s>=295+morePort&&_s<=385+morePort+moreStage;
-      for(const {mesh,box,stadium} of views)mesh.visible=stadium&&approach||frustum.intersectsBox(box);
+      // Street-level harbour fittings cannot be seen through the
+      // old-town facades. Keep the stadium and skyline silhouettes.
+      const horizon=185+240*T.MathUtils.smoothstep(-pos.z,55,125);
+      for(const {mesh,box,stadium} of views)
+        mesh.visible=(stadium&&approach)||(frustum.intersectsBox(box)&&
+          (pos.y>=8||stadium||box.max.y>16||box.distanceToPoint(pos)<horizon));
     }
     updateScreen(_s);
     if(tone===night)return;

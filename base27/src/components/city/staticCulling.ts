@@ -4,15 +4,19 @@ import * as T from "three";
 // street is rigid. Cache world bounds once after all transforms are frozen,
 // then test those bounds separately for the eye and the mirrored camera.
 export function cullStaticBatches(scene: T.Scene, groups: T.Group[]) {
-  const bounds: { mesh: T.Mesh; box: T.Box3 }[] = [];
+  const bounds: { mesh: T.Mesh; box: T.Box3; limit: number }[] = [];
   for (const group of groups) {
     group.traverse((object) => {
-      if (!(object instanceof T.InstancedMesh) || !object.frustumCulled || object.children.length)
+      if (!(object instanceof T.Mesh) || !object.frustumCulled || object.children.length || object instanceof T.SkinnedMesh || object.morphTargetInfluences)
         return;
-      if (!object.boundingBox) object.computeBoundingBox();
-      const box = object.boundingBox!.clone().applyMatrix4(object.matrixWorld);
+      const shape=object instanceof T.InstancedMesh?object:object.geometry;
+      if(!shape.boundingBox)shape.computeBoundingBox();
+      const box=shape.boundingBox!.clone().applyMatrix4(object.matrixWorld);
       if (box.isEmpty()) return;
-      bounds.push({ mesh: object, box: box.expandByScalar(0.005) });
+      // Leave the horizon and tall landmarks intact. At street level
+      // skip only distant low batches behind the market walls or fog.
+      const limit=box.max.y<13?185:box.max.y<24?315:440;
+      bounds.push({ mesh: object, box: box.expandByScalar(0.005), limit });
     });
   }
   const frustum = new T.Frustum();
@@ -25,10 +29,13 @@ export function cullStaticBatches(scene: T.Scene, groups: T.Group[]) {
     frustum.setFromProjectionMatrix(
       clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
-    for (const { mesh, box } of bounds) {
-      if (!mesh.visible || (updating && mesh.castShadow) || !mesh.layers.test(camera.layers))
+    const high=Math.abs(camera.position.y)>8;
+    const opening=T.MathUtils.smoothstep(-camera.position.z,55,125);
+    for (const { mesh, box, limit } of bounds) {
+      if (!mesh.visible || !mesh.layers.test(camera.layers))
         continue;
-      if (!frustum.intersectsBox(box)) {
+      if ((!(updating && mesh.castShadow) && !frustum.intersectsBox(box)) ||
+          (!high && box.distanceToPoint(camera.position)>limit+opening*Math.max(0,365-limit))) {
         mesh.visible = false;
         hidden.push(mesh);
       }

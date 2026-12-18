@@ -33,6 +33,7 @@ export function District({
   enter,
 }: Props) {
   const road = useRef<HTMLDivElement>(null);
+  const extent = useRef<HTMLDivElement>(null);
   const pointer = useRef({ x: 0, y: 0, s: 0, cancel: false });
   const initial = useRef(visit),
     status = useRef({ night, active, tracing }),
@@ -68,7 +69,7 @@ export function District({
     // Restore the last frame the visitor actually saw. An inert scroller can
     // still receive momentum from the gesture that preceded opening a shop.
     if (active && !status.current.active && road.current && live.current.top != null)
-      road.current.scrollTo({ top: live.current.top, behavior: "instant" });
+      road.current.scrollTo({ top: live.current.distance==null?live.current.top:fromRoad(live.current.distance)*stride, behavior: "instant" });
     status.current = { night, active, tracing };
     if (active) invalidate.current();
     else cancelThunder();
@@ -166,6 +167,7 @@ export function District({
       if(!canvas.dataset.fitted&&(silentMs>(attempt.main?12500:15000)||activeTime>30000))
         fail(new Error("City preparation timed out"));
     },250);
+    let lastWeather: typeof weather | undefined;
     function present({ doors: visible, timings, pose, framing, stats, weather: paintedWeather }: WalkReply, frame: WalkFrame) {
       // Acknowledge the actual painted frame, not where the user has scrolled
       // in the meantime. This keeps the touch regions attached to their shops.
@@ -196,8 +198,10 @@ export function District({
       stage.dataset.camera = JSON.stringify(painted);
       stage.dataset.sheltered=String(Boolean((painted as {inGallery?:boolean}).inGallery));
       const visibleWeather=paintedWeather ?? frame.weather;
-      stage.dataset.weather=visibleWeather.kind;
-      stage.dataset.weatherState=JSON.stringify(visibleWeather);
+      if(stage.dataset.weather!==visibleWeather.kind)stage.dataset.weather=visibleWeather.kind;
+      if(lastWeather!==visibleWeather)
+        stage.dataset.weatherState=JSON.stringify(visibleWeather);
+      lastWeather=visibleWeather;
       stage.dataset.lightning=String(frame.lightning);
       if(stats)stage.dataset.renderStats=JSON.stringify(stats);
       stage.dataset.distance = painted.s.toFixed(4);
@@ -236,11 +240,18 @@ export function District({
         focus = undefined;
       }
     }
+    let lengthFor=trip;
     function render() {
       id = 0;
       if (disposed || recovering || !status.current.active || document.hidden || !w || !h) return;
       const s = Math.min(END, Math.max(START, toRoad(scroll.scrollTop / stride)));
       const p = camera(s, w, h); survey(p,w,h);
+      // Entering or reversing out of the optional pier changes only
+      // the remaining walk length. Avoid a React render per scroll.
+      if(trip!==lengthFor){
+        lengthFor=trip;
+        if(extent.current)extent.current.style.height=fromRoad(END)*stride+"px";
+      }
       if(lastNight!==status.current.night || Date.now()>=nextWeather){weather=weatherNow(status.current.night);lastNight=status.current.night;nextWeather=Date.now()+5000;}
       const frame: WalkFrame = {
         portal:preview.current?portal.current:undefined,
@@ -288,16 +299,30 @@ export function District({
       if (!disposed && !recovering && !id) id = requestAnimationFrame(render);
     }
     function size() {
+      const address=w&&h?toRoad(scroll.scrollTop/stride):initial.current.distance??START;
       w = stage.clientWidth;
       h = stage.clientHeight;
+      if(!w||!h)return;
+      fitRoad(w,h);
+      lengthFor=trip;
+      if(extent.current)extent.current.style.height=fromRoad(END)*stride+"px";
+      scroll.scrollTop=fromRoad(address)*stride;
       queue();
     }
     invalidate.current = queue;
-    restoreTrip(initial.current.distance ?? START, (initial.current as any).districtPath); scroll.scrollTop=fromRoad(initial.current.distance ?? START)*stride;
+    restoreTrip(initial.current.distance ?? START, (initial.current as any).districtPath);
     const obs = new ResizeObserver(size);
     obs.observe(stage);
     size();
-    scroll.addEventListener("scroll", queue, { passive: true });
+    // Scroll events are already display-synchronised. Avoid losing a
+    // second refresh interval when the previous worker frame just finished.
+    function moved(){
+      if(!worker || !initialized){queue();return}
+      if(pending){queued=true;return}
+      if(id)cancelAnimationFrame(id);
+      render();
+    }
+    scroll.addEventListener("scroll", moved, { passive: true });
     function visibilityChanged(){
       lastCheck=performance.now();pendingMs=0;
       if(!document.hidden)queue();
@@ -356,7 +381,7 @@ export function District({
       disposed = true;
       window.clearInterval(watchdog);
       obs.disconnect();
-      scroll.removeEventListener("scroll", queue);
+      scroll.removeEventListener("scroll", moved);
       window.clearInterval(weatherTimer);
       cancelThunder();
       canvas.removeEventListener("webglcontextlost", contextLost);
@@ -473,10 +498,10 @@ export function District({
         </div>
         <SignatureEnd ar={ar} />
       </div>
-      <div aria-hidden style={{ height: fromRoad(END)*stride }} />
+      <div ref={extent} aria-hidden />
     </div>
   );
 }
 
 import {Seafront} from "./Seafront";
-import {isStorefront,survey,restoreTrip,trip,fromRoad,toRoad,businessGateAt} from "./Blocks";
+import {isStorefront,survey,restoreTrip,fitRoad,trip,fromRoad,toRoad,businessGateAt} from "./Blocks";

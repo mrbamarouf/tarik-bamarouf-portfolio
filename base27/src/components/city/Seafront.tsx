@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { targetBounds, rayHitsTarget } from './districtTargets';
 import type { CameraPose } from './framing';
 import { ArrowUp, ArrowUpLeft, ArrowUpRight, CornerDownLeft } from 'lucide-react';
-import { trip, selectTrip, fromRoad, toRoad, morePort, venues, operators, fork, pier, quay, projectCount, stadiumProjectAt, isStadiumShowcase } from './Blocks';
+import { trip, selectTrip, fromRoad, morePort, venues, operators, pier, portEntrance, projectCount, stadiumProjectAt, isStadiumShowcase } from './Blocks';
 
 type Scene='pier'|'port'|'port-return'|'stands'|'walk';
 function scene(s:number):Scene {
@@ -17,14 +17,14 @@ export function Seafront({ar,active,enter}:{ar:boolean;active:boolean;enter:(slu
   const [selected,setSelected]=useState(venues[0]);
   const [moving,travel]=useState(false),cancel=useRef<()=>void>(()=>{});
   const currentRef=useRef<Scene>('walk');
-  function go(at:number,duration:number,port=false){
+  function go(at:number,port=false){
     const walk=root.current?.closest<HTMLElement>('.walk');
     if(!walk)return;
     cancel.current();choose(false);
     const stride=Number(walk.dataset.stride)||64,from=walk.scrollTop;
-    const start=toRoad(from/stride);
-    if(port)selectTrip('port');
+    if(port)selectTrip("port");
     const goal=fromRoad(at)*stride;
+    const duration=Math.max(850,Math.abs(goal-from)/stride*112);
     if(matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(goal-from)<2){walk.scrollTop=goal;return;}
     const events=['pointerdown','wheel','keydown','touchstart'];
     let id=0,clock=0,last=performance.now();
@@ -39,18 +39,17 @@ export function Seafront({ar,active,enter}:{ar:boolean;active:boolean;enter:(slu
       clock+=Math.min(145,Math.max(0,now-last));last=now;
       const t=Math.min(1,clock/duration);
       if(t>=1){walk!.scrollTop=goal;stop();return;}
-      walk!.scrollTop=fromRoad(start+(at-start)*(.5-.5*Math.cos(t*Math.PI)))*stride;
+      walk!.scrollTop=from+(goal-from)*(.5-.5*Math.cos(t*Math.PI));
       id=requestAnimationFrame(tick);
     }
     id=requestAnimationFrame(tick);
   }
   function leave(){
-    const s=Number(root.current?.parentElement?.dataset.distance)||fork;
-    go(pier,Math.min(3900,Math.max(1120,Math.abs(s-pier)*63)));
+    go(pier);
   }
   function continueWalk(){
     selectTrip('arena');
-    go(268,1050);
+    go(268);
   }
   useLayoutEffect(()=>{
     const viewport=root.current?.parentElement,walk=viewport?.closest<HTMLElement>('.walk');
@@ -109,11 +108,11 @@ export function Seafront({ar,active,enter}:{ar:boolean;active:boolean;enter:(slu
   return <div ref={root} className="district-access" data-scene={current} dir={ar?'rtl':'ltr'} hidden={!active||moving}>
     {current==='pier'&&<>
       <nav className="quay-fork" aria-label={ar?'الميناء أو متابعة الجولة':'Enter the port or continue'} dir="ltr">
-        <button data-route="port" onClick={()=>go(quay,3820,true)}><ArrowUpLeft/><span><bdi>{ar?'الميناء':'Port'}</bdi><small dir={ar?'rtl':'ltr'}>{projectCount(operators.length,ar)}</small></span></button>
+        <button data-route="port" onClick={()=>go(portEntrance,true)}><ArrowUpLeft/><span><bdi>{ar?'الميناء':'Port'}</bdi><small dir={ar?'rtl':'ltr'}>{projectCount(operators.length,ar)}</small></span></button>
         <button data-route="continue" onClick={continueWalk}><ArrowUp/><bdi>{ar?'متابعة الجولة':'Continue'}</bdi></button>
       </nav>
-      <button data-marker="" data-physical="marker" className="physical-door" aria-label={ar?'لوحة الميناء':'Port sign'} tabIndex={-1} onClick={e=>physical(e,'marker',()=>go(quay,3820,true))}/>
-      <button data-physical="pier" className="physical-door" aria-label={ar?'دخول الميناء':'Enter port'} tabIndex={-1} onClick={e=>physical(e,'pier',()=>go(quay,3820,true))}/>
+      <button data-marker="" data-physical="marker" className="physical-door" aria-label={ar?'لوحة الميناء':'Port sign'} tabIndex={-1} onClick={e=>physical(e,'marker',()=>go(portEntrance,true))}/>
+      <button data-physical="pier" className="physical-door" aria-label={ar?'دخول الميناء':'Enter port'} tabIndex={-1} onClick={e=>physical(e,'pier',()=>go(portEntrance,true))}/>
     </>}
     {current==='port'&&!show&&<button className="physical-door" data-physical="port" data-door={operators.length===1?operators[0].slug:undefined} aria-label={portCaption} tabIndex={-1} onClick={e=>physical(e,'port',portProject)}/>}
     {(current==='port'||current==='port-return')&&!show&&<div className="place-controls">

@@ -35,24 +35,17 @@ export function isStadiumShowcase(s:number){return s>=showcaseStart-.05&&s<=show
 export const merge=378+morePort+moreStage;
 export const businessGateAt=369+morePort+moreStage;
 export const START=-31;
-const begin=251;
+export const portEntrance=263.5;
+const begin=227;
 let previous=0;
 export function selectTrip(which:Trip){trip=which==='port'?'port':'arena'}
 export function restoreTrip(s:number, remembered?:Trip){
  trip='arena';previous=s;
- if(s<239||s>=merge)return;
+ if(s<239)return;
  if(remembered){selectTrip(remembered);return}
  const hash=typeof window!=='undefined'?window.location.hash:'';
  if(operators.some(x=>hash==='#door-'+x.slug))trip='port';
 }
-// The waterfront is the default road. Both detours begin and end at
-// shared camera poses so walking backwards through them is continuous.
-const factor=2.18;
-export const toRoad=(distance:number)=>{
- const s=distance+START;
- return s<=begin?s:s+Math.min((merge-begin)/factor,s-begin)*(factor-1);
-};
-export const fromRoad=(s:number)=>(s<=begin?s:s-Math.min(merge-begin,s-begin)*(1-1/factor))-START;
 type Key=[number,number,number,number,number,number];
 // Each pose in the local frame is [walk distance, along the coast, inland,
 // elevation, heading, pitch]. Positive heading turns toward the stadium.
@@ -71,28 +64,32 @@ const half=Math.PI/2;
 function itinerary(m:number,way:Trip){
  const a=morePort,b=moreStage, A=59+a;
  const nodes:Key[]=[
-  [227,-41,0,1.9,.03,.115],
+  [227,-47,0,1.9,.03,.115],
   [238,-23,1.6,2.45,-.126,.064],
   [242,-15,3.6,2.6,-.395,.046],
   [246,-7.72,5.4,2.76,-.866,.012],
   [251,-1.94,9.7,3.01,-1.331,.019],
-  [256,-.12,10.1,3.21,-1.441,.008],
-  [260,0,9.94,3.2,-1.448,.006],
+  [256,-.48,10.2,3.21,-1.441,.008],
+  [260,0,9.4,3.2,-1.448,.006],
+  [261,0,8.5,3.2,-1.448,.006],
  ];
  const plaza=(at:number,x:number,z:number,y:number,heading:number,pitch:number)=>nodes.push([at+a,x+A,z,y,heading,pitch]);
  if(way==='port'){
   nodes.push(
-   [264,0,-7,5.45,-half,-.062],
-   [268,-.32,-26+4*m,6.35,-1.601,-.061],
-   [272,-.8,-40,10,-1.612,-.121],
-   [275,-1.2,-51,13.6,-1.61,-.225],
-   [278,1,-60+6*m,6.81,-1.378,-.135],
-   ...operators.map((_,i)=>[282+i*bayPitch,4.8+i*bayPitch,-68.4+5.83*m,2.28+.56*m,-1.551,.116-.078*m] as Key),
-   [285+a,5+a,-68.45+5.95*m,2.28+.56*m,-half,.116-.078*m],
-   [289+a,4+a,-58+5*m,5.3,-1.417,-.12],
-   [293+a,0,-41,8,-.735,-.101],
-   [297+a,4.25,-20,8.2,.29,-.035],
-   [300+a,20+a,-6-10*m,8.84,.881,-.042]
+   [264,0,-7,1.79,-half,.026],
+   [268,0,-26,1.79,-half,.03],
+   [272,0,-40,1.79,-half,.04],
+   [275,.35,-51,1.79,-1.49,.05],
+   [278,1.38,-59+3*m,1.79,-1.38,.07],
+   ...operators.map((_,i)=>[282+i*bayPitch,4.8+i*bayPitch,-68.4+5.83*m,1.79+.72*m,-1.551,.17-.11*m] as Key),
+   [285+a,4.4+a,-67.9+5.83*m,1.79+.72*m,-1.526,.17-.11*m],
+   [289+a,1.3,-58+3*m,1.79,-1.38,.064],
+   [293+a,0,-41,1.79,.14,.03],
+   [296+a,0,-22,1.79,1.21,.045],
+   // Stay on the centreline until clear of the rail and port marker.
+   [298+a,0,-4,1.79,1.11,.075],
+   [299+a,3,1.2,1.79,.42,.075],
+   [300+a,20+a,1.2-2*m,1.79,.66,.09]
   );
  }else{
   nodes.push(
@@ -133,13 +130,78 @@ function itinerary(m:number,way:Trip){
  }
  plaza(378+b,45+b,0,2.12,0,.115);
  plaza(384+b,51+b,0,1.79,0,.141);
+ // The public promenade, pier and forecourt are grade-level. Keep the
+ // original seated rise and aerial trajectory; land at walking height.
+ for(const key of nodes){
+   const s=key[0];
+   if(s<324+a){
+     key[3]=1.79+(key[3]-1.79)*m;
+     if(s>276 && s<317+a && (way!=='port'||s>=304+a))
+       key[5]=.115+(key[5]-.115)*m;
+   }else if(s>=371+a+b)key[3]=1.79+(key[3]-1.79)*m;
+ }
  return nodes;
 }
+// A route address identifies a door, not a scroll distance. Sample the
+// actual curved walk once per layout. Traversing in reverse uses the very
+// same length table. The optional pier adds its length only when chosen.
+const resolution=16;
+let aspect=0;
+const tables=new Map<Trip,Float64Array>();
+export function fitRoad(w:number,h:number){
+ const ratio=smooth((1.18-w/h)/.725);
+ if(ratio!==aspect){aspect=ratio;tables.clear()}
+}
+function distances(){
+ const cached=tables.get(trip);
+ if(cached)return cached;
+ const nodes=itinerary(aspect,trip);
+ const out=new Float64Array((merge-begin)*resolution+1);
+ out[0]=begin-START;
+ let last=[begin-berth,0,1.79,.0,.095];
+ for(let i=1;i<out.length;i++){
+   const s=begin+i/resolution;
+   const next=pose(nodes,s);
+   const weight=smooth((s-begin)/15);
+   next[0]=s-berth+(next[0]+berth-s)*weight;
+   next[1]*=weight;
+   next[2]=1.79+(next[2]-1.79)*weight;
+   const metres=Math.hypot(next[0]-last[0],next[1]-last[1],next[2]-last[2]);
+   const turn=Math.hypot(next[3]-last[3],next[4]-last[4]);
+   // The flight may travel faster at altitude, never on the approach
+   // to the Towers. Ease the speed limit down well before touchdown.
+   const flight=s>=354+morePort+moreStage && s<371+morePort+moreStage;
+   const scale=flight?1+10*smooth((next[2]-2.6)/24):1;
+   out[i]=out[i-1]+Math.max(metres/scale,turn*5,.09/resolution);
+   last=next;
+ }
+ tables.set(trip,out);
+ return out;
+}
+export function fromRoad(s:number){
+ if(s<=begin)return s-START;
+ const d=distances();
+ if(s>=merge)return d[d.length-1]+s-merge;
+ const index=(s-begin)*resolution,lo=Math.floor(index);
+ return d[lo]+(index-lo)*(d[lo+1]-d[lo]);
+}
+export function toRoad(distance:number){
+ if(distance<=begin-START)return distance+START;
+ const d=distances();
+ let lo=0,hi=d.length-1;
+ if(distance>=d[hi])return merge+(distance-d[hi]);
+ while(hi-lo>1){
+   const mid=(lo+hi)>>>1;
+   if(d[mid]>distance)hi=mid;else lo=mid;
+ }
+ return begin+(lo+(distance-d[lo])/(d[hi]-d[lo]))/resolution;
+}
+
 let prev=-1;
 let paths:Record<Trip,Key[]>;
 export function survey(p:{s:number,x:number,z:number,yaw:number,pitch:number,eye:number},w:number,h:number){
  const s=p.s;
- if(s<238.98 || s>=merge || (trip==='port' && (s>=304+morePort || (previous>260 && s<=260))))trip='arena';
+ if(s<238.98 || (trip==='port' && previous>260 && s<=260))trip='arena';
  previous=s;
  if(s<227||s>=252+extension)return p;
  const m=smooth((1.18-w/h)/.725);
@@ -148,9 +210,9 @@ export function survey(p:{s:number,x:number,z:number,yaw:number,pitch:number,eye
  // and exit route are open air, including in rain.
 
  const [x,z,eye,yaw,pitch]=pose(paths[trip],s);
- (p as any).inGallery=trip!=="port"&&s>=304+morePort&&s<333+morePort&&z>=16.03&&z<=26.03&&Math.abs(x-(59+morePort))<4.1;
+ (p as any).inGallery=s>=304+morePort&&s<333+morePort&&z>=16.03&&z<=26.03&&Math.abs(x-(59+morePort))<4.1;
  const weight=smooth((s-227)/15)*(1-smooth((s-merge)/6));
- const dx=x+berth-s;
+ const dx=s>=merge?0:x+berth-s;
  p.x+=(dx*Math.sin(angle)+z*Math.cos(angle))*weight;
  p.z+=(-dx*Math.cos(angle)+z*Math.sin(angle))*weight;
  p.eye+=(eye-p.eye)*weight;p.yaw+=(angle+yaw-p.yaw)*weight;p.pitch+=(pitch-p.pitch)*weight;

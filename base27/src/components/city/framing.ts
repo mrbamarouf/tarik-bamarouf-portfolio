@@ -63,6 +63,13 @@ function compose(base: CameraPose, target: FrameBounds, w: number, h: number) {
   const portrait=w<h, center=target.center;
   const dx=base.x-center.x,dz=base.z-center.z;
   const radius=Math.hypot(dx,dz);
+  if(!portrait){
+    // A glance turns the head only. Keep both feet on the path and use
+    // the existing fixed city lens, even at the tall business podiums.
+    const yaw=Math.atan2(-dx,dz);
+    const pitch=Math.atan2(Math.min(5.5,center.y)-base.eye,radius);
+    return {...base,yaw,pitch:T.MathUtils.clamp(pitch,.085,.31)};
+  }
   const distance=target.tower ? (portrait ? 21 : 16) : portrait ? 17 : 11;
   const scale=Math.max(1,distance/Math.max(radius,.01));
   // Keep the lens low and in the public forecourt. Small setback changes
@@ -105,14 +112,15 @@ export function frameStorefronts(base: CameraPose, frames: FrameBounds[], w: num
   // A single smooth window per approach. Adjacent tower windows meet and
   // blend without additive turns or interrupting native scroll.
   const portrait=w<h;
-  const active=frames.filter(f=>Math.abs(base.s-(f.at-9))<8);
+  const reach=portrait?8:10;
+  const active=frames.filter(f=>Math.abs(base.s-(f.at-9))<reach);
   let weight=0, x=0,z=0,eye=0,yaw=0,pitch=0,focal=0;
   for(const f of active){
     const offset=Math.abs(base.s-(f.at-9));
     // First Advance's approach starts beyond the physical business gate.
     // Its framing setback must never take the visitor back beneath the sign.
     const afterGate=f.slug==="first-advance"?smooth(base.s,businessGateAt+10,businessGateAt+15):1;
-    const influence=(1-smooth(offset,portrait?2.3:1,8))*afterGate;
+    const influence=(1-smooth(offset,portrait?2.3:0,reach))*afterGate;
     if(!influence)continue;
     const target=compose(base,f,w,h);
     weight+=influence;

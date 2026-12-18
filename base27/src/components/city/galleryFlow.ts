@@ -72,9 +72,13 @@ export function useNearbySlides(root:Root, screens:{image:string}[], at:number, 
     const picture=prepare(url,'low');
     cache.set(url,picture);
     try{await picture.decode?.()}catch{if(cache.get(url)===picture)cache.delete(url)}
+    // Give the selected slide a paint before decoding the next neighbour.
+    if(!cancelled && list.length>1 && url===list[0])
+      await new Promise<void>(resolve=>window.setTimeout(resolve,80));
    }
   }
   function schedule(){
+   if(cancelled)return;
    clearTimeout(timer);
    timer=window.setTimeout(load,110);
   }
