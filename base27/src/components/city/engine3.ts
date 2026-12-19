@@ -74,9 +74,7 @@ export function createWalk(
   });
   timings.webgl = interval(start);
   if(initialDistance===START)warmStartupAssets();
-  // Keep the heavier work off the UI thread whenever possible. Native
-  // graphics resolution is restored when the camera is idle; on a busy GPU
-  // spend the pixel budget on motion instead of oversized offscreen buffers.
+  // Pressure limits speculative work, never camera resolution.
   const parallelShaders = renderer.extensions.has("KHR_parallel_shader_compile");
   const mainThread = typeof document !== "undefined";
   const limited =

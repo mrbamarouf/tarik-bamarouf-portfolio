@@ -170,9 +170,19 @@ export function residency(
         const gap = at - s;
         const predicted = Math.min(48, Math.max(-34, velocity * 0.44));
         const cost = Math.min(Math.abs(gap - 6), Math.abs(gap - predicted - 6) + 13);
+        const markUrl = limited ? stock.compact : stock.face;
+        // The longest shop visibility range is 185 m ahead and 21 m back.
+        // Keep full masters well beyond both boundaries for reverse travel.
+        // Release only non-visible, idle detail. The atlas always stays live.
+        const remote = pages.get(markUrl);
+        if (remote?.texture && !remote.loading && (gap < -96 || gap > 222)) {
+          front.show(undefined, 0);
+          remote.texture.dispose();
+          pages.delete(markUrl);
+        }
         request(
           front,
-          limited ? stock.compact : stock.face,
+          markUrl,
           cost < 48 ? cost : Infinity,
           now,
           true,
@@ -205,8 +215,8 @@ export function residency(
       for (const p of pages.values()) p.priority = Infinity;
     },
     flush(busyMotion = false, arriving = false) {
-      // Upload at most one mip chain per frame. Keep the entire small set of
-      // sign masters resident for reverse travel; expire only remote interiors.
+      // One detail mip chain per frame. Evict interior textures independently
+      // of the full sign masters and the permanent common atlas.
       if (queue.length && (!busyMotion || performance.now() - lastUpload >= 125)) {
         lastUpload = performance.now();
         queue.sort((a, b) => b.priority - a.priority);
