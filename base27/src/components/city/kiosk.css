@@ -502,3 +502,11 @@
   display: block;
   bottom: calc(96px + env(safe-area-inset-bottom));
 }
+
+.v2 .house-rail.cd-stop {
+  justify-content: center;
+  pointer-events: none;
+}
+.v2 .cd-stop .house-room-navigation {
+  pointer-events: auto;
+}

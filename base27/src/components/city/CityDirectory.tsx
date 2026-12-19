@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
 import signature from "@/assets/signature.webp";
 import atlas from "./directoryMarks.json";
 import { districts, END, START, point, tenants, type Tenant, type Zone } from "./route";
@@ -278,8 +278,10 @@ type Props = {
   display: RefObject<HTMLDivElement | null>;
   dragged: (detail: number) => boolean;
   travel: (site: Tenant) => void;
+  stopped: boolean;
+  step: (forward: boolean) => void;
 };
-export function CityDirectory({ ar, display, dragged, travel }: Props) {
+export function CityDirectory({ ar, display, dragged, travel, stopped, step }: Props) {
   const [open, set] = useState(false),
     [going, go] = useState<Tenant>(),
     [arrived, acknowledge] = useState(false);
@@ -352,6 +354,29 @@ export function CityDirectory({ ar, display, dragged, travel }: Props) {
           }}
         />
       </div>
+      {stopped && (
+        <div className="house-rail cd-stop" data-focused="true" dir={ar ? "rtl" : "ltr"}>
+          <div className="house-room-navigation" aria-live="polite">
+            <button
+              data-walk-previous=""
+              aria-label={ar ? "رجوع" : "Walk back"}
+              onClick={() => step(false)}
+            >
+              <ChevronDown />
+            </button>
+            <button className="house-read" data-enter="city-directory" onClick={() => set(true)}>
+              {title(ar)}
+            </button>
+            <button
+              data-walk-next=""
+              aria-label={ar ? "متابعة" : "Walk forward"}
+              onClick={() => step(true)}
+            >
+              <ChevronUp />
+            </button>
+          </div>
+        </div>
+      )}
       {open &&
         createPortal(
           <dialog

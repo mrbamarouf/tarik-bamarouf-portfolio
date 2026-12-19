@@ -1,5 +1,5 @@
 import { CityDirectory } from "./CityDirectory";
-import { placeScreen } from "./kioskPose";
+import { directoryStop, frameDirectory, placeScreen, resumeStreet } from "./kioskPose";
 import { StorefrontHint, useStorefrontPointer } from "./Storefront";
 import { useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { camera, clamp, smooth, START, END, tenants, mark, type Visit } from "./route";
@@ -37,11 +37,16 @@ export function District({
 }: Props) {
   const road = useRef<HTMLDivElement>(null);
   const display=useRef<HTMLDivElement>(null);
+  const [atDirectory, setAtDirectory] = useState(false);
+  const approach = useRef(visit.distance == null && visit.top == null);
+  const walkTo = useRef<(at: number) => void>(() => {});
+  const halt = useRef<() => void>(() => {});
   const arrival=useRef<number|undefined>(undefined);
   function travel(site:typeof tenants[number]){
     const scroll=road.current;
     if(!scroll||!extent.current)return;
     dismiss();
+    halt.current();
     const stop=site.at-8;
     restoreTrip(stop,site.zone==="port"?"port":"arena");
     arrival.current=stop;
@@ -59,6 +64,11 @@ export function District({
   useLayoutEffect(()=>{
     let returning = throughGate && !preview.current;
     preview.current=throughGate;
+    if (throughGate) {
+      halt.current();
+      approach.current = true;
+      setAtDirectory(false);
+    }
     if(!throughGate){portal.current=undefined;invalidate.current();return}
     const move=(e:Event)=>{
       // Keep the last real street view on screen until the courtyard has
@@ -99,6 +109,33 @@ export function District({
     const end = stage.querySelector<HTMLElement>(".walk-finale")!;
     const doors = stage.querySelector<HTMLElement>(".shop-doors")!;
     const started = performance.now();
+    let guide = 0;
+    let parked: boolean | undefined;
+    const cancelWalk = () => {
+      cancelAnimationFrame(guide);
+      guide = 0;
+    };
+    halt.current = cancelWalk;
+    walkTo.current = (at) => {
+      cancelWalk();
+      const from = scroll.scrollTop;
+      const to = fromRoad(at) * stride;
+      const duration = reduced() ? 0 : Math.max(750, (Math.abs(to - from) / stride) * 245);
+      const begin = performance.now();
+      function advance(now: number) {
+        if (disposed || recovering || !status.current.active || preview.current) return;
+        const t = duration ? clamp((now - begin) / duration) : 1;
+        scroll.scrollTop = from + (to - from) * smooth(t);
+        if (t < 1) guide = requestAnimationFrame(advance);
+        else guide = 0;
+      }
+      guide = requestAnimationFrame(advance);
+    };
+    // Direct gestures take priority over a guided move. Opening the dialog
+    // must also leave its underlying street address stationary.
+    const interrupts = ["wheel", "touchstart", "pointerdown", "keydown"];
+    for (const event of interrupts)
+      scroll.addEventListener(event, cancelWalk, { capture: true, passive: true });
     const touch = matchMedia("(pointer: coarse)").matches;
     // Exclude project studies and galleries from the transferable scene description.
     const sites: WalkSite[] = tenants.filter(isStorefront).map(({ entry: { slug, order }, ...plot }) => ({
@@ -256,9 +293,30 @@ export function District({
         if (button.hidden) button.hidden = false;
         controls[door.index].previous = door;
       }
-      const approaching=framing && tenants.some(tenant=>isStorefront(tenant)&&tenant.entry.slug===framing.slug);
-      const cinematic=painted.s>=227&&painted.s<=businessGateAt+9;
-      stage.toggleAttribute("data-storefront-hint", Boolean(approaching) && visible.some(door=>controls[door.index].button.dataset.door===framing?.slug) && !fade && !cinematic && painted.s < END-10);
+      // Trigger once, only after the plaza handoff has painted its own frame.
+      // Recovery, direct project links and a return from a shop keep their address.
+      if (!preview.current && !frame.portal && approach.current) {
+        approach.current = false;
+        if (Math.abs(painted.s - START) < 0.02 && scroll.scrollTop < 1)
+          walkTo.current(directoryStop);
+      }
+      const stopped =
+        !preview.current && !frame.portal && Math.abs(painted.s - directoryStop) < 0.12;
+      if (parked !== stopped) {
+        parked = stopped;
+        setAtDirectory(stopped);
+      }
+      const approaching =
+        framing &&
+        tenants.some((tenant) => isStorefront(tenant) && tenant.entry.slug === framing.slug);
+      const cinematic = painted.s >= 227 && painted.s <= businessGateAt + 9;
+      const storefrontVisible =
+        approaching &&
+        visible.some((door) => controls[door.index].button.dataset.door === framing?.slug);
+      stage.toggleAttribute(
+        "data-storefront-hint",
+        stopped || Boolean(storefrontVisible && !fade && !cinematic && painted.s < END - 10),
+      );
       if (focus) {
         stage
           .querySelector<HTMLButtonElement>('[data-door="' + focus + '"]')
@@ -272,6 +330,7 @@ export function District({
       if (disposed || recovering || !status.current.active || document.hidden || !w || !h) return;
       const s = Math.min(END, Math.max(START, toRoad(scroll.scrollTop / stride)));
       const p = camera(s, w, h); survey(p,w,h);
+      if (!preview.current) frameDirectory(p, w, h, START);
       // Entering or reversing out of the optional pier changes only
       // the remaining walk length. Avoid a React render per scroll.
       if(trip!==lengthFor){
@@ -407,6 +466,8 @@ export function District({
       disposed = true;
       window.clearInterval(watchdog);
       obs.disconnect();
+      cancelWalk();
+      for (const event of interrupts) scroll.removeEventListener(event, cancelWalk, true);
       scroll.removeEventListener("scroll", moved);
       window.clearInterval(weatherTimer);
       cancelThunder();
@@ -504,8 +565,26 @@ export function District({
             </button>
           ))}
         </div>
-        {active&&<CityDirectory ar={ar} display={display} travel={travel} dragged={detail=>dragged(detail,road.current!.scrollTop)}/>}
-        <StorefrontHint ar={ar} />
+        {active && (
+          <CityDirectory
+            ar={ar}
+            display={display}
+            travel={travel}
+            stopped={atDirectory && !throughGate}
+            step={(forward) => walkTo.current(forward ? resumeStreet : START)}
+            dragged={(detail) => dragged(detail, road.current!.scrollTop)}
+          />
+        )}
+        <StorefrontHint
+          ar={ar}
+          label={
+            atDirectory
+              ? ar
+                ? "اضغط لفتح دليل المدينة"
+                : "Tap to open the City Directory"
+              : undefined
+          }
+        />
         <SignatureEnd ar={ar} />
       </div>
       <div ref={extent} aria-hidden />

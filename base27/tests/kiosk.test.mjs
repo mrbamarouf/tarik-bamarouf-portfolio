@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { kioskPose, panel, placeScreen } from "../src/components/city/kioskPose.ts";
+import {
+  directoryStop,
+  frameDirectory,
+  kioskPose,
+  panel,
+  placeScreen,
+  resumeStreet,
+} from "../src/components/city/kioskPose.ts";
 import {
   mapBranch,
   restoreTrip,
@@ -67,6 +74,30 @@ for (const [w, h] of [
         yaw: 0,
         focal: (h * 0.5) / Math.tan((Math.PI * (w < h ? 74 : h < 505 ? 60 : 56)) / 360),
       };
+      const stop = { ...eye, s: directoryStop, z: -directoryStop };
+      frameDirectory(stop, w, h, START);
+      const sign = kioskPose(w, h);
+      assert.equal(stop.eye, eye.eye);
+      assert.equal(stop.focal, eye.focal);
+      assert.equal(stop.yaw, -sign.yaw);
+      const along = (stop.x - sign.x) * Math.sin(sign.yaw) + (stop.z - sign.z) * Math.cos(sign.yaw);
+      const across =
+        (stop.x - sign.x) * Math.cos(sign.yaw) - (stop.z - sign.z) * Math.sin(sign.yaw);
+      assert(along > panel.front + 1 && Math.abs(across) < 1e-8);
+      // Both ends join the original route. Neither direction changes the lens.
+      let previous = eye;
+      for (let s = START; s <= resumeStreet; s += 1 / 64) {
+        const pose = { ...eye, s, z: -s };
+        const original = { ...pose };
+        frameDirectory(pose, w, h, START);
+        if (s === START || s === resumeStreet) assert.deepEqual(pose, original);
+        assert.equal(pose.eye, eye.eye);
+        assert.equal(pose.focal, eye.focal);
+        assert(pose.z <= previous.z && previous.z - pose.z < 0.05);
+        assert(Math.abs(pose.yaw - previous.yaw) < 0.01);
+        assert(Math.hypot(pose.x - sign.x, pose.z - sign.z) > 0.85);
+        previous = pose;
+      }
       const el = { hidden: true, style: {} };
       placeScreen(el, eye, w, h);
       assert(!el.hidden);
