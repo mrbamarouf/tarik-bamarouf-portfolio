@@ -406,10 +406,18 @@ function Index() {
     // A continuous belt must not depend on lazy-loading a logo only after
     // it has entered the translated viewport. Decode the compact marks once.
     const images = Array.from(viewport.querySelectorAll<HTMLImageElement>(".client-marquee__row:first-child img"));
-    Promise.allSettled(images.map((img) => img.decode())).then(() => {
-      ready = true;
-      sync();
-    });
+    const prepare = new IntersectionObserver(([entry]) => {
+      if(!entry.isIntersecting)return;
+      prepare.disconnect();
+      for(const img of viewport.querySelectorAll<HTMLImageElement>("img[data-mark]")){
+        img.src=img.dataset.mark!;
+      }
+      void Promise.allSettled(images.map((img) => img.decode())).then(() => {
+        ready = true;
+        sync();
+      });
+    }, {rootMargin:"0px"});
+    prepare.observe(viewport);
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       sync();
@@ -418,6 +426,7 @@ function Index() {
     document.addEventListener("visibilitychange", sync);
     return () => {
       disposed = true;
+      prepare.disconnect();
       observer.disconnect();
       document.removeEventListener("visibilitychange", sync);
     };
@@ -594,7 +603,7 @@ function Index() {
                     }`;
                     const logoImage = (
                       <img
-                        src={logo.image}
+                        data-mark={logo.image}
                         alt={rowIndex === 0 ? `${logo.name} logo` : ""}
                         loading="eager"
                         fetchPriority="low"

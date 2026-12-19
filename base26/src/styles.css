@@ -1,4 +1,5 @@
 @import "../../fonts.css";
+@import "../../shared/choice.css";
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";

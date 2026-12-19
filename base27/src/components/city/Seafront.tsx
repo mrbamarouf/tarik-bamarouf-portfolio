@@ -1,3 +1,4 @@
+import {cameraFrame} from "./graphicsSupport";
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { targetBounds, rayHitsTarget } from './districtTargets';
 import type { CameraPose } from './framing';
@@ -85,21 +86,21 @@ export function Seafront({ar,active,enter}:{ar:boolean;active:boolean;enter:(slu
     if(!el||!viewport||moving||show||!active)return;
     const targets=Array.from(el.querySelectorAll<HTMLElement>('.physical-door'));
     const place=()=>{
-      const camera=viewport.dataset.camera?JSON.parse(viewport.dataset.camera) as CameraPose:undefined;
+      const frame=cameraFrame(viewport),camera=frame?.pose as CameraPose|undefined;
       for(const button of targets){
         const kind=button.dataset.physical;
-        const rect=kind&&camera?targetBounds(camera,kind,viewport.clientWidth,viewport.clientHeight):undefined;
+        const rect=kind&&camera&&frame?targetBounds(camera,kind,frame.w,frame.h):undefined;
         button.style.cssText=rect?`left:${rect[0]}px;top:${rect[1]}px;width:${rect[2]}px;height:${rect[3]}px;transform:none`:'display:none';
       }
     };
-    const watch=new MutationObserver(place);watch.observe(viewport,{attributes:true,attributeFilter:['data-camera']});
+    viewport.addEventListener("camera-frame",place);
     const resize=new ResizeObserver(place);resize.observe(viewport);place();
-    return ()=>{watch.disconnect();resize.disconnect();for(const target of targets)target.style.cssText='';};
+    return ()=>{viewport.removeEventListener("camera-frame",place);resize.disconnect();for(const target of targets)target.style.cssText='';};
   },[current,selected,active,moving,show]);
   function physical(e:MouseEvent<HTMLButtonElement>,kind:string,callback:()=>void){
     const viewport=root.current?.parentElement;
-    if(!viewport?.dataset.camera||e.detail===0){callback();return;}
-    const rect=viewport.getBoundingClientRect(),p=JSON.parse(viewport.dataset.camera) as CameraPose;
+    if(!viewport||!cameraFrame(viewport)||e.detail===0){callback();return;}
+    const rect=viewport.getBoundingClientRect(),p=cameraFrame(viewport)!.pose as CameraPose;
     if(rayHitsTarget(p,kind,e.clientX-rect.left,e.clientY-rect.top,rect.width,rect.height))callback();
   }
   const portCaption=operators.length===1?(ar?operators[0].ar:operators[0].en):(ar?'الإدارات':'Offices');

@@ -33,6 +33,7 @@ export function textureUpgrades(manager: T.LoadingManager, wake: () => void) {
       pump();
       if (ready.length) wake();
     },
+    get pending(){return loading+ready.length+queue.length>0},
     get completed() { return completed; },
     dispose() {
       stopped = true;

@@ -38,19 +38,25 @@ const plazaWorker=readdirSync(target+'/assets').find(f=>/^house[.]worker-[\w-]+[
 if(!plazaWorker)throw Error("Missing plaza worker");
 // Overlap the exterior pack with worker startup. Transfer chunks, not copies.
 const plazaPack=json('base27/src/components/city/housePack.json').url;
-const earlyPlaza=`<script>(()=>{try{
- if(location.hash||typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
+// Run the capability test in parallel with hydration. A blocked worker or
+// unavailable WebGL2 must not cause a speculative second asset download.
+const probe=createRequire(new URL('./base27/package.json',import.meta.url))('esbuild').buildSync({
+ stdin:{contents:'import {workerGraphics} from "./base27/src/components/city/graphicsSupport.ts"; if(!window.__tbWelcome&&!document.hidden)workerGraphics()',resolveDir:process.cwd()},
+ bundle:true,write:false,minify:true,format:'iife',target:'es2020'
+}).outputFiles[0].text;
+const earlyPlaza=`<script>${probe}(async()=>{try{
+ if(window.__tbWelcome||location.hash||typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
+ if(!await window.__tbGraphics)return;
  const w=new Worker("/assets/${plazaWorker}",{type:"module"});
  window.__plazaWorker=w;
  const discard=()=>{if(window.__plazaWorker===w){delete window.__plazaWorker;w.terminate()}};
  w.onerror=discard;setTimeout(discard,15000);
- // Once WebGL has painted, use the remaining intro for just the street
- // renderer. Its large texture stream starts only when District mounts.
- addEventListener("plaza-painted",()=>{
+ // Warm bytes only on approach. WebGL is created on selection.
+ addEventListener("city-approach",()=>{
   if(window.__walkWorker||document.hidden||navigator.connection?.saveData)return;
   try{
     const city=new Worker("${workerURL}",{type:"module"});
-    window.__walkWorker=city;
+    window.__walkWorker=city;city.postMessage({warm:true});
     const release=()=>{if(window.__walkWorker===city){delete window.__walkWorker;city.terminate()}};
     city.onerror=release;setTimeout(release,15000)
   }catch{}
@@ -71,11 +77,13 @@ const earlyPlaza=`<script>(()=>{try{
 }catch{}})()</script>`;
 // Let the worker own its request, deadline and recovery. Transferable stream
 // bridges can stall when Safari suspends the document or the sender's queue.
-const earlyWorker='<script>(()=>{try{if(location.hash!=="#city"&&!location.hash.startsWith("#door-"))return;if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};if(!location.hash||location.hash==="#city")w.postMessage({warm:true});setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},15000)}catch{}})()</script>';
+const earlyWorker='<script>(async()=>{try{if(window.__tbWelcome||!await window.__tbGraphics)return;if(location.hash!=="#city"&&!location.hash.startsWith("#door-"))return;if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};if(!location.hash||location.hash==="#city")w.postMessage({warm:true});setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},15000)}catch{}})()</script>';
 
 // A failed app module can leave the server-rendered signature on screen
 // before any React watchdog exists. Retain access to the existing work page.
 const recoveryScript=`<script>(()=>{
+ if(window.__tbWelcome){window.__tbWelcome.then(bootGuard);return}
+ function bootGuard(){
  const key='tb-city-boot-retry';
  const ready=()=>!!document.querySelector('.jc[data-ready="true"]');
  let retrying=false;
@@ -107,6 +115,8 @@ const recoveryScript=`<script>(()=>{
  addEventListener('error',e=>{if(e.target instanceof HTMLScriptElement&&e.target.type==='module')setTimeout(recover,250)},true);
  const hydrated=new MutationObserver(()=>{if(ready()){hydrated.disconnect();try{sessionStorage.removeItem(key)}catch{}}});
  hydrated.observe(document.documentElement,{attributes:true,childList:true,subtree:true,attributeFilter:['data-ready']});
+}
+ bootGuard();
 })()</script>`;
 // Use the browser's prior document only for the return from the exhibition.
 // The view underneath stays live. Release the prior page as soon as the
@@ -124,7 +134,7 @@ html:has(.house-viewport canvas[data-fitted],.house-fallback)::view-transition-o
 for(const name of ['played','classic','city','arrival-played']){
  const page=target+'/_'+name+'.html';
  const arrival=name==='city'||name==='arrival-played';
- const html=arrival?read(page).replace('<head>','<head>'+earlyPlaza+earlyWorker):read(page);
+ const html=arrival?read(page).replace('</script>','</script>'+earlyPlaza+earlyWorker):read(page);
  writeFileSync(page,html.replace('</head>',preloadArabic+(name==='arrival-played'?returnTransition:sharedTransition)+(arrival?classicHints+recoveryScript:'')+'</head>'));
 }
 for(const dep of Object.keys(json('package.json').dependencies)){

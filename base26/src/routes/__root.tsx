@@ -1,3 +1,5 @@
+import detect from "../../../shared/detect.js?raw";
+import offerURL from "../../../shared/offer.js?worker&url";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -21,7 +23,29 @@ const GOOGLE_ANALYTICS_SCRIPT_SRC = `https://www.googletagmanager.com/gtag/js?id
 const googleAnalyticsInitScript = `window.dataLayer = window.dataLayer || [];
 window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
 window.gtag('js', new Date());
-window.gtag('config', '${GOOGLE_ANALYTICS_MEASUREMENT_ID}');`;
+window.gtag('config', '${GOOGLE_ANALYTICS_MEASUREMENT_ID}');
+const startMetrics=()=>{
+  const load=()=>{
+    if(document.getElementById('google-analytics-script'))return;
+    const tag=document.createElement('script');
+    tag.id='google-analytics-script';
+    tag.async=true;
+    tag.fetchPriority='low';
+    tag.src='${GOOGLE_ANALYTICS_SCRIPT_SRC}';
+    document.head.appendChild(tag);
+  };
+  if(!['/','/2027','/2027/'].includes(location.pathname)){
+    if(document.readyState==='complete')load();else addEventListener('load',load,{once:true});
+    return;
+  }
+  const ready=()=>{clearTimeout(timeout);observer.disconnect();load()};
+  const observer=new MutationObserver(()=>{
+    if(document.querySelector('canvas[data-fitted=true], .accessible-city, .house-fallback'))ready();
+  });
+  observer.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['data-fitted'],childList:true});
+  const timeout=setTimeout(ready,6000);
+};
+if(window.__tbWelcome)window.__tbWelcome.then(startMetrics);else startMetrics();`;
 const structuredData = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "ProfessionalService",
@@ -169,8 +193,10 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" dir="ltr" suppressHydrationWarning>
       <head>
+        <script id="tb-check" suppressHydrationWarning dangerouslySetInnerHTML={{
+          __html: import.meta.env.SSR ? detect.replace("@@CHOICE@@", offerURL) : "",
+        }} />
         <HeadContent />
-        <script id="google-analytics-script" async src={GOOGLE_ANALYTICS_SCRIPT_SRC} />
         <script
           id="google-analytics-init"
           dangerouslySetInnerHTML={{ __html: googleAnalyticsInitScript }}

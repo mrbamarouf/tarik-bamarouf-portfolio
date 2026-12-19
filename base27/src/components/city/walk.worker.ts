@@ -24,7 +24,7 @@ self.onmessage = ({ data }: MessageEvent<Start | WalkFrame | Warm>) => {
       const { canvas, sites, touch, brands, initialDistance } = data;
       if(initialDistance===START)warmStartupAssets(progress);
       canvas.addEventListener("webglcontextlost", (event) => {event.preventDefault();reply({ error: "Context lost" });});
-      engine = createWalk(canvas, sites, touch, () => reply({ wake: true }), brands, initialDistance);
+      engine = createWalk(canvas, sites, touch, () => reply({ wake: true }), brands, initialDistance, progress);
       reply({initialized:true});
     } else {
       // Acknowledge every frame, even while the first shader program is

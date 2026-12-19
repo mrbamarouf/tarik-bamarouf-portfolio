@@ -1,3 +1,4 @@
+import { workerGraphics, publishPose, setData } from "./graphicsSupport";
 import { CityDirectory } from "./CityDirectory";
 import { directoryStop, frameDirectory, placeScreen, resumeStreet } from "./kioskPose";
 import { StorefrontHint, useStorefrontPointer } from "./Storefront";
@@ -221,11 +222,13 @@ export function District({
       if(!canvas.dataset.fitted&&(silentMs>(attempt.main?12500:15000)||activeTime>30000))
         fail(new Error("City preparation timed out"));
     },250);
+    let lastFade=-1;
     let lastWeather: typeof weather | undefined;
     function present({ doors: visible, timings, pose, framing, stats, weather: paintedWeather }: WalkReply, frame: WalkFrame) {
       // Acknowledge the actual painted frame, not where the user has scrolled
       // in the meantime. This keeps the touch regions attached to their shops.
       if (!visible || disposed) return;
+      progress();
       // A fitted city canvas can still be looking at a previous district.
       const aligned = Boolean(frame.portal && preview.current);
       if (canvas.hasAttribute("data-aligned") !== aligned)
@@ -248,7 +251,7 @@ export function District({
         return;
       }
       const painted = pose ?? frame.p;
-      stage.dataset.framing = framing ? JSON.stringify(framing) : "";
+      if (import.meta.env.DEV) setData(stage,"framing",framing ? JSON.stringify(framing) : "");
       if(display.current && (!display.current.hidden || painted.s<=-19))
         placeScreen(display.current,painted,frame.w,frame.h);
       if(arrival.current!=null){
@@ -258,21 +261,24 @@ export function District({
       }else if(stage.hasAttribute("data-directory-arrival") && Math.abs(painted.s-Number(stage.dataset.distance))>.001){
         stage.removeAttribute("data-directory-arrival");
       }
-      stage.dataset.camera = JSON.stringify(painted);
-      stage.dataset.sheltered=String(Boolean((painted as {inGallery?:boolean}).inGallery));
+      publishPose(stage,painted,frame.w,frame.h);
+      setData(stage,"sheltered",String(Boolean((painted as {inGallery?:boolean}).inGallery)));
       const visibleWeather=paintedWeather ?? frame.weather;
-      if(stage.dataset.weather!==visibleWeather.kind)stage.dataset.weather=visibleWeather.kind;
-      if(lastWeather!==visibleWeather)
-        stage.dataset.weatherState=JSON.stringify(visibleWeather);
-      lastWeather=visibleWeather;
-      stage.dataset.lightning=String(frame.lightning);
+      if(lastWeather!==frame.weather || stage.dataset.weather!==visibleWeather.kind) {
+        setData(stage,"weather",visibleWeather.kind);
+        setData(stage,"weatherState",JSON.stringify(visibleWeather));
+        lastWeather=frame.weather;
+      }
+      setData(stage,"lightning",String(frame.lightning));
       if(stats)stage.dataset.renderStats=JSON.stringify(stats);
-      stage.dataset.distance = painted.s.toFixed(4);
+      setData(stage,"distance",painted.s.toFixed(4));
       if (timings) canvas.dataset.fitted = "true";
       live.current = { districtPath:trip, distance:painted.s, yaw:painted.yaw, top:fromRoad(painted.s)*stride };
       // Reveal the approved closing content as the painted camera sees the
       // signature monument. No additional scroll or timed navigation lock.
       const fade = smooth((painted.s - (END - 6)) / 6);
+      if (fade!==lastFade) {
+      lastFade=fade;
       end.style.setProperty("--finale-progress", String(fade));
       end.style.setProperty("--finale-sign", String(smooth((painted.s-(END-4.8))/4.8)));
       end.style.opacity = fade ? String(fade) : "";
@@ -281,7 +287,8 @@ export function District({
       end.inert = fade < .6;
       stage.toggleAttribute("data-finale", fade >= .6);
       doors.inert = fade >= .6;
-      stage.dataset.zone = painted.zone;
+      }
+      setData(stage,"zone",painted.zone);
       for (const [index, { button }] of controls.entries()) {
         if (!button.hidden && !visible.some((door) => door.index === index)) button.hidden = true;
       }
@@ -328,6 +335,7 @@ export function District({
     function render() {
       id = 0;
       if (disposed || recovering || !status.current.active || document.hidden || !w || !h) return;
+      if(worker&&pending){queued=true;return}
       const s = Math.min(END, Math.max(START, toRoad(scroll.scrollTop / stride)));
       const p = camera(s, w, h); survey(p,w,h);
       if (!preview.current) frameDirectory(p, w, h, START);
@@ -352,17 +360,13 @@ export function District({
       if (worker) {
         // Bound the message queue to a single outstanding render. Read the
         // latest scroll offset once it returns instead of replaying old input.
-        if (pending) {
-          queued = true;
-          return;
-        }
         pending = frame;
         pendingMs=0;
         try{worker.postMessage(frame)}catch(error){fail(error)}
       } else if (boot) {
         if (status.current.tracing) return;
         try {
-          engine ??= boot(canvas, sites, touch, queue, brands, initial.current.distance ?? START);
+          engine ??= boot(canvas, sites, touch, queue, brands, initial.current.distance ?? START,progress);
           initialized=true;
           const result = engine.render(frame);
           if (result) present(result, frame);
@@ -384,6 +388,7 @@ export function District({
       if (!disposed && !recovering && !id) id = requestAnimationFrame(render);
     }
     function size() {
+      if(w && h && w===stage.clientWidth && h===stage.clientHeight)return;
       const address=w&&h?toRoad(scroll.scrollTop/stride):initial.current.distance??START;
       w = stage.clientWidth;
       h = stage.clientHeight;
@@ -414,12 +419,16 @@ export function District({
     }
     document.addEventListener("visibilitychange", visibilityChanged);
     canvas.addEventListener("webglcontextlost", contextLost);
-    if (
+    const eligible = (
       !attempt.main &&
       typeof Worker !== "undefined" &&
       typeof createImageBitmap === "function" &&
       typeof canvas.transferControlToOffscreen === "function"
-    ) {
+    );
+    async function connect(){
+      const supported=eligible && await workerGraphics();
+      if(disposed)return;
+      if(supported){
       try {
         const early = window as Window & { __walkWorker?: Worker };
         worker =
@@ -453,6 +462,7 @@ export function District({
         fail(error);
       }
     } else {
+      const unused=(window as Window & {__walkWorker?:Worker});unused.__walkWorker?.terminate();delete unused.__walkWorker;
       if(initial.current.distance==null||initial.current.distance===START)warmStartupAssets(progress);
       import("./engine3")
         .then(({ createWalk }) => {
@@ -462,6 +472,8 @@ export function District({
         })
         .catch(fail);
     }
+    }
+    void connect().catch(fail);
     return () => {
       disposed = true;
       window.clearInterval(watchdog);

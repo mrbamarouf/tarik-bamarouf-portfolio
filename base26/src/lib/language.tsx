@@ -81,7 +81,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     try {
-      if (window.localStorage.getItem(LANGUAGE_STORAGE_KEY) === "ar") setLanguageState("ar");
+      const requested = new URLSearchParams(window.location.search).get("lang");
+      if (requested === "ar" || requested === "en") setLanguageState(requested);
+      else if (window.localStorage.getItem(LANGUAGE_STORAGE_KEY) === "ar") setLanguageState("ar");
     } catch {
       /* Storage can be disabled. */
     }

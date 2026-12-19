@@ -1,3 +1,4 @@
+import {instanceVisibility} from "./instanceVisibility";
 import {streetKiosk} from "./streetKiosk";
 import * as T from "three";
 import { decodeRelief } from "./decodeRelief";
@@ -56,6 +57,7 @@ export function createWalk(
   dirty: () => void,
   brands: DirectoryBrand[],
   initialDistance = START,
+  progress?:()=>void,
 ) {
   const start = performance.now();
   const timings: Timings = {};
@@ -229,8 +231,7 @@ export function createWalk(
   let lastFrame = 0,
     previousS = NaN,
     velocity = 0,
-    pressure = 0,
-    scaleFactor = 1;
+    pressure = 0;
   // The worker reply means commands were submitted, not that the GPU
   // finished. Keep one slot for an immediate swipe during background uploads.
   // On an overloaded GPU, sample the latest scroll again on the next rAF
@@ -254,7 +255,12 @@ export function createWalk(
     }
     return true;
   }
-  let settle = 0;
+  let settle = 0, lastMotion = -Infinity;
+  function resumeUploads(){
+    if(stopped)return;
+    if(performance.now()-lastMotion<100)settle=self.setTimeout(resumeUploads,115);
+    else {settle=0;wake()}
+  }
   timings.geometry = interval(start);
   // Initialize textures already decoded while the remaining shared assets
   // are downloading. This moves large mip uploads away from the first draw.
@@ -266,18 +272,22 @@ export function createWalk(
       for(const value of Object.values(mat))if(value instanceof T.Texture)startupTextures.add(value);
   });
   const uploadPrepared = () => {
+    const deadline = performance.now() + 2;
+    let issued = 0;
     for(const texture of startupTextures){
       if(!texture.image)continue;
       renderer.initTexture(texture);
       startupTextures.delete(texture);
-      if(startupTextures.size && !lit)wake();
-      return;
+      if (++issued === 3 || performance.now() >= deadline) {
+        if (startupTextures.size) wake();
+        break;
+      }
     }
   };
   let firstFrame = true;
   let firstPaint:{result:WalkResult;frame:WalkFrame}|undefined;
   const pixels = limited ? 3100000 : touch ? 5400000 : 3840 * 2160;
-  const movingPixels = limited ? 1220000 : touch ? 1850000 : 3700000;
+
   let width = 0,
     height = 0, lastFocal = 0;
   const sunOffset = new T.Vector3(-47, 30, -23), celestial=new T.Vector3();
@@ -338,35 +348,23 @@ export function createWalk(
         ? 0.64 * velocity + (0.36 * delta * 1000) / Math.max(8, elapsed)
         : 0;
     
-    if (moving && prepared) {
-      // Settle back to the full-size canvas once per gesture. Start heavy
-      // phones at a smaller pixel budget, then react to several slow frames.
-      const pixelsWanted=renderer.domElement.width*renderer.domElement.height;
-      const heavy=pixelsWanted>(limited?1.25e6:touch?1.65e6:3.6e6);
-      if(elapsed>0 && elapsed<165) {
-        pressure=Math.max(0,Math.min(20,pressure+(elapsed>38?2.5:elapsed>21?1.35:-.55)));
-      }
-      // Keep native detail on fast devices. Hold the chosen level for
-      // the rest of this gesture instead of resizing on every frame.
-      const ceiling=pressure>=11?.78:pressure>=5?.89:heavy&&pressure>=2.7?.97:1;
-      if(ceiling<scaleFactor){scaleFactor=ceiling;width=0}
-      self.clearTimeout(settle);
-      if(pressure>0 || scaleFactor<1){
-        settle=self.setTimeout(()=>{
-          pressure=0;
-          if(scaleFactor<1){scaleFactor=1;width=0;wake()}
-        },260);
-      }
+    // Full native resting resolution throughout the gesture. Pressure only
+    // schedules optional uploads, never changes the canvas or geometry.
+    if(moving && prepared && elapsed>0 && elapsed<165)
+      pressure=Math.max(0,Math.min(20,pressure+(elapsed>38?2.5:elapsed>21?1.35:-.55)));
+    if(moving && refinements?.pending) {
+      lastMotion=now;
+      if(!settle) settle=self.setTimeout(resumeUploads,120);
     }
     lastFrame = now;
     previousS = p.s;
     if (width !== w || height !== h) {
       width = w;
       height = h;
-      const budget = scaleFactor < 1 ? movingPixels : pixels;
+
       const native = Math.min(devicePixelRatio || 1, 3);
-      const dpr = Math.max(0.75, Math.min(native, Math.sqrt(budget / (w * h))) * scaleFactor);
-      renderer.setDrawingBufferSize(w,h,Math.max((dpr), touch && scaleFactor===1 && w*h<680000 ? 1.275 : 0.85));
+      const dpr = Math.max(0.75, Math.min(native, Math.sqrt(pixels / (w * h))));
+      renderer.setDrawingBufferSize(w,h,Math.max(dpr, touch && w*h<680000 ? 1.275 : 0.85));
     }
     if (lastFocal !== p.focal || lens.aspect !== w/h) {
       lastFocal = p.focal;
@@ -415,7 +413,7 @@ export function createWalk(
       // Upload one nearby detail per tick during lighting and program setup,
       // so the first swipe doesn't have to upload the storefront from scratch.
       if(lit)cache.flush(false, true);
-      if(!mainThread)uploadPrepared();
+      uploadPrepared();
       if (lit && !compiling) {
         compiling = true;
         // The geometry is rigid. Freeze its transforms once. Only warm
@@ -428,6 +426,13 @@ export function createWalk(
           });
         }
         cullStaticBatches(scene, [street, ...stores.map((s) => s.shop.group)]);
+        const batches=instanceVisibility(scene,lens);
+        const previous=scene.onBeforeRender;
+        scene.onBeforeRender=function(...args) {
+          previous.apply(this,args);
+          batches.cull(args[0],args[2]);
+        };
+        progress?.();
         const compileStart = performance.now();
         if (!parallelShaders) {
           prepared = true;
@@ -441,6 +446,7 @@ export function createWalk(
           () => {
             self.clearTimeout(shaderDeadline);
             if(stopped)return;
+            progress?.();
             timings.compile = interval(compileStart);
             prepared = true;
             wake();
@@ -468,7 +474,7 @@ export function createWalk(
     // Through the plaza gate the whole street occupies a small aperture.
     // Fetch close-up mip levels when the visitor approaches it, so the
     // background city cannot saturate the connection for either other route.
-    if (!firstFrame && (!portal || (portal.x > 5 && portal.z < -5))) refinements?.flush();
+    if (!firstFrame && now-lastMotion>=100 && (!portal || (portal.x > 5 && portal.z < -5))) refinements?.flush();
     const doors: DoorPlacement[] = [];
     cache.flush(moving && pressure > 4);
     const fx = Math.sin(p.yaw),

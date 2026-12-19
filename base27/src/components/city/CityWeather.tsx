@@ -1,3 +1,4 @@
+import {cameraFrame} from "./graphicsSupport";
 import { useEffect, useRef } from "react";
 import type { WeatherState } from "./seasonalWeather";
 import type { camera } from "./lens3";
@@ -20,7 +21,6 @@ export function CityWeather({ active }: { active: boolean }) {
     let context: CanvasRenderingContext2D | null = null;
     let frame = 0,
       previous = 0,
-      lastPose = "",
       lastWeather = "",
       pose: Pose | undefined;
     let weather: WeatherState | undefined;
@@ -46,6 +46,7 @@ export function CityWeather({ active }: { active: boolean }) {
       cancelAnimationFrame(frame);
       frame = 0;
       previous = 0;
+      if(canvas.hidden)return;
       canvas.hidden = true;
       context?.clearRect(0, 0, width, height);
     }
@@ -72,16 +73,13 @@ export function CityWeather({ active }: { active: boolean }) {
         stop();
         return;
       }
-      if (stage.dataset.camera !== lastPose) {
-        lastPose = stage.dataset.camera ?? "";
-        pose = lastPose ? JSON.parse(lastPose) : undefined;
-      }
+      const current = cameraFrame(stage);
+      pose = current?.pose as Pose | undefined;
       if (!pose || stage.dataset.renderer !== "webgl") {
         canvas.hidden = true;
         return;
       }
-      const w = stage.clientWidth,
-        h = stage.clientHeight;
+      const w = current?.w, h = current?.h;
       if (!w || !h) return;
       if (w !== width || h !== height) {
         width = w;
@@ -132,7 +130,7 @@ export function CityWeather({ active }: { active: boolean }) {
         ctx.lineTo(sx + length * (0.1 + density * 0.075), sy + length);
         ctx.stroke();
       }
-      canvas.hidden = false;
+      if (canvas.hidden) canvas.hidden = false;
     }
     function refresh() {
       readWeather();

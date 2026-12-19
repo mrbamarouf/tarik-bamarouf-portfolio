@@ -1,3 +1,4 @@
+import { workerGraphics, publishPose, setData } from "./graphicsSupport";
 import { useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import {
   ArrowLeft,
@@ -66,8 +67,6 @@ type Props = {
   dismiss: () => void;
   live: MutableRefObject<number>;
   plazaRequest: number;
-  warmStreet: () => void;
-  streetMounted: boolean;
 };
 export function HouseWalk(props: Props) {
   const { isArabic: ar } = useLanguage();
@@ -125,6 +124,7 @@ export function HouseWalk(props: Props) {
   // Keep the parked crosswalk coordinate during a spur for the reverse trip.
   function approach(index: number) {
     cancelAnimationFrame(anim.current);
+    if(index===3) window.dispatchEvent(new Event("city-approach"));
     if (index === 1) window.dispatchEvent(new Event("classic-approach"));
     const from = sweep.current;
     const start = performance.now();
@@ -314,12 +314,11 @@ export function HouseWalk(props: Props) {
     let w = 0,
       h = 0,
       flash = 0,
-      lastWeather = 0,
+      lastPublished = -1, lastWeather = 0,
       boomed = false,
       weather = weatherNow(state.current.night),
       previousNight = state.current.night,
       lastPaint = -100;
-    const timers: ReturnType<typeof setTimeout>[] = [];
     // Escape must work even after a touch has left focus on the document.
     const escape = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || !branch.current || !state.current.active) return;
@@ -328,6 +327,9 @@ export function HouseWalk(props: Props) {
       state.current.leaveRoom();
     };
     window.addEventListener("keydown", escape, true);
+    const section=(s:number)=>s<.01?0:s<19.94?1:s<38?2:s<ATRIUM?3:4;
+    let lastSection=-1,lastStats=-Infinity;
+    const boxes=new WeakMap<HTMLElement,string>();
     const hit = new Map(
       Array.from(stage.querySelectorAll<HTMLButtonElement>("[data-house-target]")).map((b) => [
         b.dataset.houseTarget!,
@@ -374,40 +376,48 @@ export function HouseWalk(props: Props) {
         // Repaint after the compositing boundary; a stationary first scene
         // must remain visible in Safari even before the first visitor gesture.
         queue();
-        timers.push(setTimeout(queue, 150), setTimeout(queue, 450));
       }
       const pose = reply.pose;
-      if (pose.z > -22 && (travelMode.current === "city" || pose.s < 14))
+      if (pose.z > -22 && travelMode.current === "city")
         window.dispatchEvent(new CustomEvent("plaza-view", { detail: pose }));
-      stage.dataset.visit = reply.visit ?? "";
-      stage.dataset.camera = JSON.stringify(pose);
-      stage.dataset.sheltered = String(reply.sheltered);
-      stage.dataset.weatherState = JSON.stringify(reply.weather);
-      stage.dataset.weather = reply.weather?.kind;
-      stage.dataset.distance = pose.s.toFixed(4);
-      stage.dataset.stats = JSON.stringify(reply.stats);
-      stage.dataset.lightning = String(flash);
+      setData(stage,"visit",reply.visit ?? "");
+      publishPose(stage,pose,w,h);
+      setData(stage,"sheltered",String(reply.sheltered));
+      if (reply.weather && (reply.weather.kind!==stage.dataset.weather || lastPublished!==lastWeather)) {
+        lastPublished=lastWeather;
+        stage.dataset.weatherState=JSON.stringify(reply.weather);
+        setData(stage,"weather",reply.weather.kind);
+      }
+      setData(stage,"distance",pose.s.toFixed(4));
+      if (reply.stats && performance.now()-lastStats>=500) {lastStats=performance.now();stage.dataset.stats=JSON.stringify(reply.stats)}
+      setData(stage,"lightning",String(flash));
       if (reply.time) stage.dataset.prepareMs = String(Math.round(reply.time));
       if (
         Math.abs(pose.s - lastPaint) > 0.045 ||
         (pose.s === destination.current && pose.s !== lastPaint)
       ) {
         lastPaint = pose.s;
-        setPosition(pose.s);
+        // UI changes only at a boundary or a settled destination.
+        if (pose.s===destination.current || pose.s===0 || pose.s===ATRIUM ||
+          nearestRoom(pose.s) || (lastSection!==section(pose.s))) setPosition(pose.s);
+        lastSection=section(pose.s);
         if (travelMode.current === "house") live.current = pose.s;
       }
       for (const [key, b] of hit) {
         const rect = reply.targets?.[key as HouseTarget];
-        b.hidden = !rect;
+        if (b.hidden!==!rect) b.hidden = !rect;
         if (rect) {
           const [x, y, width, height] = rect;
-          b.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
+          const box=`left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
+          if (boxes.get(b)!==box) {boxes.set(b,box);b.style.cssText=box}
         }
       }
     }
+    const finePointer = matchMedia("(hover:hover) and (pointer:fine)");
     function draw() {
       raf = 0;
       if (disposed || failing || document.hidden || !state.current.active || !w || !h) return;
+      if (worker && pending) {dirty=true;return}
       const n = state.current.night;
       if (n !== previousNight || Date.now() - lastWeather > 5000) {
         weather = weatherNow(n);
@@ -417,7 +427,7 @@ export function HouseWalk(props: Props) {
       const travel: Destination = travelMode.current;
       const frame: HouseFrame = {
         interactive: !state.current.opening,
-        desktop: matchMedia("(hover:hover) and (pointer:fine)").matches && w > h,
+        desktop: finePointer.matches && w > h,
         plaza: sweep.current,
         shortcut: shortcut.current,
         cityReady: state.current.cityReady,
@@ -433,10 +443,6 @@ export function HouseWalk(props: Props) {
         reduced: reduced(),
       };
       if (worker) {
-        if (pending) {
-          dirty = true;
-          return;
-        }
         pending = true;
         lastReply = performance.now();
         try {
@@ -445,7 +451,6 @@ export function HouseWalk(props: Props) {
           fail(error);
         }
       } else if (boot) {
-        if (state.current.opening && attempt > 0) return;
         try {
           engine ??= boot(canvas, queue);
           present(engine.render(frame));
@@ -460,6 +465,7 @@ export function HouseWalk(props: Props) {
     const started = performance.now();
     invalidate.current = queue;
     const resize = new ResizeObserver(() => {
+      if (w === stage.clientWidth && h === stage.clientHeight) return;
       w = stage.clientWidth;
       h = stage.clientHeight;
       queue();
@@ -510,12 +516,16 @@ export function HouseWalk(props: Props) {
         queue();
       }
     }, 125);
-    if (
+    const eligible = (
       attempt === 0 &&
       typeof Worker !== "undefined" &&
       typeof createImageBitmap === "function" &&
       typeof canvas.transferControlToOffscreen === "function"
-    ) {
+    );
+    async function connect(){
+      const supported=eligible && await workerGraphics();
+      if(disposed)return;
+      if(supported){
       try {
         worker =
           window.__plazaWorker ??
@@ -550,7 +560,8 @@ export function HouseWalk(props: Props) {
       } catch (error) {
         fail(error);
       }
-    } else
+    } else {
+      window.__plazaWorker?.terminate();delete window.__plazaWorker;
       import("./houseEngine")
         .then((m) => {
           if (!disposed) {
@@ -559,12 +570,14 @@ export function HouseWalk(props: Props) {
           }
         })
         .catch(fail);
+    }
+    }
+    void connect().catch(fail);
     window.addEventListener("plaza-sync",queue);
     return () => {
       window.removeEventListener("plaza-sync",queue);
       window.removeEventListener("keydown", escape, true);
       disposed = true;
-      timers.forEach(clearTimeout);
       cancelAnimationFrame(raf);
       cancelAnimationFrame(anim.current);
       clearInterval(weatherTimer);
@@ -578,7 +591,6 @@ export function HouseWalk(props: Props) {
   }, [attempt, fallback, live]);
   useLayoutEffect(() => {
     invalidate.current();
-    if (loaded && !opening && !room && !props.streetMounted) props.warmStreet();
   }, [
     night,
     opening,
@@ -586,10 +598,8 @@ export function HouseWalk(props: Props) {
     cityJourney,
     classicJourney,
     active,
-    props.streetMounted,
     loaded,
     room,
-    props.warmStreet,
   ]);
   const atPlaza = position < 0.01;
   const current = atPlaza ? plazaStops[stop - 1] : nearestRoom(position);

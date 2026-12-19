@@ -1,3 +1,4 @@
+import {CopyMenu} from "../CopyMenu";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Clock3, Sun, Moon, CornerDownLeft, Grid2X2 } from "lucide-react";
@@ -13,7 +14,7 @@ import { houseRoom, type HouseRoom } from "./houseRoute";
 import { crossing, remember } from "./crossing";
 import { roomSetting } from "./roomSetting";
 import { imagesOf, localized } from "./collection";
-import { getProjectImageMetadata } from "@/lib/projectImages";
+import { prepareGallery, useGalleryIntent } from "./galleryFlow";
 import { Showroom } from "./Showroom";
 import { initialMode, saveMode, nightFor, type LightMode } from "./sun";
 import { bySlug, type Visit } from "./route";
@@ -68,7 +69,6 @@ export function City() {
     [night, light] = useState(() => nightFor("auto")),
     [cityJourney, prepareCity] = useState(false),
     [classicJourney, prepareClassic] = useState(false),
-    [streetWarm,warmStreet]=useState(false),
     [cityReady, cityPrepared] = useState(false),
     [plazaRequest, requestPlaza] = useState(0);
   const houseLive=useRef(0);
@@ -90,7 +90,7 @@ export function City() {
   const cityHome=home&&(hash==="city"||hash.startsWith("door-")||visit.distance!=null);
   const housePage=houseRoom(page);
   const showHouse=(home&&!cityHome)||Boolean(housePage);
-  const showCity=(showHouse&&streetWarm)||cityHome||(brand&&visit.source?.split("#")[0]==="/"&&visit.distance!=null)||cityJourney;
+  const showCity=cityHome||(brand&&visit.source?.split("#")[0]==="/"&&visit.distance!=null)||cityJourney;
   const roomPaths:Record<HouseRoom,string>={about:"/about",services:"/about#services",process:"/about#process",contact:"/contact"};
   const dismiss = useCallback(() => show(false), []);
   const signed = useCallback(() => ink(true), []);
@@ -183,10 +183,9 @@ export function City() {
     });
     history.flush();
   }
-  const warm=useCallback(()=>warmStreet(true),[]);
   const startCity=useCallback(()=>{show(false);prepareClassic(false);prepareCity(true);},[]);
   useEffect(()=>{
-    if(!ready||!showHouse||opening||housePage||(!cityReady&&!classicJourney))return;
+    if(!ready||!showHouse||opening||housePage||!classicJourney)return;
     const link=document.createElement("link");
     link.rel="prefetch";
     link.as="document";
@@ -314,13 +313,7 @@ export function City() {
         // Match the viewer's responsive source selection. Load only on real
         // intent so a pass along the street never downloads every gallery.
         const hero=imagesOf(localized(tenant.entry,language))[0];
-        if(hero){
-          const first=new Image();
-          first.sizes="(orientation: portrait) 90vw, 58vw";
-          first.srcset=getProjectImageMetadata(hero.image)?.srcSet ?? "";
-          first.src=hero.image;
-          void first.decode().catch(()=>{});
-        }
+        if(hero)prepareGallery(hero.image);
       }}
       onClickCapture={(e) => {
         if (opening) {
@@ -351,7 +344,7 @@ export function City() {
           enter={enter}
         /></Suspense>
       )}
-      {ready&&showHouse&&<HouseWalk warmStreet={warm} streetMounted={!!showCity}
+      {ready&&showHouse&&<HouseWalk
         night={night} opening={opening} active={true} room={housePage} initialRoom={housePage}
         cityJourney={cityJourney} classicJourney={classicJourney} startClassic={startClassic} finishClassic={finishClassic} cityReady={cityReady} startCity={startCity} finishCity={finishCity} cancelCity={cancelCity}
         goRoom={room=>go(roomPaths[room])} leaveRoom={()=>{history.replace(publicUrl("/"),{});history.flush();}} arrival={returnArrival} dismiss={dismiss} live={houseLive} plazaRequest={plazaRequest}
@@ -381,6 +374,7 @@ export function City() {
           {(!showHouse||housePage)&&<button className="plaza-return" onClick={()=>go("/")} aria-label={plazaLabel}><CornerDownLeft/><span>{plazaLabel}</span></button>}
           {cityHome&&<button className="unified-index" onClick={()=>go("/work")} aria-label={ar?"فهرس المشاريع":"Project directory"}><Grid2X2/></button>}
           {!brand&&<button className="unified-light" aria-label={ar?"تغيير الإضاءة":"Change lighting"} title={ar?"تلقائي / نهار / ليل":"Auto / Day / Night"} onClick={()=>{const next=modes[(modes.findIndex(m=>m[0]===mode)+1)%3][0];choose(next);saveMode(next);}}>{mode==="auto"?<Clock3/>:mode==="day"?<Sun/>:<Moon/>}</button>}
+          <CopyMenu ar={ar}/>
           <button className="language" onClick={() => setLanguage(ar ? "en" : "ar")}>{ar ? "EN" : "عربي"}</button>
         </div>
       </div>
@@ -391,5 +385,3 @@ export function City() {
 
 import {seats} from "./Blocks";
 import "./seafront.css";
-
-import { useGalleryIntent } from "./galleryFlow";

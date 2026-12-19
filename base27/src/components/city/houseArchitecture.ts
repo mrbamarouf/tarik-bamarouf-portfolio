@@ -29,8 +29,9 @@ export function buildHouse(scene: T.Scene, street: Loader, inner: Loader, prints
   rooms.name = "Studios";
   let doors: T.Group[] = [];
   kit.zone(court, () => (doors = plaza(court, kit, features)));
-  kit.zone(hall, () => atrium(kit, features));
-  kit.zone(rooms, () => furnish(kit, features, prints));
+  // Finalise the exterior separately. Interior geometry shares the workshop
+  // and its resources, but has no shadow contribution to the plaza.
+  let stage = 0;
   kit.finish();
   // Render the first street in plaza coordinates while the city worker
   // streams the rest. The same builders own both sides of the threshold.
@@ -150,6 +151,19 @@ export function buildHouse(scene: T.Scene, street: Loader, inner: Loader, prints
   return {
     light,
     targets,
+    prepareInterior(urgent: boolean) {
+      if (stage === 2) return false;
+      if (stage === 0) {
+        kit.zone(hall, () => atrium(kit, features));
+        kit.finish();
+        stage = 1;
+        if (!urgent) return true;
+      }
+      kit.zone(rooms, () => furnish(kit, features, prints));
+      kit.finish();
+      stage = 2;
+      return false;
+    },
     update(
       s: number,
       house: boolean,

@@ -1,10 +1,10 @@
 
 import {useEffect, useRef, type RefObject} from 'react';
-import {getProjectImageMetadata} from '@/lib/projectImages';
+import {getProjectImageMetadata,PROJECT_HERO_IMAGE_SIZES} from '@/lib/projectImages';
 import {imagesOf} from './collection';
 import {bySlug} from './route';
 
-const sizes="(orientation: portrait) 90vw, 58vw";
+const sizes=PROJECT_HERO_IMAGE_SIZES;
 const small=new Set<string>(["/kayan/services.webp","/kayan/services-mobile.webp","/kayan/hero.webp","/kayan/hero-mobile.webp","/kayan/fleet.webp","/kayan/fleet-mobile.webp","/kayan/coverage.webp","/kayan/coverage-mobile.webp"]);
 export const smallPreview=(url:string)=> small.has(url)?url.replace('/kayan/','/kayan/thumbs/'):url;
 
@@ -22,6 +22,18 @@ function prepare(url:string, priority:'low'|'high'){
  bitmap.src=url;
  return bitmap;
 }
+// Pointer-down and click can select the same storefront. Keep exactly one
+// decoded candidate until the opening sequence has handed it to the gallery.
+let intentImage: HTMLImageElement | undefined;
+let release = 0;
+export function prepareGallery(url:string) {
+ if (!intentImage || intentImage.getAttribute('src') !== url) {
+   intentImage=prepare(url,'high');
+   void intentImage.decode().catch(()=>{});
+ }
+ window.clearTimeout(release);
+ release=window.setTimeout(()=>{intentImage=undefined},3200);
+}
 type Root=RefObject<HTMLElement|null>;
 
 // Begin the exact responsive candidate during the physical entrance animation.
@@ -30,7 +42,7 @@ export function useGalleryIntent(root:Root){
  useEffect(()=>{
   const shell=root.current;
   if(!shell)return;
-  let first:HTMLImageElement|undefined,last='', release=0;
+
   function intent(e:MouseEvent){
    if(e.button!==0 || !permit() || shell?.dataset.opening==='true')return;
    const target=(e.target as Element)?.closest<HTMLElement>('[data-door],[data-card]');
@@ -38,14 +50,10 @@ export function useGalleryIntent(root:Root){
    const entry=bySlug(target.dataset.door||target.dataset.card||'')?.entry;
    if(!entry)return;
    const url=imagesOf(entry.study)[0]?.image;
-   if(!url || url===last)return;
-   first=prepare(url,'high');last=url;
-   first.decode?.().catch(()=>{});
-   clearTimeout(release);
-   release=window.setTimeout(()=>{last='';first=undefined},3200);
+   if(url)prepareGallery(url);
   }
   shell.addEventListener('click',intent,true);
-  return ()=>{shell.removeEventListener('click',intent,true);clearTimeout(release);first=undefined};
+  return ()=>{shell.removeEventListener('click',intent,true)};
  },[root]);
 }
 

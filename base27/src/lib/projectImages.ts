@@ -8,7 +8,7 @@ type ResolvedProjectImage = ProjectImageMetadata & {
   srcSet?: string;
 };
 
-export const PROJECT_HERO_IMAGE_SIZES = "100vw";
+export const PROJECT_HERO_IMAGE_SIZES = "(orientation: portrait) 90vw, 58vw";
 export const PROJECT_GALLERY_IMAGE_SIZES =
   "(min-width: 768px) calc(100vw - 6rem), calc(100vw - 3rem)";
 export const PROJECT_NEXT_IMAGE_SIZES = "(min-width: 768px) 12rem, 8rem";

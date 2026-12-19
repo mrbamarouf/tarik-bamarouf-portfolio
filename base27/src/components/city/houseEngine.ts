@@ -1,3 +1,4 @@
+import {instanceVisibility} from "./instanceVisibility";
 import * as T from "three";
 import { buildHouse } from "./houseArchitecture";
 import {
@@ -140,6 +141,9 @@ export function createHouse(
   let fence: WebGLSync | null = null;
   let held: { frame: HouseFrame; reply: HouseReply } | undefined;
   let retry = 0;
+  let batches:ReturnType<typeof instanceVisibility>|undefined;
+  let lastPlaza: HouseFrame|undefined, lastDetail=-1;
+  let submitted:WebGLSync|null=null, sent=0;
   function readyFrame(frame: HouseFrame): HouseReply | undefined {
     if (!held) return;
     if (fence) {
@@ -171,6 +175,12 @@ export function createHouse(
     if (stopped || !frame.w || !frame.h) return {};
     const prior = readyFrame(frame);
     if (prior) return prior;
+    if(submitted){
+      const state=gl.clientWaitSync(submitted,0,0);
+      if(state===gl.TIMEOUT_EXPIRED && performance.now()-sent<2000){wake();return {}}
+      gl.deleteSync(submitted);submitted=null;
+      if(gl.isContextLost())throw Error("House GPU context lost");
+    }
     if (broken) throw Error("House asset unavailable: " + broken);
     const { s, destination, w, h, night, weather, lightning } = frame;
 
@@ -193,10 +203,13 @@ export function createHouse(
     villa.light.wet.value = weather.wet;
     villa.light.clouds.value = weather.clouds;
     villa.light.flash.value = sheltered ? 0 : lightning;
+    if (houseJourney && (s > 0 || frame.plaza === 2)) {
+      if (villa.prepareInterior(s > 15)) wake();
+    }
     villa.update(s, houseJourney, frame.cityReady, pose, destination === "city");
     // Reserve the initial transfer for the forecourt. On a direct room link,
     // begin immediately so both resource groups can complete in parallel.
-    if (indoorQueue.length && (!first && frame.interactive || s>0)) {
+    if (indoorQueue.length && (houseJourney && (s>0 || frame.plaza===2))) {
       warmHallAssets();
       for(const start of indoorQueue.splice(0)) start();
     }
@@ -204,7 +217,7 @@ export function createHouse(
       for (const start of printQueue.splice(0)) start();
     }
 
-    if (!first && !reflectionPrepared) {
+    if (houseJourney && s>7 && !first && !reflectionPrepared) {
       reflectionPrepared = true;
       villa.warmReflection(renderer, camera);
     }
@@ -215,7 +228,7 @@ export function createHouse(
     if (!prepared) {
       if (!compiling) {
         compiling = true;
-        villa.update(28, true);
+        // Compile only the scene needed for this arrival.
         scene.updateMatrixWorld(true);
         const finish = () => {
           if (stopped) return;
@@ -241,6 +254,8 @@ export function createHouse(
     if (!loaded || (!roomsReady && houseJourney && s > 21)) return {};
     // Keep the first presentation independent of the optional full-resolution
     // downloads. Prioritise thresholds and doors while approaching the house.
+    const plaza=houseJourney && !frame.visit && s===0 && !frame.cityReady;
+    if (!first && plaza) streetDetail.flush();
     if (!first && roomsReady) {
       // Mip refinements are optional when the visitor is still choosing.
       // Do not compete with the entrance pack on the critical route.
@@ -248,7 +263,19 @@ export function createHouse(
         streetDetail.flush();
       if (houseJourney && s > 2) suiteDetail.flush();
     }
+    const old=lastPlaza;
+    if(!first && plaza && old && old.w===w && old.h===h && old.desktop===frame.desktop &&
+      old.plaza===frame.plaza && old.night===night && old.lightning===lightning &&
+      old.weather.wet===weather.wet && old.weather.clouds===weather.clouds &&
+      lastDetail===streetDetail.completed) return {};
+    lastPlaza=plaza&&!first?frame:undefined;
+    lastDetail=streetDetail.completed;
+    batches??=instanceVisibility(scene,camera);
+    // Reflected indoor views and pending shadows need the complete batches.
+    if(houseJourney && s>=17)batches.full();
+    else batches.cull(renderer,camera);
     renderer.render(scene, camera);
+    if(!first && gl.fenceSync){submitted=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);sent=performance.now()}
     const screen: HouseReply["targets"] = {};
     for (const [id, points] of Object.entries(corners) as [HouseTarget, T.Vector3[]][]) {
       const room = targetRooms.includes(id as HouseRoom);
@@ -323,6 +350,7 @@ export function createHouse(
   }
   function destroy() {
     stopped = true;
+    if(submitted)gl.deleteSync(submitted);
     clearTimeout(retry);
     if (fence) gl.deleteSync(fence);
     fence = null;
