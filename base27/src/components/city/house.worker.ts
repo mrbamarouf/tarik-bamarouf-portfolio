@@ -6,10 +6,10 @@ function reply(message: HouseReply) {
 }
 self.onmessage = ({
   data,
-}: MessageEvent<{ canvas: OffscreenCanvas } | { warm: true } | HouseFrame>) => {
+}: MessageEvent<{ canvas: OffscreenCanvas } | { warm: true;source?:MessagePort } | HouseFrame>) => {
   try {
     if ("warm" in data) {
-      warmHouseAssets();
+      warmHouseAssets(data.source);
       return;
     }
     if ("canvas" in data) {

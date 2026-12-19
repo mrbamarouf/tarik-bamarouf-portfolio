@@ -1,5 +1,5 @@
 {
-  "url": "/walk/baked/house-d5cb6bc9a2e2347b.bin",
+  "url": "/walk/baked/house-7c196bca43ea92ed.bin",
   "entries": [
     [
       "/walk/house/joinery.webp",
@@ -40,12 +40,6 @@
     [
       "/walk/house/bougainvillea.webp",
       50426,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/house/stained-glass.webp",
-      98770,
       "image/webp",
       true
     ]

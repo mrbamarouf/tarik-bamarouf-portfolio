@@ -1,10 +1,9 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Clock3, Sun, Moon, CornerDownLeft, Grid2X2 } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { cityPath } from "@/lib/experienceGateway";
 import { Identity } from "./Identity";
-import { District } from "./District";
 import { bindWeatherAudio } from "./WeatherAudio";
 import { Overture } from "./Reel";
 import { sections } from "./route";
@@ -23,6 +22,29 @@ import "./walk.css";
 import "./showroom.css";
 import "./pages.css";
 import "./viewer6.css";
+
+// Keep WebGL street controls, the directory and its styles out of the
+// signature/plaza bundle. Failure of a background import must never take
+// down the forecourt. Retain an addressable entrance and the project list.
+const District = lazy(async () => {
+  try {
+    const module = await import("./District");
+    return { default: module.District };
+  } catch {
+    return { default: StreetRecovery };
+  }
+});
+function StreetRecovery({ throughGate, language }: { throughGate?: boolean; language: string }) {
+  const ar = language === "ar";
+  return (
+    <div className="walk accessible-city" inert={throughGate}>
+      <button className="retry-city" onClick={()=>location.reload()}>
+        {ar ? "إعادة تشغيل المدينة" : "Retry the city"}
+      </button>
+      <a href="/2027/work">{ar ? "الأعمال" : "Projects"}</a>
+    </div>
+  );
+}
 
 // One opening per document, including direct loads without the shell curtain.
 let entered = false;
@@ -317,7 +339,7 @@ export function City() {
       }}
     >
       {ready && showCity && (
-        <District
+        <Suspense fallback={null}><District
           throughGate={showHouse} active={home || cityJourney}
           tracing={opening && !drawn}
           key={anchor.startsWith("door-") ? anchor : "walk"}
@@ -327,7 +349,7 @@ export function City() {
           live={live}
           dismiss={dismiss}
           enter={enter}
-        />
+        /></Suspense>
       )}
       {ready&&showHouse&&<HouseWalk warmStreet={warm} streetMounted={!!showCity}
         night={night} opening={opening} active={true} room={housePage} initialRoom={housePage}

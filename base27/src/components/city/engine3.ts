@@ -1,3 +1,4 @@
+import {streetKiosk} from "./streetKiosk";
 import * as T from "three";
 import { decodeRelief } from "./decodeRelief";
 import {startupAsset,cancelStartupAssets,warmStartupAssets} from "./startupAssets";
@@ -167,6 +168,7 @@ export function createWalk(
   addStreet(street, m, regionalLoader(615));
   directories.addStreetDirectories(street);
   const updateQuarters=createQuarters(scene,surfaceWeather,directories);
+  const updateKiosk=streetKiosk(scene,m.limestone);
   const updateFinale = addFinaleLandmark(street,m,regionalLoader(END+8));
   const weatherExclusions = new Set<T.Material>([m.signage,m.mirror,m.curtain,m.rawshan,m.linen,m.glass,m.blossom]);
   surfaceWeather.cover(street,weatherExclusions);
@@ -375,6 +377,7 @@ export function createWalk(
     lens.position.set(p.x, p.eye, p.z);
     lens.rotation.set(p.pitch, -p.yaw, 0, "YXZ");
     lens.updateMatrixWorld();
+    updateKiosk(p.s,w,h,night);
     sky.position.copy(lens.position);
     env.time.value = reduced ? 0 : performance.now() / 1000;
     if (prevLight !== night) {

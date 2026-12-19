@@ -35,9 +35,13 @@ with tempfile.TemporaryDirectory() as work:
         payload = encoded.getvalue()
         entries.append([source, len(payload), "image/webp", True])
         data.extend(payload)
-digest = hashlib.sha256(data).hexdigest()[:16]
-url = f"/walk/baked/house-{digest}.bin"
-(base / "public" / url[1:]).write_bytes(data)
-(base / "src/components/city/housePack.json").write_text(
-    json.dumps(dict(url=url, entries=entries), indent=2) + "\n")
-print(url, len(data))
+# The stained glass belongs to the hall, not the initial exterior.
+boundary = len(data) - entries[-1][1]
+for name, images, body in [('house', entries[:-1], data[:boundary]),
+                           ('hall', entries[-1:], data[boundary:])]:
+    digest = hashlib.sha256(body).hexdigest()[:16]
+    url = f"/walk/baked/{name}-{digest}.bin"
+    (base / "public" / url[1:]).write_bytes(body)
+    (base / f"src/components/city/{name}Pack.json").write_text(
+        json.dumps(dict(url=url, entries=images), indent=2) + "\n")
+    print(url, len(body))

@@ -199,6 +199,18 @@ export function toRoad(distance:number){
 
 let prev=-1;
 let paths:Record<Trip,Key[]>;
+// Read-only branch geometry for the directory. Drawing the map must not
+// advance the live route or reset the optional pier.
+export function mapBranch(way: "port"|"arena") {
+  const path=itinerary(0,way);
+  return (s:number,base:{x:number,z:number})=>{
+    if(s<227||s>=252+extension)return base;
+    const [x,z]=pose(path,s);
+    const weight=smooth((s-227)/15)*(1-smooth((s-merge)/6));
+    const dx=s>=merge?0:x+berth-s;
+    return {x:base.x+(dx*Math.sin(angle)+z*Math.cos(angle))*weight,z:base.z+(-dx*Math.cos(angle)+z*Math.sin(angle))*weight};
+  };
+}
 export function survey(p:{s:number,x:number,z:number,yaw:number,pitch:number,eye:number},w:number,h:number){
  const s=p.s;
  if(s<238.98 || (trip==='port' && previous>260 && s<=260))trip='arena';

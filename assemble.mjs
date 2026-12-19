@@ -36,13 +36,38 @@ if(!workerFile)throw Error("Missing city worker");
 const workerURL='/assets/'+workerFile;
 const plazaWorker=readdirSync(target+'/assets').find(f=>/^house[.]worker-[\w-]+[.]js$/.test(f));
 if(!plazaWorker)throw Error("Missing plaza worker");
-// Let the renderer that will consume the bytes fetch them once, during the signature.
+// Overlap the exterior pack with worker startup. Transfer chunks, not copies.
+const plazaPack=json('base27/src/components/city/housePack.json').url;
 const earlyPlaza=`<script>(()=>{try{
  if(location.hash||typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
  const w=new Worker("/assets/${plazaWorker}",{type:"module"});
  window.__plazaWorker=w;
  const discard=()=>{if(window.__plazaWorker===w){delete window.__plazaWorker;w.terminate()}};
- w.onerror=discard;w.postMessage({warm:true});setTimeout(discard,15000);
+ w.onerror=discard;setTimeout(discard,15000);
+ // Once WebGL has painted, use the remaining intro for just the street
+ // renderer. Its large texture stream starts only when District mounts.
+ addEventListener("plaza-painted",()=>{
+  if(window.__walkWorker||document.hidden||navigator.connection?.saveData)return;
+  try{
+    const city=new Worker("${workerURL}",{type:"module"});
+    window.__walkWorker=city;
+    const release=()=>{if(window.__walkWorker===city){delete window.__walkWorker;city.terminate()}};
+    city.onerror=release;setTimeout(release,15000)
+  }catch{}
+ },{once:true});
+ if(typeof MessageChannel!=="function"){w.postMessage({warm:true});return}
+ const c=new MessageChannel(),port=c.port1,stop=new AbortController();
+ w.postMessage({warm:true,source:c.port2},[c.port2]);
+ const timer=setTimeout(()=>stop.abort(),12000);
+ port.onmessage=()=>stop.abort();
+ (async()=>{
+  try{
+   const response=await fetch(${JSON.stringify(plazaPack)},{signal:stop.signal,priority:"low"});
+   if(!response.ok||!response.body)return;
+   const reader=response.body.getReader();
+   for(;;){const {value,done}=await reader.read();if(done)break;port.postMessage(value,[value.buffer])}
+  }catch{}finally{clearTimeout(timer);port.postMessage(null);port.close()}
+ })();
 }catch{}})()</script>`;
 // Let the worker own its request, deadline and recovery. Transferable stream
 // bridges can stall when Safari suspends the document or the sender's queue.

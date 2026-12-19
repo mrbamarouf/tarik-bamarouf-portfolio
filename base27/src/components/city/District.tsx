@@ -1,3 +1,5 @@
+import { CityDirectory } from "./CityDirectory";
+import { placeScreen } from "./kioskPose";
 import { StorefrontHint, useStorefrontPointer } from "./Storefront";
 import { useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { camera, clamp, smooth, START, END, tenants, mark, type Visit } from "./route";
@@ -34,6 +36,19 @@ export function District({
   enter,
 }: Props) {
   const road = useRef<HTMLDivElement>(null);
+  const display=useRef<HTMLDivElement>(null);
+  const arrival=useRef<number|undefined>(undefined);
+  function travel(site:typeof tenants[number]){
+    const scroll=road.current;
+    if(!scroll||!extent.current)return;
+    dismiss();
+    const stop=site.at-8;
+    restoreTrip(stop,site.zone==="port"?"port":"arena");
+    arrival.current=stop;
+    extent.current.style.height=fromRoad(END)*stride+"px";
+    scroll.scrollTo({top:fromRoad(stop)*stride,behavior:"instant"});
+    invalidate.current();
+  }
   const extent = useRef<HTMLDivElement>(null);
   const { handlers, dragged } = useStorefrontPointer();
   const initial = useRef(visit),
@@ -59,6 +74,7 @@ export function District({
       if(portal.current && portal.current.z>-22)invalidate.current();
     };
     window.addEventListener("plaza-view",move);
+    window.dispatchEvent(new Event("plaza-sync"));
     return ()=>window.removeEventListener("plaza-view",move)
   },[throughGate]);
   const [attempt, setAttempt] = useState({id:0,main:false});
@@ -196,6 +212,15 @@ export function District({
       }
       const painted = pose ?? frame.p;
       stage.dataset.framing = framing ? JSON.stringify(framing) : "";
+      if(display.current && (!display.current.hidden || painted.s<=-19))
+        placeScreen(display.current,painted,frame.w,frame.h);
+      if(arrival.current!=null){
+        const gap=Math.abs(painted.s-arrival.current);
+        stage.toggleAttribute("data-directory-arrival",gap<1.5);
+        if(gap<.1)arrival.current=undefined;
+      }else if(stage.hasAttribute("data-directory-arrival") && Math.abs(painted.s-Number(stage.dataset.distance))>.001){
+        stage.removeAttribute("data-directory-arrival");
+      }
       stage.dataset.camera = JSON.stringify(painted);
       stage.dataset.sheltered=String(Boolean((painted as {inGallery?:boolean}).inGallery));
       const visibleWeather=paintedWeather ?? frame.weather;
@@ -479,6 +504,7 @@ export function District({
             </button>
           ))}
         </div>
+        {active&&<CityDirectory ar={ar} display={display} travel={travel} dragged={detail=>dragged(detail,road.current!.scrollTop)}/>}
         <StorefrontHint ar={ar} />
         <SignatureEnd ar={ar} />
       </div>

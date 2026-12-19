@@ -103,6 +103,7 @@ export function houseCamera(
   visit?: Excursion,
   plaza = 0,
   shortcut?: [number, number],
+  desktop = false,
 ): HousePose {
   const side = destination === "city" ? 1 : -1;
   // The crosswalk ends on the near side of the planting beds. A doorway
@@ -165,7 +166,7 @@ export function houseCamera(
     );
   }
   const [, x, z, y, yaw, pitch] = pose;
-  const overview = Math.min(w * 0.513, h * 1.08),
+  const overview = Math.min(w * (desktop ? 0.462 : 0.513), h * 1.08),
     wide = overview + Math.max(0, h * 0.39 - overview) * smooth(plaza),
     portrait = smooth((1.06 - w / h) * 2);
   const cityLens = (h * 0.5) / Math.tan(((w < h ? 74 : h < 505 ? 60 : 56) * Math.PI) / 360);

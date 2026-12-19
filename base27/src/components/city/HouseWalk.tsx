@@ -369,6 +369,8 @@ export function HouseWalk(props: Props) {
 
         if (document.activeElement === document.body) scroll.focus({ preventScroll: true });
         performance.measure("house:ready", { start: started });
+        if(state.current.opening && !state.current.room)
+          window.dispatchEvent(new Event("plaza-painted"));
         // Repaint after the compositing boundary; a stationary first scene
         // must remain visible in Safari even before the first visitor gesture.
         queue();
@@ -414,6 +416,8 @@ export function HouseWalk(props: Props) {
       }
       const travel: Destination = travelMode.current;
       const frame: HouseFrame = {
+        interactive: !state.current.opening,
+        desktop: matchMedia("(hover:hover) and (pointer:fine)").matches && w > h,
         plaza: sweep.current,
         shortcut: shortcut.current,
         cityReady: state.current.cityReady,
@@ -527,10 +531,7 @@ export function HouseWalk(props: Props) {
             fail(data.error);
             return;
           }
-          if (data.courtyardLoaded) {
-            if (!state.current.room) state.current.warmStreet();
-            return;
-          }
+          if (data.courtyardLoaded) return;
           if (data.initialized || data.wake) {
             queue();
             return;
@@ -558,7 +559,9 @@ export function HouseWalk(props: Props) {
           }
         })
         .catch(fail);
+    window.addEventListener("plaza-sync",queue);
     return () => {
+      window.removeEventListener("plaza-sync",queue);
       window.removeEventListener("keydown", escape, true);
       disposed = true;
       timers.forEach(clearTimeout);
@@ -575,7 +578,7 @@ export function HouseWalk(props: Props) {
   }, [attempt, fallback, live]);
   useLayoutEffect(() => {
     invalidate.current();
-    if (loaded && !room && !props.streetMounted) props.warmStreet();
+    if (loaded && !opening && !room && !props.streetMounted) props.warmStreet();
   }, [
     night,
     opening,
@@ -665,17 +668,26 @@ export function HouseWalk(props: Props) {
       tabIndex={0}
       aria-label={ar ? "جولة في دار طارق" : "Walk through Tarik’s House"}
       {...handlers}
+      onPointerMoveCapture={(e)=>{
+        handlers.onPointerMoveCapture(e);
+        if (e.pointerType==="mouse" && e.isPrimary && e.buttons===1 && pointer.current.cancel &&
+            !room && !branch.current && !e.currentTarget.hasPointerCapture(e.pointerId)){
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+      }}
+      onDragStart={e=>{if(!room)e.preventDefault()}}
       onWheel={(e) => {
         if ((e.target as Element).closest(".house-reader") || branch.current || room || e.ctrlKey)
           return;
         const burst = wheel.current,
           now = performance.now();
-        if (now - burst.time > 170) {
+        const delta = Math.abs(e.deltaX)>Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (now - burst.time > 170 || delta*burst.distance<0) {
           burst.distance = 0;
           burst.consumed = false;
         }
         burst.time = now;
-        burst.distance += e.deltaY * (e.deltaMode ? 30 : 1);
+        burst.distance += delta * (e.deltaMode ? 30 : 1);
         if (burst.consumed || Math.abs(burst.distance) < 12) return;
         burst.consumed = true;
         if (journey) {
@@ -687,6 +699,15 @@ export function HouseWalk(props: Props) {
       onPointerUpCapture={(e) => {
         if (!e.isPrimary || (e.target as Element).closest(".house-reader")) return;
         const a = pointer.current;
+        if(e.pointerType==="mouse") {
+          if(e.button!==0 || !a.cancel || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+          const dx=e.clientX-a.x, dy=e.clientY-a.y;
+          if(journey){ if(dy>56)cancelCity();return }
+          // One intentional drag = one stop, never a click on release.
+          if(Math.max(Math.abs(dx),Math.abs(dy))>35)
+            step(Math.sign(Math.abs(dx)>Math.abs(dy)?dx:-dy));
+          return;
+        }
         if (a.cancel) gesture(e.clientX - a.x, e.clientY - a.y);
       }}
       onKeyDown={(e) => {

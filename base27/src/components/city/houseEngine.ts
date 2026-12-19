@@ -9,9 +9,11 @@ import {
 } from "./houseRoute";
 import { textureLoader, textureUpgrades } from "./textureLoader";
 import type { WeatherState } from "./seasonalWeather";
-import { warmHouseAssets, cancelHouseAssets } from "./startupAssets";
+import { warmHouseAssets, warmHallAssets, cancelHouseAssets } from "./startupAssets";
 
 export type HouseFrame = {
+  desktop?:boolean;
+  interactive:boolean;
   s: number;
   plaza?: number;
   shortcut?: [number, number];
@@ -102,8 +104,7 @@ export function createHouse(
       wake();
     },
   );
-  // Give only the street-facing assets a vote on the first frame. The room
-  // atlas and marble gallery decode concurrently with the opening signature.
+  // The indoor stained glass is streamed separately from the first frame.
   let roomsReady = false,
     uploaded = false,
     reflectionPrepared = false;
@@ -121,12 +122,13 @@ export function createHouse(
   const streetDetail = textureUpgrades(manager, wake);
   const suiteDetail = textureUpgrades(rooms, wake);
   // Process studies are optional and never block the first courtyard frame.
+  const indoorQueue: (() => void)[] = [];
   const printQueue: (() => void)[] = [];
   const art = new T.LoadingManager(wake, wake);
   const villa = buildHouse(
     scene,
     textureLoader(manager, undefined, false),
-    textureLoader(rooms, undefined, false),
+    textureLoader(rooms, job => indoorQueue.push(job), false),
     textureLoader(art, (task) => printQueue.push(task), false),
   );
   const projected = new T.Vector3();
@@ -174,7 +176,7 @@ export function createHouse(
 
     const houseJourney = destination === "house";
     const sheltered = houseJourney && s >= 35;
-    const pose = houseCamera(s, w, h, destination, frame.visit, frame.plaza, frame.shortcut);
+    const pose = houseCamera(s, w, h, destination, frame.visit, frame.plaza, frame.shortcut, frame.desktop);
     if (width !== w || height !== h) {
       width = w;
       height = h;
@@ -192,6 +194,12 @@ export function createHouse(
     villa.light.clouds.value = weather.clouds;
     villa.light.flash.value = sheltered ? 0 : lightning;
     villa.update(s, houseJourney, frame.cityReady, pose, destination === "city");
+    // Reserve the initial transfer for the forecourt. On a direct room link,
+    // begin immediately so both resource groups can complete in parallel.
+    if (indoorQueue.length && (!first && frame.interactive || s>0)) {
+      warmHallAssets();
+      for(const start of indoorQueue.splice(0)) start();
+    }
     if (houseJourney && s > 0 && printQueue.length) {
       for (const start of printQueue.splice(0)) start();
     }

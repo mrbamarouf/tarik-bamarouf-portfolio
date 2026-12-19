@@ -1,4 +1,5 @@
 import pack from "./startupPack.json";
+import hallPack from "./hallPack.json";
 import housePack from "./housePack.json";
 type Pack = typeof pack;
 
@@ -34,7 +35,23 @@ export async function retryAsset<T>(url:string,read:(response:Response)=>Promise
 
 // Entries are published as they arrive. A stalled stream only poisons its
 // unfinished entries, which immediately fall back to individual originals.
-function warmPack(pack:Pack,received?:()=>void) {
+// The same parser and abort/fallback logic serve both boot paths.
+function plazaStream(port:MessagePort,signal:AbortSignal) {
+  const close=()=>{port.postMessage(null);port.close()};
+  return new Response(new ReadableStream<Uint8Array>({
+    start(out){
+      const abort=()=>{close();out.error(new Error("Plaza stream interrupted"))};
+      signal.addEventListener("abort",abort,{once:true});
+      port.onmessage=({data})=>{
+        if(data instanceof Uint8Array){out.enqueue(data);return}
+        signal.removeEventListener("abort",abort);
+        port.close();out.close();
+      };
+    },
+    cancel:close
+  }));
+}
+function warmPack(pack:Pack,received?:()=>void,source?:MessagePort) {
   if (started.has(pack.url)) return;
   started.add(pack.url);
   const entries = new Map(pack.entries.map(([url, length, type, preview]) => [String(url), { length: Number(length), type: String(type), preview: Boolean(preview) }]));
@@ -47,7 +64,7 @@ function warmPack(pack:Pack,received?:()=>void) {
   progress();
   void (async () => {
     try {
-      const res = await fetch(pack.url,{signal:controller.signal});
+      const res = source ? plazaStream(source,controller.signal) : await fetch(pack.url,{signal:controller.signal});
       if (!res.ok || !res.body) throw Error("City asset pack unavailable");
       const reader = res.body.getReader();
       let chunk: Uint8Array = new Uint8Array(0), offset = 0;
@@ -89,8 +106,9 @@ function cancelPack(pack:Pack){
 }
 export const warmStartupAssets=(progress?:()=>void)=>warmPack(pack,progress);
 export const cancelStartupAssets=()=>cancelPack(pack);
-export const warmHouseAssets=()=>warmPack(housePack);
-export const cancelHouseAssets=()=>cancelPack(housePack);
+export const warmHouseAssets=(source?:MessagePort)=>warmPack(housePack,undefined,source);
+export const warmHallAssets=()=>warmPack(hallPack);
+export const cancelHouseAssets=()=>{cancelPack(housePack);cancelPack(hallPack)};
 
 export async function startupAsset<T>(url:string,read:(response:Response)=>Promise<T>,signal?:AbortSignal):Promise<T>{
   const prepared=pending.get(url);

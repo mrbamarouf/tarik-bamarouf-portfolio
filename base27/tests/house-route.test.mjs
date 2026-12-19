@@ -19,14 +19,14 @@ const views = [
   [1440, 900],
   [1920, 1080],
 ];
-test("Arrival pack can be streamed in manifest order and upgraded to full textures", () => {
+for (const pack of ["house", "hall"]) test(pack + " pack streams in manifest order and upgrades to full textures", () => {
   const manifest = JSON.parse(
-    readFileSync(new URL("../src/components/city/housePack.json", import.meta.url)),
+    readFileSync(new URL("../src/components/city/" + pack + "Pack.json", import.meta.url)),
   );
   const asset = (path) => readFileSync(new URL("../public" + path, import.meta.url));
   const bytes = asset(manifest.url);
   const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
-  assert.equal(manifest.url, "/walk/baked/house-" + hash + ".bin");
+  assert.equal(manifest.url, "/walk/baked/" + pack + "-" + hash + ".bin");
   let off = 0;
   for (const [path, length, type, preview] of manifest.entries) {
     assert.equal(type, "image/webp");
