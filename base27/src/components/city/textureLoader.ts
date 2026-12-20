@@ -56,14 +56,27 @@ export type Loader = {
     ready?: (texture: T.Texture) => void,
     progress?: (event: ProgressEvent) => void,
     error?: (cause: unknown) => void,
+    band?: {top:number;height:number},
   ): T.Texture;
 };
 
 // Main-thread rendering can use HTML images. The worker needs a decoded
 // ImageBitmap with the same orientation and alpha treatment as WebGL upload.
 export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () => void) => void, measureStartup = Boolean(manager)): Loader {
+  // A shared room image contains three different storefronts. Hold its
+  // compressed source once per detail manager, not three decoded RGBA sheets.
+  // Also coalesce concurrent requests when a user reverses rapidly.
+  const sources=new Map<string,Promise<Blob>>();
+  function roomSource(url:string,signal:AbortSignal) {
+    const existing=sources.get(url);
+    if(existing)return existing;
+    const job=retryAsset(url,r=>r.blob(),signal);
+    sources.set(url,job);
+    void job.catch(()=>{if(sources.get(url)===job)sources.delete(url)});
+    return job;
+  }
   return {
-    load(url, ready, _progress, error) {
+    load(url, ready, _progress, error, band) {
       const texture = new T.Texture();
       let disposed = false;
       function onDispose() {
@@ -80,8 +93,8 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
         const signal = owner.abortController.signal;
         type Decoded=HTMLImageElement|ImageBitmap;
         const close=(image:unknown)=>{if(typeof ImageBitmap!=="undefined"&&image instanceof ImageBitmap)image.close()};
-        async function decode(response: Response, measure = true):Promise<Decoded> {
-          const blob = await response.blob();
+        async function decode(response: Response|Blob, measure = true):Promise<Decoded> {
+          const blob = response instanceof Blob ? response : await response.blob();
           const fetched = performance.now();
           let image:Decoded|undefined;
           if(typeof createImageBitmap==="function"){
@@ -89,7 +102,14 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
               image=await new Promise<ImageBitmap>((resolve,reject)=>{
                 let expired=false;
                 const timeout=setTimeout(()=>{expired=true;reject(Error("Bitmap decode timed out"))},4500);
-                createImageBitmap(blob,{imageOrientation:"flipY",premultiplyAlpha:texture.premultiplyAlpha?"premultiply":"none",colorSpaceConversion:"none"}).then(bitmap=>{
+                const options: ImageBitmapOptions = {imageOrientation:"flipY",premultiplyAlpha:texture.premultiplyAlpha?"premultiply":"none",colorSpaceConversion:"none"};
+                // Native-resolution subimage, including bleed. WebKit without
+                // the cropping overload can still use the complete source.
+                const decodeFull=()=>createImageBitmap(blob,options);
+                const decoding=band
+                  ? createImageBitmap(blob,0,band.top,1254,band.height,options).catch(decodeFull)
+                  : decodeFull();
+                decoding.then(bitmap=>{
                   clearTimeout(timeout);
                   if(expired||signal.aborted){bitmap.close();if(!expired)reject(new DOMException("Aborted","AbortError"));}
                   else resolve(bitmap);
@@ -116,7 +136,16 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
         }
         void (async () => {
           const queue=upgrades.get(owner);
-          const loaded=await startupAsset(url,async response=>{
+          const loaded=band?await (async()=>{
+            const source=roomSource(url,signal);
+            try{return {image:await decode(await source),preview:false}}
+            catch(error){
+              if(sources.get(url)===source)sources.delete(url);
+              if(signal.aborted)throw error;
+              const image=await retryAsset(url,r=>decode(r),signal);
+              return {image,preview:false};
+            }
+          })():await startupAsset(url,async response=>{
             const preview=response.headers.get("x-city-preview")==="1";
             if(preview&&!queue)throw Error("Full texture required for this address");
             return {image:await decode(response),preview};

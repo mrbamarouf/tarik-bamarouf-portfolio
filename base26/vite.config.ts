@@ -6,6 +6,14 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { execSync } from "node:child_process";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { projectCopy, projectDisplay } from "./src/lib/projectDetails";
+
+const summaries = Object.fromEntries(Object.keys(projectCopy).map(slug=>[
+  slug,Object.fromEntries((["ar","en"] as const).map(lang=>{
+    const {name,category,disciplines,intro}=projectDisplay(slug,lang);
+    return [lang,{name,category,disciplines,intro}];
+  })),
+]));
 
 function getBuildVersion() {
   if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA;
@@ -23,6 +31,7 @@ const appBuildVersion = getBuildVersion();
 export default defineConfig({
   vite: {
     define: {
+      __CLASSIC_SUMMARIES__: JSON.stringify(summaries),
       __APP_BUILD_VERSION__: JSON.stringify(appBuildVersion),
     },
   },

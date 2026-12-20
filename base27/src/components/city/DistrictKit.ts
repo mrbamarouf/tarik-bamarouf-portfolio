@@ -67,6 +67,7 @@ export class DistrictKit {
       ['#fff','#ffffffaa','#ffffff40','#ffffff12','#ffffff00'].forEach((x,i)=>g.addColorStop([0,.13,.34,.6,1][i],x));c.fillStyle=g;c.fillRect(0,0,256,256);
     } else drawSign(c,w,h,name);
     const texture=new T.CanvasTexture(canvas as any);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+    if(name==="falloff")texture.name="district-falloff";
     this.panels.set(name,texture);
     return texture;
   }

@@ -17,21 +17,48 @@ export function createBrandDirectories(
   const backing = new T.MeshStandardMaterial({ color: 0x202b2e, roughness: .52, metalness: .31 });
   const light = new T.MeshBasicMaterial({ color: 0xffd9a2, toneMapped: false });
   const loader = textureLoader(manager);
-  const marks = loader.load(directory.url, () => wake());
+  // All three metal passes sample coverage only. Share the original WebP
+  // with the directory UI but upload just its lossless 8-bit alpha plane.
+  const marks = new T.DataTexture(new Uint8Array(1),1,1,T.RedFormat);
+  marks.generateMipmaps=true;
+  marks.magFilter=T.LinearFilter;
+  marks.minFilter=T.LinearMipmapLinearFilter;
+  loader.load(directory.url,raw=>{
+    const image=raw.image as HTMLImageElement | ImageBitmap;
+    const {width,height}=image;
+    const sheet=typeof OffscreenCanvas!=="undefined"
+      ?new OffscreenCanvas(width,height):document.createElement("canvas");
+    sheet.width=width;sheet.height=height;
+    const ctx=sheet.getContext("2d",{willReadFrequently:true}) as CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D;
+    // createImageBitmap already flipped the source. The HTML fallback did not.
+    if(typeof ImageBitmap==="undefined"||!(image instanceof ImageBitmap)){
+      ctx.translate(0,height);ctx.scale(1,-1);
+    }
+    ctx.drawImage(image,0,0);
+    const pixels=ctx.getImageData(0,0,width,height).data;
+    const data=new Uint8Array(width*height);
+    for(let i=0;i<data.length;i++)data[i]=pixels[i*4+3];
+    marks.image={width,height,data};
+    marks.needsUpdate=true;
+    sheet.width=sheet.height=1;
+    raw.dispose();
+    wake();
+  });
   marks.anisotropy = 8;
   const cube = new T.BoxGeometry(1, 1, 1);
   const mats = new Map<T.Texture, ReturnType<typeof letteringMaterials>>();
 
   function letteringMaterials(map: T.Texture) {
+    const channel = map===marks?"r":"a";
     const gold = new T.MeshStandardMaterial({ color: 0xdcc097, metalness: .74, roughness: .28,
       map, alphaTest: .025, transparent: true, depthWrite: false, emissive: 0x5f4329, emissiveIntensity: .36, envMapIntensity: 1.75 });
     gold.userData.weatherProtected = true;
-    gold.customProgramCacheKey = () => "directory-brushed-brass-2";
+    gold.customProgramCacheKey = () => "directory-brushed-brass-"+channel;
     gold.onBeforeCompile = shader => {
       shader.fragmentShader = shader.fragmentShader
-        .replace("#include <map_fragment>", `vec4 mark=texture2D(map,vMapUv,-.22);diffuseColor.a*=clamp(mark.a*1.24,0.,1.);`)
+        .replace("#include <map_fragment>", `float coverage=texture2D(map,vMapUv,-.22).${channel};diffuseColor.a*=clamp(coverage*1.24,0.,1.);`)
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-          vec2 edge=vec2(dFdx(mark.a),dFdy(mark.a));
+          vec2 edge=vec2(dFdx(coverage),dFdy(coverage));
           normal=normalize(normal-vec3(edge*.65,0.));`)
         .replace("#include <opaque_fragment>", `
           float grazing=abs(dot(normalize(vViewPosition),normal));
@@ -41,9 +68,11 @@ export function createBrandDirectories(
     };
     const rim = new T.MeshStandardMaterial({map,color:0x876441,metalness:.72,roughness:.4,alphaTest:.42});
     rim.userData.weatherProtected=true;
-    rim.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>","diffuseColor.a*=texture2D(map,vMapUv).a;")};
+    rim.customProgramCacheKey=()=>"directory-rim-"+channel;
+    rim.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`diffuseColor.a*=texture2D(map,vMapUv).${channel};`)};
     const shadow=new T.MeshBasicMaterial({map,color:0x0a0d0c,transparent:true,depthWrite:false,opacity:.62});
-    shadow.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>","diffuseColor.a*=texture2D(map,vMapUv,.7).a;")};
+    shadow.customProgramCacheKey=()=>"directory-shadow-"+channel;
+    shadow.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`diffuseColor.a*=texture2D(map,vMapUv,.7).${channel};`)};
     return {gold,rim,shadow};
   }
   function materialFor(map:T.Texture) {

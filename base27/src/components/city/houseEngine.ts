@@ -227,7 +227,7 @@ export function createHouse(
       reflectionPrepared = true;
       villa.warmReflection(renderer, camera);
     }
-    if (roomsReady && !uploaded && prepared && !first) {
+    if (houseJourney && roomsReady && !uploaded && prepared && !first) {
       uploaded = villa.prewarm(renderer);
       if (!uploaded) wake();
     }
@@ -265,7 +265,7 @@ export function createHouse(
     if (!first && roomsReady) {
       // Mip refinements are optional when the visitor is still choosing.
       // Do not compete with the entrance pack on the critical route.
-      if (frame.cityReady || (houseJourney && s > 0) || destination === "classic")
+      if ((houseJourney && s > 0) || destination === "classic")
         streetDetail.flush();
       if (houseJourney && s > 2) suiteDetail.flush();
     }

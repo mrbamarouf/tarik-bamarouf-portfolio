@@ -17,8 +17,7 @@ manifest = city / 'startupPack.json'
 near = {'opal-stones', 'couture-experience', 'lily-home-spa', 'noor-bamarouf', 'pikmon-store'}
 relief = gzip.decompress((public / plans['metal'][1:]).read_bytes())
 assert near <= plans['bays'].keys()
-def part(opening):
-    slugs = [s for s in plans['bays'] if (s in near) == opening]
+def part(slugs):
     data = bytearray()
     for s in slugs:
         bay = plans['bays'][s]
@@ -28,9 +27,50 @@ def part(opening):
     path = '/walk/baked/contours-' + hashlib.sha256(data).hexdigest()[:16] + '.bin'
     (public / path[1:]).write_bytes(data)
     return dict(url=path, slugs=slugs)
-parts = dict(gate=part(True), city=part(False))
-(city / 'contours.json').write_text(json.dumps(parts, indent=2) + '\n')
-paths = [parts['gate']['url'], '/walk/baked/lighting-24b10dc1f609.bin', plans['marks'],
+def atlas(slugs, source):
+    # Copy the unmodified texels and surrounding bleed. Keep mip-grid alignment.
+    W, H = source.size
+    rects, rows = {}, []
+    x = y = width = bottom = 0
+    for slug in slugs:
+        u, v, w, h = plans['bays'][slug]['rect']
+        l, t = round(u*W), round((1-v-h)*H)
+        r, b = l+round(w*W), t+round(h*H)
+        a, c = max(0,l//8*8-8), max(0,t//8*8-8)
+        tile = source.crop((a, c, min(W,(r+15)//8*8), min(H,(b+15)//8*8)))
+        if x and x+tile.width > 1024:
+            x, y = 0, bottom
+        rows.append((tile, (x,y)))
+        rects[slug] = (x+l-a,y+t-c,r-l,b-t)
+        x += tile.width
+        width = max(width,x)
+        bottom = max(bottom,y+tile.height)
+    sheet = Image.new('RGBA',(width,bottom))
+    for tile, point in rows:
+        sheet.paste(tile,point)
+    out = io.BytesIO()
+    sheet.save(out,format='WEBP',lossless=True,method=6,exact=True)
+    assert Image.open(io.BytesIO(out.getvalue())).convert('RGBA').tobytes()==sheet.tobytes()
+    path = save('lettering',out.getvalue(),'.webp')
+    return dict(marks=path,rects={k:[x/width,1-(y+h)/bottom,w/width,h/bottom]
+                                 for k,(x,y,w,h) in rects.items()})
+
+def save(name, data, extension='.bin'):
+    url='/walk/baked/'+name+'-'+hashlib.sha256(data).hexdigest()[:16]+extension
+    (public/url[1:]).write_bytes(data)
+    return url
+
+sea = {'circle-section','sip','tarta-de-amor'}
+east = {'jorof','pakman','norx-paints','giraffe-travel-tourism',
+        'sultan-maarouf-law-office','osama-bin-mahfouz-law-firm'}
+towers = set(plans['bays']) - near - sea - east
+regions=[]
+with Image.open(public/plans['marks'][1:]) as source:
+    for group in [near, sea, towers, east]:
+        slugs=[s for s in plans['bays'] if s in group]
+        regions.append({**part(slugs),**atlas(slugs,source)})
+assert sum(len(r['slugs']) for r in regions)==len(plans['bays'])
+paths = [regions[0]['url'], '/walk/baked/lighting-24b10dc1f609.bin', regions[0]['marks'],
          '/walk/v4/rawashin.webp', '/walk/v3/finish/stone_wall_03-Diffuse.webp',
          '/walk/v3/finish/pavement_02-Diffuse.webp', plans['windows'],
          '/walk/v4/bougainvillea.webp', '/walk/v4/curtain.webp']
@@ -84,8 +124,18 @@ def encode(url):
 
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
     records = list(executor.map(encode, paths))
-body = b''.join(data for _, data in records)
-url = '/walk/baked/startup-' + hashlib.sha256(body).hexdigest()[:16] + '.bin'
-(public / url.lstrip('/')).write_bytes(body)
-manifest.write_text(json.dumps({'url': url, 'entries': [entry for entry, _ in records]}, indent=2) + '\n')
-print(url, len(body))
+def package(name, items):
+    body = b''.join(data for _, data in items)
+    url = save(name,body)
+    print(url,len(body))
+    return dict(url=url,entries=[entry for entry,_ in items])
+
+groups={'paving':[], 'heritage':[], 'frontage':[]}
+for item in records[3:]:
+    url=item[0][0]
+    name='paving' if 'pavement' in url else 'heritage' if ('rawashin' in url or 'stone_wall' in url) else 'frontage'
+    groups[name].append(item)
+core=package('startup',records[:3])
+extra=[package(name,items) for name,items in groups.items()]
+manifest.write_text(json.dumps(core, indent=2)+'\n')
+(city/'spatial.json').write_text(json.dumps(dict(regions=regions,packs=extra),indent=2)+'\n')

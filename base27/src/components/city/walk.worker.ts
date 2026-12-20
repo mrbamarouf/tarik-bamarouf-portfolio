@@ -15,11 +15,11 @@ function progress(){
   if(now-lastUpdate<400)return;
   lastUpdate=now;reply({progress:true});
 }
-type Warm = { warm: true; source?:MessagePort };
+type Warm = { warm: true; index?:number; source?:MessagePort };
 self.onmessage = ({ data }: MessageEvent<Start | WalkFrame | Warm>) => {
   try {
     if ("warm" in data) {
-      warmStartupAssets(progress,data.source);
+      warmStartupAssets(progress,data.source,data.index);
     } else if ("canvas" in data) {
       const { canvas, sites, touch, brands, initialDistance } = data;
       if(initialDistance===START)warmStartupAssets(progress);

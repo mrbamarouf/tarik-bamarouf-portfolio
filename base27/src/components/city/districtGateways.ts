@@ -18,11 +18,11 @@ const names=[
 const labels=names.map(([ar,en])=>({ar,en}));
 
 function signAtlas() {
-  const canvas=typeof OffscreenCanvas!=="undefined"?new OffscreenCanvas(1536,2048):document.createElement("canvas");
-  canvas.width=1536;canvas.height=2048;
+  return labels.slice(0,7).map(({ar,en})=>{
+  const canvas=typeof OffscreenCanvas!=="undefined"?new OffscreenCanvas(1536,256):document.createElement("canvas");
+  canvas.width=1536;canvas.height=256;
   const c=canvas.getContext("2d") as CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D;
-  labels.forEach(({ar,en},i)=>{
-    const y=i*256;
+  const y=0;
     c.fillStyle="#17232b";c.fillRect(0,y,1536,256);
     c.strokeStyle="#c3a875";c.lineWidth=5;c.strokeRect(14,y+14,1508,228);
     c.fillStyle="#f9ead6";c.textAlign="center";c.textBaseline="middle";
@@ -30,9 +30,9 @@ function signAtlas() {
     c.fillText(ar,768,y+90,1400);
     c.direction="ltr";c.font="500 44px Arial,sans-serif";
     c.fillText(en,768,y+190,1400);
-  });
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   return new T.MeshBasicMaterial({map,toneMapped:false});
+  });
 }
 // A dedicated wide nameplate fills the new entrance's upper timber lintel.
 function heritageSign() {
@@ -48,9 +48,8 @@ function heritageSign() {
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
   return new T.MeshBasicMaterial({map,toneMapped:false});
 }
-function panel(group:T.Group,mat:T.Material,index:number,y:number,z:number,reverse=false,w=6.8,h=1.1){
-  const geo=new T.PlaneGeometry(w,h),uv=geo.getAttribute("uv");
-  for(let i=0;i<uv.count;i++)uv.setY(i,(7-index+uv.getY(i)) / 8);
+function panel(group:T.Group,materials:T.Material[],index:number,y:number,z:number,reverse=false,w=6.8,h=1.1){
+  const geo=new T.PlaneGeometry(w,h),mat=materials[index];
   const mesh=new T.Mesh(geo,mat);mesh.position.set(0,y,z);mesh.rotation.y=reverse?Math.PI:0;group.add(mesh);
 }
 

@@ -1,3 +1,5 @@
+import {canvasResidency} from "./memoryResidency";
+import spatial from "./spatial.json";
 import contours from "./contours.json";
 import {instanceVisibility} from "./instanceVisibility";
 import {streetKiosk} from "./streetKiosk";
@@ -110,11 +112,11 @@ export function createWalk(
     () => wake(),
     finishes,
   );
-  const cache = residency(renderer, finishes, limited || touch, () => wake());
+
   const directories=createBrandDirectories(finishes,brands,()=>wake());
   const controller = new AbortController();
   const opening = initialDistance === START;
-  let contoursReady = false, remainingStarted = false;
+  let contoursReady = false;
   type Region = typeof contours.gate;
   async function metal(part: Region, required: boolean, subset?: string[]): Promise<void> {
     const {url,slugs} = part;
@@ -166,19 +168,35 @@ export function createWalk(
   void metal(opening ? contours.gate : {url:plans.metal,slugs:Object.keys(plans.bays)},true);
   // Shared materials, marks and relief are the initial scene barrier.
   // Unique far-away assets are transferred only as their region approaches.
-  const regionalJobs: {at:number;load:()=>void}[]=[];
+  const regionalJobs: {at:number;end?:number;load:()=>void}[]=[];
   let regionalLoading=false;
   const regional=new T.LoadingManager(()=>{regionalLoading=false;wake();},undefined,()=>{wake();});
   regional.onStart=()=>{regionalLoading=true;};
   const regionalLoader=(at:number)=>textureLoader(regional,load=>regionalJobs.push({at,load}));
+  // Work in road coordinates, including the extended stadium route. A region
+  // is keyed by every store, so a deep link to its far end also primes it.
+  const bounds = (slugs:string[]) => sites.filter(s=>slugs.includes(s.entry.slug)).map(s=>s.at);
+  function schedule(positions:number[],load:()=>void){
+    if(positions.length)regionalJobs.push({at:Math.min(...positions),end:Math.max(...positions),load});
+  }
+  const cache=residency(renderer,finishes,limited||touch,wake,slugs=>{
+    if(slugs.includes("opal-stones") && opening)return textureLoader(finishes);
+    return textureLoader(regional,load=>schedule(bounds(slugs),load));
+  });
+  if(opening) for(const region of spatial.regions.slice(1)){
+    schedule(bounds(region.slugs),()=>void metal(region,false));
+  }
   function prefetchRegion(s:number){
     for(let i=regionalJobs.length-1;i>=0;i--){
       const job=regionalJobs[i];
       // A generous horizon keeps these small assets ready before the model
       // is in view; direct deep links start their own region immediately.
-      const lead=Math.min(100,Math.abs(velocity)*(.8+streamHorizon()));
-      const approaching=(job.at-s)*velocity>0;
-      if(Math.abs(job.at-s)>155+(approaching?lead:0))continue;
+      const delta=T.MathUtils.clamp(s,job.at,job.end??job.at)-s;
+      const lead=delta*velocity>0?Math.min(130,Math.abs(velocity)*(.8+streamHorizon())):0;
+      // Extended sight lines behind the stadium. Keep a reverse buffer even
+      // at zero speed, but no seafront transfer at the arrival kiosk.
+      const horizon=delta<0 ? 86 : job.at>=240 ? 210 : 155;
+      if(Math.abs(delta)>horizon+lead)continue;
       regionalJobs.splice(i,1);
       job.load();
     }
@@ -286,12 +304,13 @@ export function createWalk(
   timings.geometry = interval(start);
   // Initialize textures already decoded while the remaining shared assets
   // are downloading. This moves large mip uploads away from the first draw.
+  const sweepCanvases = canvasResidency(scene,renderer);
   const startupTextures = new Set<T.Texture>();
   scene.traverse(node=>{
     const material=(node as T.Mesh).material;
     if(!material)return;
     for(const mat of Array.isArray(material)?material:[material])
-      for(const value of Object.values(mat))if(value instanceof T.Texture)startupTextures.add(value);
+      for(const value of Object.values(mat))if(value instanceof T.Texture && !(value instanceof T.CanvasTexture))startupTextures.add(value);
   });
   const uploadPrepared = () => {
     const deadline = performance.now() + 2;
@@ -344,7 +363,7 @@ export function createWalk(
       // presented. Render the new state before marking the street fitted.
       firstFrame=true;
     }
-    prefetchRegion(p.s);
+
     const storefront=frameStorefronts(p,frames,w,h);
     const landmark=frameLandmarks(storefront.pose,landmarks,w,h,p);
     const framed={pose:landmark.pose,framing:landmark.framing??storefront.framing};
@@ -374,12 +393,13 @@ export function createWalk(
     // schedules optional uploads, never changes the canvas or geometry.
     if(moving && prepared && elapsed>0 && elapsed<165)
       pressure=Math.max(0,Math.min(20,pressure+(elapsed>38?2.5:elapsed>21?1.35:-.55)));
-    if(moving && refinements?.pending) {
+    if((moving || portal) && refinements?.pending) {
       lastMotion=now;
       if(!settle) settle=self.setTimeout(resumeUploads,120);
     }
     lastFrame = now;
     previousS = p.s;
+    prefetchRegion(p.s);
     if (width !== w || height !== h) {
       width = w;
       height = h;
@@ -510,14 +530,10 @@ export function createWalk(
     // Fetch close-up mip levels when the visitor approaches it, so the
     // background city cannot saturate the connection for either other route.
     if (!firstFrame && (!portal || (portal.x > 5 && portal.z < -5))) {
-      if(opening && !remainingStarted){
-        remainingStarted=true;
-        void metal(contours.city,false);
-      }
       // Network and decoding can work ahead while the camera moves.
       // Keep replacements off the critical frame when the GPU is busy.
-      const slack = now-lastMotion>=100 || (moving && pressure<1 && submitted.length===0 && elapsed<19);
-      refinements?.flush(slack && performance.now()-renderStart<2, moving ? 1 : 2);
+      const slack = !portal && (now-lastMotion>=100 || (moving && pressure<1 && submitted.length===0 && elapsed<19));
+      refinements?.flush(!cache.pendingUpload && slack && performance.now()-renderStart<2, moving ? 1 : 2);
     }
     const doors: DoorPlacement[] = [];
     cache.flush(moving && (pressure > 4 || submitted.length>0));
@@ -609,6 +625,7 @@ export function createWalk(
     if (!(p as any).inGallery && !(p.s>264 && p.s<289 && p.eye<4.95 && Math.cos(p.yaw-.663225115)<.63 && Math.sin(p.yaw-.663225115)<-.8)) stone.update(lens, night, moving,weather.wet);
     if(firstFrame)timings.firstReflection=interval(captureStart);
     renderer.render(scene, lens);
+    sweepCanvases();
     if (track && !gl.isContextLost()) {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (sync) {

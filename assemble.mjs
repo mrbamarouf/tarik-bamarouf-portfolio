@@ -46,10 +46,11 @@ const probe=createRequire(new URL('./base27/package.json',import.meta.url))('esb
 }).outputFiles[0].text;
 // Start streaming while the module worker downloads. A missed message or
 // stalled body releases the consumer to the existing per-resource fallback.
-const warm=`function warm(w,url){
+const warm=`function warm(w,url,index){
+ if(Array.isArray(url)){url.forEach((part,i)=>warm(w,part,i));return}
  if(typeof MessageChannel!=="function"){w.postMessage({warm:true});return}
  const c=new MessageChannel(),port=c.port1,stop=new AbortController();
- w.postMessage({warm:true,source:c.port2},[c.port2]);
+ w.postMessage({warm:true,index,source:c.port2},[c.port2]);
  let timer;const reset=()=>{clearTimeout(timer);timer=setTimeout(()=>stop.abort(),8000)};reset();
  port.onmessage=()=>stop.abort();
  (async()=>{
@@ -61,7 +62,8 @@ const warm=`function warm(w,url){
   }catch{}finally{clearTimeout(timer);port.postMessage(null);port.close()}
  })();
 }`;
-const cityPack=json('base27/src/components/city/startupPack.json').url;
+const cityPack=[json('base27/src/components/city/startupPack.json').url,
+ ...json('base27/src/components/city/spatial.json').packs.map(p=>p.url)];
 const earlyPlaza=`<script>${probe}(async()=>{try{
  ${warm}
  if(window.__tbWelcome||location.hash||typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
@@ -136,10 +138,14 @@ html:has(.house-viewport canvas[data-fitted],.house-fallback)::view-transition-o
 @keyframes plazaReady{from{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root){animation-duration:1ms!important}}
 </style>`;
+// The classic hero needs both cuts. Don't contend with the city or villa.
+const classicType=readdirSync(target+'/assets')
+ .filter(f=>/^cormorant-garamond-latin-wght-(normal|italic)-.*\.woff2$/.test(f))
+ .map(f=>'<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/'+f+'">').join('');
 for(const name of ['played','classic','city','arrival-played']){
  const page=target+'/_'+name+'.html';
  const arrival=name==='city'||name==='arrival-played';
- const html=arrival?read(page).replace('</script>','</script>'+earlyPlaza+earlyWorker):read(page);
+ const html=arrival?read(page).replace('</script>','</script>'+earlyPlaza+earlyWorker):read(page).replace('<head>','<head>'+classicType);
  writeFileSync(page,html.replace('</head>',preloadArabic+(name==='arrival-played'?returnTransition:sharedTransition)+(arrival?classicHints+recoveryScript:'')+'</head>'));
 }
 for(const dep of Object.keys(json('package.json').dependencies)){

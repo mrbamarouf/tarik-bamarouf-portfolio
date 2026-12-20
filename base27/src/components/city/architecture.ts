@@ -16,6 +16,9 @@ export function palette(onTexture?: () => void, compactMaps = false, manager?: T
         houseMaps ? "/walk/house/" + id + ".webp" : compactMaps ? (packed ?? "/walk/v3/finish/" + id + ".webp") : "/materials/" + id + ".jpg",
         onTexture,
       );
+      // City metric() reads only occlusion and roughness from this map.
+      // Both channels stay at 8 bits with the full original mip chain.
+      if (compactMaps && !houseMaps && suffix==="arm") t.format = T.RGFormat;
       t.wrapS = t.wrapT = T.RepeatWrapping;
       // Keep the grazing-angle colour samples for fine grain and grout.
       // Normal and packed roughness/occlusion maps integrate over the pixel

@@ -1,5 +1,5 @@
 {
-  "url": "/walk/baked/startup-fe2d3b83ff60cc26.bin",
+  "url": "/walk/baked/startup-ca59b6cd48aa6041.bin",
   "entries": [
     [
       "/walk/baked/contours-4627194b99562260.bin",
@@ -14,122 +14,8 @@
       false
     ],
     [
-      "/walk/baked/marks-7a867dcbb48a.webp",
-      528596,
-      "image/webp",
-      false
-    ],
-    [
-      "/walk/v4/rawashin.webp",
-      155716,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/v3/finish/stone_wall_03-Diffuse.webp",
-      224438,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/v3/finish/pavement_02-Diffuse.webp",
-      527436,
-      "image/webp",
-      false
-    ],
-    [
-      "/walk/baked/rooms-ca2336871206.webp",
-      285994,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/v4/bougainvillea.webp",
-      172754,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/v4/curtain.webp",
-      63124,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/baked/stone_wall_03-nor_gl-55a66428ddc9.webp",
-      146550,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/v3/finish/stone_wall_03-arm.webp",
-      19498,
-      "image/webp",
-      false
-    ],
-    [
-      "/walk/v3/finish/wood_table_001-Diffuse.webp",
-      34896,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/baked/wood_table_001-nor_gl-9a97de05c8e9.webp",
-      1786,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/baked/wood_table_001-arm-13c1545fe907.webp",
-      24988,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/v3/finish/marble_01-Diffuse.webp",
-      14490,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/v3/finish/marble_01-nor_gl.webp",
-      3456,
-      "image/webp",
-      false
-    ],
-    [
-      "/walk/v3/finish/marble_01-arm.webp",
-      3318,
-      "image/webp",
-      false
-    ],
-    [
-      "/walk/v3/finish/plastered_wall_02-Diffuse.webp",
-      2380,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/v3/finish/plastered_wall_02-nor_gl.webp",
-      33352,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/v3/finish/plastered_wall_02-arm.webp",
-      1620,
-      "image/webp",
-      false
-    ],
-    [
-      "/walk/baked/pavement_02-nor_gl-f156a7adccc7.webp",
-      85092,
-      "image/webp",
-      true
-    ],
-    [
-      "/walk/baked/pavement_02-arm-61f94ee01a62.webp",
-      128840,
+      "/walk/baked/lettering-85eb091631e3d945.webp",
+      93826,
       "image/webp",
       false
     ]

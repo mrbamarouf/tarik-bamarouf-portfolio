@@ -1,4 +1,5 @@
 import pack from "./startupPack.json";
+import spatial from "./spatial.json";
 import hallPack from "./hallPack.json";
 import housePack from "./housePack.json";
 type Pack = typeof pack;
@@ -76,7 +77,7 @@ function plazaStream(port:MessagePort,signal:AbortSignal) {
   }));
 }
 function warmPack(pack:Pack,received?:()=>void,source?:MessagePort) {
-  if (started.has(pack.url)) return;
+  if (started.has(pack.url)) {source?.postMessage(null);source?.close();return;}
   started.add(pack.url);
   const entries = new Map(pack.entries.map(([url, length, type, preview]) => [String(url), { length: Number(length), type: String(type), preview: Boolean(preview) }]));
   const controller = new AbortController();packs.set(pack.url,controller);
@@ -159,8 +160,12 @@ function cancelPack(pack:Pack){
   for(const [url] of pack.entries)pending.delete(String(url));
   started.delete(pack.url);
 }
-export const warmStartupAssets=(progress?:()=>void,source?:MessagePort)=>warmPack(pack,progress,source);
-export const cancelStartupAssets=()=>cancelPack(pack);
+const openingPacks: Pack[] = [pack,...spatial.packs];
+export function warmStartupAssets(progress?:()=>void,source?:MessagePort,index?:number){
+  if(source) warmPack(openingPacks[index??0],progress,source);
+  else for(const piece of openingPacks) warmPack(piece,progress);
+}
+export const cancelStartupAssets=()=>openingPacks.forEach(cancelPack);
 export const warmHouseAssets=(source?:MessagePort,progress?:()=>void)=>warmPack(housePack,progress,source);
 export const warmHallAssets=()=>warmPack(hallPack);
 export const cancelHouseAssets=()=>{cancelPack(housePack);cancelPack(hallPack)};

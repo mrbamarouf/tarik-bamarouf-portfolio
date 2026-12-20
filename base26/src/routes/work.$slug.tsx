@@ -9,12 +9,12 @@ import kayanFrame7 from "@/assets/projects/kayan-tuwaiq/coverage-mobile.webp";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import type { CSSProperties, ImgHTMLAttributes } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { localizeProject } from "@/lib/projectDetails";
 import { SiteLayout, SectionLabel } from "@/components/site/Layout";
 import {
   BidiText,
   EnglishLayoutSlot,
   formatLocalizedNumber,
-  localizeProject,
   siteCopy,
   useLanguage,
 } from "@/lib/language";

@@ -1,0 +1,321 @@
+{
+  "regions": [
+    {
+      "url": "/walk/baked/contours-4627194b99562260.bin",
+      "slugs": [
+        "opal-stones",
+        "lily-home-spa",
+        "pikmon-store",
+        "noor-bamarouf",
+        "couture-experience"
+      ],
+      "marks": "/walk/baked/lettering-85eb091631e3d945.webp",
+      "rects": {
+        "opal-stones": [
+          0.008771929824561403,
+          0.7996794871794872,
+          0.3157894736842105,
+          0.1875
+        ],
+        "lily-home-spa": [
+          0.34210526315789475,
+          0.5240384615384616,
+          0.3157894736842105,
+          0.46153846153846156
+        ],
+        "pikmon-store": [
+          0.6754385964912281,
+          0.844551282051282,
+          0.3157894736842105,
+          0.14102564102564102
+        ],
+        "noor-bamarouf": [
+          0.008771929824561403,
+          0.024038461538461564,
+          0.26206140350877194,
+          0.46153846153846156
+        ],
+        "couture-experience": [
+          0.2894736842105263,
+          0.35416666666666663,
+          0.3157894736842105,
+          0.13141025641025642
+        ]
+      }
+    },
+    {
+      "url": "/walk/baked/contours-e1f4fdce40963305.bin",
+      "slugs": [
+        "circle-section",
+        "tarta-de-amor",
+        "sip"
+      ],
+      "marks": "/walk/baked/lettering-5b6a19ed10b63e29.webp",
+      "rects": {
+        "circle-section": [
+          0.008771929824561403,
+          0.5040322580645161,
+          0.3157894736842105,
+          0.4637096774193548
+        ],
+        "tarta-de-amor": [
+          0.34210526315789475,
+          0.20564516129032262,
+          0.3157894736842105,
+          0.7620967741935484
+        ],
+        "sip": [
+          0.6754385964912281,
+          0.040322580645161255,
+          0.3157894736842105,
+          0.9233870967741935
+        ]
+      }
+    },
+    {
+      "url": "/walk/baked/contours-98c0be0be8bf8be0.bin",
+      "slugs": [
+        "first-advance",
+        "ex-events-exhibitions",
+        "mahn-platform",
+        "bamarouf-studio",
+        "khalid-bamarouf",
+        "double-act",
+        "bama-smart-solution",
+        "mohammed-bawazir-trading"
+      ],
+      "marks": "/walk/baked/lettering-0d4f0d60263781a7.webp",
+      "rects": {
+        "first-advance": [
+          0.008771929824561403,
+          0.7773809523809524,
+          0.3157894736842105,
+          0.2130952380952381
+        ],
+        "ex-events-exhibitions": [
+          0.34210526315789475,
+          0.7035714285714285,
+          0.3157894736842105,
+          0.2869047619047619
+        ],
+        "mahn-platform": [
+          0.6754385964912281,
+          0.7226190476190476,
+          0.3157894736842105,
+          0.26666666666666666
+        ],
+        "bamarouf-studio": [
+          0.008771929824561403,
+          0.3321428571428572,
+          0.24671052631578946,
+          0.34285714285714286
+        ],
+        "khalid-bamarouf": [
+          0.2817982456140351,
+          0.33333333333333337,
+          0.19517543859649122,
+          0.3416666666666667
+        ],
+        "double-act": [
+          0.5076754385964912,
+          0.6011904761904762,
+          0.3157894736842105,
+          0.07380952380952381
+        ],
+        "bama-smart-solution": [
+          0.008771929824561403,
+          0.017857142857142905,
+          0.3157894736842105,
+          0.2857142857142857
+        ],
+        "mohammed-bawazir-trading": [
+          0.34210526315789475,
+          0.17142857142857137,
+          0.3157894736842105,
+          0.13214285714285715
+        ]
+      }
+    },
+    {
+      "url": "/walk/baked/contours-99d26fc28cfe2ed5.bin",
+      "slugs": [
+        "norx-paints",
+        "jorof",
+        "pakman",
+        "osama-bin-mahfouz-law-firm",
+        "giraffe-travel-tourism",
+        "sultan-maarouf-law-office"
+      ],
+      "marks": "/walk/baked/lettering-a9f4e1c7de39e255.webp",
+      "rects": {
+        "norx-paints": [
+          0.008771929824561403,
+          0.8642241379310345,
+          0.3157894736842105,
+          0.11637931034482758
+        ],
+        "jorof": [
+          0.34210526315789475,
+          0.7047413793103448,
+          0.3157894736842105,
+          0.27586206896551724
+        ],
+        "pakman": [
+          0.6754385964912281,
+          0.8168103448275862,
+          0.3157894736842105,
+          0.16379310344827586
+        ],
+        "osama-bin-mahfouz-law-firm": [
+          0.008771929824561403,
+          0.032327586206896575,
+          0.3157894736842105,
+          0.6206896551724138
+        ],
+        "giraffe-travel-tourism": [
+          0.34978070175438597,
+          0.032327586206896575,
+          0.2730263157894737,
+          0.6206896551724138
+        ],
+        "sultan-maarouf-law-office": [
+          0.6403508771929824,
+          0.375,
+          0.3157894736842105,
+          0.27801724137931033
+        ]
+      }
+    }
+  ],
+  "packs": [
+    {
+      "url": "/walk/baked/paving-67564f0b32211c94.bin",
+      "entries": [
+        [
+          "/walk/v3/finish/pavement_02-Diffuse.webp",
+          527436,
+          "image/webp",
+          false
+        ],
+        [
+          "/walk/baked/pavement_02-nor_gl-f156a7adccc7.webp",
+          85092,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/baked/pavement_02-arm-61f94ee01a62.webp",
+          128840,
+          "image/webp",
+          false
+        ]
+      ]
+    },
+    {
+      "url": "/walk/baked/heritage-e45d7fb7f453d059.bin",
+      "entries": [
+        [
+          "/walk/v4/rawashin.webp",
+          155716,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/v3/finish/stone_wall_03-Diffuse.webp",
+          224438,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/baked/stone_wall_03-nor_gl-55a66428ddc9.webp",
+          146550,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/v3/finish/stone_wall_03-arm.webp",
+          19498,
+          "image/webp",
+          false
+        ]
+      ]
+    },
+    {
+      "url": "/walk/baked/frontage-f87c8ee02fe36f58.bin",
+      "entries": [
+        [
+          "/walk/baked/rooms-ca2336871206.webp",
+          285994,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/v4/bougainvillea.webp",
+          172754,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/v4/curtain.webp",
+          63124,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/v3/finish/wood_table_001-Diffuse.webp",
+          34896,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/baked/wood_table_001-nor_gl-9a97de05c8e9.webp",
+          1786,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/baked/wood_table_001-arm-13c1545fe907.webp",
+          24988,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/v3/finish/marble_01-Diffuse.webp",
+          14490,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/v3/finish/marble_01-nor_gl.webp",
+          3456,
+          "image/webp",
+          false
+        ],
+        [
+          "/walk/v3/finish/marble_01-arm.webp",
+          3318,
+          "image/webp",
+          false
+        ],
+        [
+          "/walk/v3/finish/plastered_wall_02-Diffuse.webp",
+          2380,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/v3/finish/plastered_wall_02-nor_gl.webp",
+          33352,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/v3/finish/plastered_wall_02-arm.webp",
+          1620,
+          "image/webp",
+          false
+        ]
+      ]
+    }
+  ]
+}

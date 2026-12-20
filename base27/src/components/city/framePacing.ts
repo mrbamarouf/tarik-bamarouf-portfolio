@@ -3,7 +3,7 @@
 export function framePacing() {
   let last = -Infinity, due = 0, tick = 0, refresh = 1000 / 60;
   let misses = 0, healthy = 0, slow = false;
-  let sample = false;
+  let sample = false, lastMotion = -Infinity;
   return {
     get rate() { return slow ? 30 : 60; },
     allow(now:number, moving:boolean) {
@@ -11,7 +11,11 @@ export function framePacing() {
       tick=now;
       if (dt>=5 && dt<=18.5) refresh += (dt-refresh)*.18;
       const period=1000/(slow?30:60);
-      const idle=now-last>100;
+      // A stationary weather/refinement frame is not a walking deadline.
+      // Allow the first new pose as soon as the previous submission clears.
+      const restarting=moving && now-lastMotion>100;
+      const idle=now-last>100 || restarting;
+      if(moving) lastMotion=now;
       if (!idle && now + Math.min(refresh*.26,3.5)<due) return false;
       sample=moving&&!idle;
       last=now;
