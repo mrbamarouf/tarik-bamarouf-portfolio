@@ -5,6 +5,12 @@ type XYZ = [number, number, number];
 
 // Local +z faces the promenade. The stage, rows and rig share an origin so a
 // second plot can be placed further down the same walk without respacing it.
+export function stageSky(d:DistrictKit){
+  for(const s of [-1,1])for(let n=0;n<3;n++){
+    const x=s*(2.32+n*3.59),y=11.67-Math.abs(x)*.091;
+    d.cone([x,y+.4,-20.12],[x+s*(3.5+n*6.67),35.6,-27.24],.109,1.13,n===1?0x9064ff:s<0?0xff168c:0x47baff,.235);
+  }
+}
 export function buildStage(d: DistrictKit, screenKey = "exscreen") {
   const steel = 0x28303a, black = 0x10151a, slate = 0x313846;
   const champagne = 0xa48fce, trim = 0x78668b, honey = 0xff4ba8;
@@ -224,7 +230,7 @@ export function buildStage(d: DistrictKit, screenKey = "exscreen") {
     d.box(x,y,-20.12,.62,.27,.51,steel,"metal");
     d.cyl(x,y+.25,-20.12,.18,.34,steel,"metal",0,-s*(.1+n*.14));
     d.glow(x,y+.47,-20.1,1.65,n===1?violet:wash(s));
-    d.cone([x,y+.4,-20.12],[x+s*(3.5+n*6.67),35.6,-27.24],.109,1.13,n===1?violet:wash(s),.235);
+
   }
 
   // Podium and two fine gooseneck microphones supply a familiar human scale.

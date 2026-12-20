@@ -1,5 +1,5 @@
 import { roomSetting } from "./roomSetting";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, ZoomIn, Plus, X } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { getProjectImageMetadata } from "@/lib/projectImages";
@@ -31,8 +31,8 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
   const space = roomSetting(tenant.entry, night);
   const { entry, motif } = tenant,
     { language, isArabic: ar } = useLanguage();
-  const study = localized(entry, language),
-    screens = imagesOf(study),
+  const study = useMemo(() => localized(entry, language), [entry, language]),
+    screens = useMemo(() => imagesOf(study), [study]),
     sip = entry.slug === "sip",
     n = screens.length;
   const [index, set] = useState(Math.min(n - 1, visit.slide || 0)),

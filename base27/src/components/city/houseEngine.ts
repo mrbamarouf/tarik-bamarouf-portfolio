@@ -82,6 +82,7 @@ export function createHouse(
 
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(56, 1, 0.032, 180);
+  renderer.info.autoReset=false;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -276,6 +277,7 @@ export function createHouse(
       lastDetail===streetDetail.completed) return {};
     lastPlaza=plaza&&!first?frame:undefined;
     lastDetail=streetDetail.completed;
+    renderer.info.reset();
     batches??=instanceVisibility(scene,camera);
     // Reflected indoor views and pending shadows need the complete batches.
     if(houseJourney && s>=17)batches.full();

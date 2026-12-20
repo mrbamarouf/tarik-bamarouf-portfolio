@@ -7,7 +7,7 @@ export function canvasResidency(scene: T.Scene, renderer: T.WebGLRenderer) {
   const active = new Map<T.CanvasTexture, number>();
   const falloffs = new Map<string, T.CanvasTexture>();
   let tick = 0;
-  scene.traverse((node) => {
+  const index=(root:T.Object3D)=>root.traverse((node) => {
     const material = (node as T.Mesh).material;
     if (!material) return;
     for (const mat of Array.isArray(material) ? material : [material]) {
@@ -26,7 +26,8 @@ export function canvasResidency(scene: T.Scene, renderer: T.WebGLRenderer) {
       if (textures.length) byMaterial.set(mat, textures);
     }
   });
-  return function sweep() {
+  index(scene);
+  function sweep() {
     const list = renderer.renderLists.get(scene, 0);
     ++tick;
     for (const batch of [list.opaque, list.transparent, list.transmissive]) {
@@ -43,5 +44,6 @@ export function canvasResidency(scene: T.Scene, renderer: T.WebGLRenderer) {
         texture.dispose();
         break;
       }
-  };
+  }
+  return Object.assign(sweep,{index});
 }

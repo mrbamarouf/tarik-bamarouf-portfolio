@@ -1,0 +1,1095 @@
+{
+  "sizes": [
+    [
+      320,
+      900
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      430,
+      932
+    ],
+    [
+      768,
+      1024
+    ],
+    [
+      884,
+      720
+    ],
+    [
+      1024,
+      768
+    ],
+    [
+      1440,
+      900
+    ],
+    [
+      1920,
+      1080
+    ],
+    [
+      2560,
+      1080
+    ],
+    [
+      844,
+      390
+    ]
+  ],
+  "branches": [
+    {
+      "slug": "kayan-tuwaiq",
+      "zone": "port",
+      "focus": 282
+    },
+    {
+      "slug": "ex-events-exhibitions",
+      "zone": "events",
+      "focus": 347.4
+    }
+  ],
+  "shops": [
+    {
+      "slug": "opal-stones",
+      "at": 12,
+      "materials": [
+        "aura",
+        "blossom",
+        "contact",
+        "enamel",
+        "glass",
+        "limestone",
+        "marble",
+        "metal",
+        "mirror",
+        "rawshan",
+        "signage",
+        "stucco",
+        "warm",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            -31,
+            23
+          ],
+          "mirror": [
+            -31,
+            23
+          ],
+          "shadow": [
+            -31,
+            23
+          ]
+        },
+        "arena": {
+          "eye": [
+            -31,
+            23
+          ],
+          "mirror": [
+            -31,
+            23
+          ],
+          "shadow": [
+            -31,
+            23
+          ]
+        }
+      },
+      "begin": -31,
+      "end": 26
+    },
+    {
+      "slug": "couture-experience",
+      "at": 32,
+      "materials": [
+        "aura",
+        "contact",
+        "enamel",
+        "glass",
+        "limestone",
+        "linen",
+        "marble",
+        "metal",
+        "mirror",
+        "rawshan",
+        "signage",
+        "stucco",
+        "warm",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            -31,
+            43
+          ],
+          "mirror": [
+            -31,
+            43
+          ],
+          "shadow": [
+            -31,
+            43
+          ]
+        },
+        "arena": {
+          "eye": [
+            -31,
+            43
+          ],
+          "mirror": [
+            -31,
+            43
+          ],
+          "shadow": [
+            -31,
+            43
+          ]
+        }
+      },
+      "begin": -31,
+      "end": 46
+    },
+    {
+      "slug": "lily-home-spa",
+      "at": 52,
+      "materials": [
+        "aura",
+        "contact",
+        "enamel",
+        "glass",
+        "limestone",
+        "marble",
+        "metal",
+        "mirror",
+        "rawshan",
+        "signage",
+        "stucco",
+        "warm",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            -31,
+            63
+          ],
+          "mirror": [
+            -31,
+            60
+          ],
+          "shadow": [
+            -17,
+            63
+          ]
+        },
+        "arena": {
+          "eye": [
+            -31,
+            63
+          ],
+          "mirror": [
+            -31,
+            60
+          ],
+          "shadow": [
+            -17,
+            63
+          ]
+        }
+      },
+      "begin": -31,
+      "end": 66
+    },
+    {
+      "slug": "noor-bamarouf",
+      "at": 62,
+      "materials": [
+        "aura",
+        "blossom",
+        "contact",
+        "enamel",
+        "glass",
+        "limestone",
+        "marble",
+        "metal",
+        "mirror",
+        "rawshan",
+        "signage",
+        "stucco",
+        "warm",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            -31,
+            73
+          ],
+          "mirror": [
+            -31,
+            73
+          ],
+          "shadow": [
+            -7,
+            73
+          ]
+        },
+        "arena": {
+          "eye": [
+            -31,
+            73
+          ],
+          "mirror": [
+            -31,
+            73
+          ],
+          "shadow": [
+            -7,
+            73
+          ]
+        }
+      },
+      "begin": -31,
+      "end": 76
+    },
+    {
+      "slug": "pikmon-store",
+      "at": 83,
+      "materials": [
+        "aura",
+        "contact",
+        "enamel",
+        "glass",
+        "limestone",
+        "marble",
+        "metal",
+        "mirror",
+        "rawshan",
+        "signage",
+        "stucco",
+        "warm",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            -20,
+            94
+          ],
+          "mirror": [
+            -20,
+            92
+          ],
+          "shadow": [
+            14,
+            94
+          ]
+        },
+        "arena": {
+          "eye": [
+            -20,
+            94
+          ],
+          "mirror": [
+            -20,
+            92
+          ],
+          "shadow": [
+            14,
+            94
+          ]
+        }
+      },
+      "begin": -23,
+      "end": 97
+    },
+    {
+      "slug": "circle-section",
+      "at": 142,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "limestone",
+        "marble",
+        "metal",
+        "signage",
+        "warm"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            39,
+            152
+          ],
+          "mirror": [
+            39,
+            151
+          ],
+          "shadow": [
+            73,
+            153
+          ]
+        },
+        "arena": {
+          "eye": [
+            39,
+            152
+          ],
+          "mirror": [
+            39,
+            151
+          ],
+          "shadow": [
+            73,
+            153
+          ]
+        }
+      },
+      "begin": 36,
+      "end": 156
+    },
+    {
+      "slug": "tarta-de-amor",
+      "at": 178,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "limestone",
+        "linen",
+        "marble",
+        "metal",
+        "signage",
+        "warm",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            75,
+            189
+          ],
+          "mirror": [
+            75,
+            188
+          ],
+          "shadow": [
+            109,
+            189
+          ]
+        },
+        "arena": {
+          "eye": [
+            75,
+            189
+          ],
+          "mirror": [
+            75,
+            188
+          ],
+          "shadow": [
+            109,
+            189
+          ]
+        }
+      },
+      "begin": 72,
+      "end": 192
+    },
+    {
+      "slug": "sip",
+      "at": 212,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "marble",
+        "metal",
+        "signage"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            109,
+            223
+          ],
+          "mirror": [
+            109,
+            221
+          ],
+          "shadow": [
+            143,
+            223
+          ]
+        },
+        "arena": {
+          "eye": [
+            109,
+            223
+          ],
+          "mirror": [
+            109,
+            221
+          ],
+          "shadow": [
+            143,
+            223
+          ]
+        }
+      },
+      "begin": 106,
+      "end": 226
+    },
+    {
+      "slug": "first-advance",
+      "at": 394,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "marble",
+        "metal",
+        "mirror",
+        "signage"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            210,
+            405
+          ],
+          "mirror": [
+            210,
+            405
+          ],
+          "shadow": [
+            325,
+            405
+          ]
+        },
+        "arena": {
+          "eye": [
+            210,
+            405
+          ],
+          "mirror": [
+            210,
+            405
+          ],
+          "shadow": [
+            325,
+            405
+          ]
+        }
+      },
+      "begin": 207,
+      "end": 408
+    },
+    {
+      "slug": "mohammed-bawazir-trading",
+      "at": 405,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "limestone",
+        "marble",
+        "metal",
+        "mirror",
+        "signage",
+        "stucco",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            221,
+            416
+          ],
+          "mirror": [
+            221,
+            416
+          ],
+          "shadow": [
+            336,
+            416
+          ]
+        },
+        "arena": {
+          "eye": [
+            221,
+            416
+          ],
+          "mirror": [
+            221,
+            416
+          ],
+          "shadow": [
+            336,
+            416
+          ]
+        }
+      },
+      "begin": 218,
+      "end": 419
+    },
+    {
+      "slug": "bama-smart-solution",
+      "at": 415,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "marble",
+        "metal",
+        "mirror",
+        "signage"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            231,
+            426
+          ],
+          "mirror": [
+            231,
+            420
+          ],
+          "shadow": [
+            346,
+            426
+          ]
+        },
+        "arena": {
+          "eye": [
+            231,
+            426
+          ],
+          "mirror": [
+            231,
+            420
+          ],
+          "shadow": [
+            346,
+            426
+          ]
+        }
+      },
+      "begin": 228,
+      "end": 429
+    },
+    {
+      "slug": "mahn-platform",
+      "at": 426,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "marble",
+        "metal",
+        "mirror",
+        "signage"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            242,
+            437
+          ],
+          "mirror": [
+            242,
+            437
+          ],
+          "shadow": [
+            357,
+            437
+          ]
+        },
+        "arena": {
+          "eye": [
+            242,
+            437
+          ],
+          "mirror": [
+            242,
+            437
+          ],
+          "shadow": [
+            357,
+            437
+          ]
+        }
+      },
+      "begin": 239,
+      "end": 440
+    },
+    {
+      "slug": "khalid-bamarouf",
+      "at": 447,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "limestone",
+        "marble",
+        "metal",
+        "mirror",
+        "signage",
+        "stucco",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            292,
+            458
+          ],
+          "mirror": [
+            292,
+            458
+          ],
+          "shadow": [
+            378,
+            458
+          ]
+        },
+        "arena": {
+          "eye": [
+            266,
+            458
+          ],
+          "mirror": [
+            266,
+            458
+          ],
+          "shadow": [
+            378,
+            458
+          ]
+        }
+      },
+      "begin": 263,
+      "end": 461
+    },
+    {
+      "slug": "double-act",
+      "at": 457,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "marble",
+        "metal",
+        "mirror",
+        "signage"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            292,
+            467
+          ],
+          "mirror": [
+            292,
+            462
+          ],
+          "shadow": [
+            388,
+            468
+          ]
+        },
+        "arena": {
+          "eye": [
+            273,
+            467
+          ],
+          "mirror": [
+            273,
+            462
+          ],
+          "shadow": [
+            388,
+            468
+          ]
+        }
+      },
+      "begin": 270,
+      "end": 471
+    },
+    {
+      "slug": "bamarouf-studio",
+      "at": 468,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "limestone",
+        "marble",
+        "metal",
+        "mirror",
+        "signage",
+        "stucco",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            291,
+            479
+          ],
+          "mirror": [
+            291,
+            475
+          ],
+          "shadow": [
+            399,
+            479
+          ]
+        },
+        "arena": {
+          "eye": [
+            284,
+            479
+          ],
+          "mirror": [
+            284,
+            475
+          ],
+          "shadow": [
+            399,
+            479
+          ]
+        }
+      },
+      "begin": 281,
+      "end": 482
+    },
+    {
+      "slug": "jorof",
+      "at": 520,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "marble",
+        "metal",
+        "mirror",
+        "plaster",
+        "signage",
+        "warm"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            369,
+            540
+          ],
+          "mirror": [
+            369,
+            539
+          ],
+          "shadow": [
+            451,
+            540
+          ]
+        },
+        "arena": {
+          "eye": [
+            369,
+            540
+          ],
+          "mirror": [
+            369,
+            539
+          ],
+          "shadow": [
+            451,
+            540
+          ]
+        }
+      },
+      "begin": 366,
+      "end": 543
+    },
+    {
+      "slug": "pakman",
+      "at": 550,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "marble",
+        "metal",
+        "mirror",
+        "plaster",
+        "signage",
+        "warm",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            370,
+            570
+          ],
+          "mirror": [
+            370,
+            570
+          ],
+          "shadow": [
+            481,
+            570
+          ]
+        },
+        "arena": {
+          "eye": [
+            370,
+            570
+          ],
+          "mirror": [
+            370,
+            570
+          ],
+          "shadow": [
+            481,
+            570
+          ]
+        }
+      },
+      "begin": 367,
+      "end": 573
+    },
+    {
+      "slug": "norx-paints",
+      "at": 580,
+      "materials": [
+        "aura",
+        "contact",
+        "enamel",
+        "glass",
+        "marble",
+        "metal",
+        "mirror",
+        "plaster",
+        "signage",
+        "warm"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            396,
+            592
+          ],
+          "mirror": [
+            396,
+            590
+          ],
+          "shadow": [
+            511,
+            600
+          ]
+        },
+        "arena": {
+          "eye": [
+            396,
+            592
+          ],
+          "mirror": [
+            396,
+            590
+          ],
+          "shadow": [
+            511,
+            600
+          ]
+        }
+      },
+      "begin": 393,
+      "end": 603
+    },
+    {
+      "slug": "giraffe-travel-tourism",
+      "at": 621,
+      "materials": [
+        "aura",
+        "contact",
+        "curtain",
+        "enamel",
+        "glass",
+        "limestone",
+        "marble",
+        "metal",
+        "mirror",
+        "signage",
+        "warm",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            437,
+            633
+          ],
+          "mirror": [
+            437,
+            631
+          ],
+          "shadow": [
+            552,
+            641
+          ]
+        },
+        "arena": {
+          "eye": [
+            437,
+            633
+          ],
+          "mirror": [
+            437,
+            631
+          ],
+          "shadow": [
+            552,
+            641
+          ]
+        }
+      },
+      "begin": 434,
+      "end": 644
+    },
+    {
+      "slug": "sultan-maarouf-law-office",
+      "at": 660,
+      "materials": [
+        "aura",
+        "contact",
+        "enamel",
+        "glass",
+        "limestone",
+        "marble",
+        "metal",
+        "mirror",
+        "signage",
+        "stucco",
+        "warm",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            476,
+            680
+          ],
+          "mirror": [
+            476,
+            679
+          ],
+          "shadow": [
+            591,
+            680
+          ]
+        },
+        "arena": {
+          "eye": [
+            476,
+            680
+          ],
+          "mirror": [
+            476,
+            679
+          ],
+          "shadow": [
+            591,
+            680
+          ]
+        }
+      },
+      "begin": 473,
+      "end": 683
+    },
+    {
+      "slug": "osama-bin-mahfouz-law-firm",
+      "at": 685,
+      "materials": [
+        "aura",
+        "contact",
+        "enamel",
+        "glass",
+        "limestone",
+        "marble",
+        "metal",
+        "mirror",
+        "signage",
+        "stucco",
+        "warm",
+        "wood"
+      ],
+      "passes": {
+        "port": {
+          "eye": [
+            501,
+            692
+          ],
+          "mirror": [
+            501,
+            689
+          ],
+          "shadow": [
+            616,
+            695
+          ]
+        },
+        "arena": {
+          "eye": [
+            501,
+            692
+          ],
+          "mirror": [
+            501,
+            689
+          ],
+          "shadow": [
+            616,
+            695
+          ]
+        }
+      },
+      "begin": 498,
+      "end": 695
+    }
+  ]
+}

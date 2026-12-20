@@ -2,6 +2,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Zone } from "./road3";
 import { textureLoader } from "./textureLoader";
+import spatial from "./spatial.json";
 import directory from "./directoryMarks.json";
 
 export type DirectoryBrand = { slug: string; zone: Zone; panel: "light" | "dark" };
@@ -12,44 +13,26 @@ export function createBrandDirectories(
   manager: T.LoadingManager,
   brands: DirectoryBrand[],
   wake: () => void,
+  skyline: ReturnType<typeof textureLoader>,
 ) {
   const bronze = new T.MeshStandardMaterial({ color: 0x8e7956, metalness: .65, roughness: .33 });
   const backing = new T.MeshStandardMaterial({ color: 0x202b2e, roughness: .52, metalness: .31 });
   const light = new T.MeshBasicMaterial({ color: 0xffd9a2, toneMapped: false });
   const loader = textureLoader(manager);
-  // All three metal passes sample coverage only. Share the original WebP
-  // with the directory UI but upload just its lossless 8-bit alpha plane.
-  const marks = new T.DataTexture(new Uint8Array(1),1,1,T.RedFormat);
-  marks.generateMipmaps=true;
-  marks.magFilter=T.LinearFilter;
-  marks.minFilter=T.LinearMipmapLinearFilter;
-  loader.load(directory.url,raw=>{
-    const image=raw.image as HTMLImageElement | ImageBitmap;
-    const {width,height}=image;
-    const sheet=typeof OffscreenCanvas!=="undefined"
-      ?new OffscreenCanvas(width,height):document.createElement("canvas");
-    sheet.width=width;sheet.height=height;
-    const ctx=sheet.getContext("2d",{willReadFrequently:true}) as CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D;
-    // createImageBitmap already flipped the source. The HTML fallback did not.
-    if(typeof ImageBitmap==="undefined"||!(image instanceof ImageBitmap)){
-      ctx.translate(0,height);ctx.scale(1,-1);
-    }
-    ctx.drawImage(image,0,0);
-    const pixels=ctx.getImageData(0,0,width,height).data;
-    const data=new Uint8Array(width*height);
-    for(let i=0;i<data.length;i++)data[i]=pixels[i*4+3];
-    marks.image={width,height,data};
-    marks.needsUpdate=true;
-    sheet.width=sheet.height=1;
-    raw.dispose();
-    wake();
-  });
-  marks.anisotropy = 8;
+  // Each precomputed lossless plane is uploaded directly to the red channel.
+  // The browser's CSS mask atlas is independent of both GPU allocations.
+  const local = loader.load(spatial.coverage.market,wake);
+  const remote = skyline.load(spatial.coverage.skyline,wake);
+  for(const t of [local,remote]){
+    t.premultiplyAlpha=false;
+    t.format=T.RedFormat;
+    t.anisotropy=8;
+  }
   const cube = new T.BoxGeometry(1, 1, 1);
   const mats = new Map<T.Texture, ReturnType<typeof letteringMaterials>>();
 
   function letteringMaterials(map: T.Texture) {
-    const channel = map===marks?"r":"a";
+    const channel = (map===local||map===remote)?"r":"a";
     const gold = new T.MeshStandardMaterial({ color: 0xdcc097, metalness: .74, roughness: .28,
       map, alphaTest: .025, transparent: true, depthWrite: false, emissive: 0x5f4329, emissiveIntensity: .36, envMapIntensity: 1.75 });
     gold.userData.weatherProtected = true;
@@ -88,6 +71,7 @@ export function createBrandDirectories(
   }
 
   function mount(parent: T.Object3D, zone: Zone, x: number, y: number, z: number, width: number, height: number, yaw = 0) {
+    const marks = zone==="al-balad"||zone==="waterfront"||zone==="events" ? local : remote;
     const projects = brands.filter(b => b.zone === zone);
     if (!projects.length) return;
     const root = new T.Group();

@@ -69,7 +69,7 @@ export function residency(
   forRegion: (slugs:string[])=>ReturnType<typeof textureLoader>,
 ) {
   const load = textureLoader(manager);
-  const windows = load.load(plans.windows);
+  const windows=load.load(plans.windows);
   const filter = renderer.capabilities.getMaxAnisotropy();
   function settings(t: T.Texture, logo: boolean) {
     t.anisotropy = logo ? filter : Math.min(filter, 8);
@@ -83,6 +83,7 @@ export function residency(
     for(const [slug,rect] of Object.entries(region.rects))signs.set(slug,{texture,rect});
   }
   settings(windows, false);
+
   type Page = {
     url: string;
     logo: boolean;
@@ -175,6 +176,7 @@ export function residency(
   function address(slug: string, order: number, room: string, at: number) {
     const stock = plans.bays[slug as keyof typeof plans.bays];
     const sheet = signs.get(slug)!;
+
     const front = tile(sheet.texture,sheet.rect),
       recess = tile(windows, stock.room),
       side = tile(windows, stock.day);
@@ -249,7 +251,7 @@ export function residency(
       for (const p of pages.values()) p.priority = Infinity;
     },
     get pendingUpload(){return queue.length>0;},
-    flush(busyMotion = false, arriving = false) {
+    flush(busyMotion = false) {
       // Count full sign masters as well as interiors. Keep the regional
       // base resident, and never upload a speculative image after a reversal.
       // A fast reversal can invalidate a queued upload before it reaches GL.
@@ -260,13 +262,13 @@ export function residency(
         stale.loading=false;
         stale.texture=undefined;
       }
-      if (queue.length && (!busyMotion || performance.now() - lastUpload >= 125)) {
+      if (queue.length && Number.isFinite(queue[0].priority) && (!busyMotion || (queue[0].priority<18 && performance.now()-lastUpload>=125))) {
         lastUpload = performance.now();
         const page = queue.shift()!,
           t = page.texture!;
         const img = t.image as HTMLImageElement | ImageBitmap;
         renderer.initTexture(t);
-        page.start = performance.now() - (arriving ? 200 : 0);
+        page.start = performance.now();
         page.loading = false;
         page.bytes = Math.ceil(img.width * img.height * 16 / 3);
         bytes += page.bytes;
@@ -292,6 +294,8 @@ export function residency(
       stopped = true;
       detailManager.abort();
       for (const p of pages.values()) p.texture?.dispose();
+      for(const texture of new Set([...signs.values()].map(s=>s.texture)))texture.dispose();
+      windows.dispose();
       pages.clear();
       queue.length = 0;
     },

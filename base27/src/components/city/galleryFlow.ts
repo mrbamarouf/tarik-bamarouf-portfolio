@@ -72,7 +72,7 @@ export function useNearbySlides(root:Root, screens:{image:string}[], at:number, 
   if(!img || !limit || hash || error || n<2){cache.clear();return}
   const list=Array.from(new Set(was===next?[previous,next]:[next,previous])).slice(0,limit);
   for(const key of cache.keys())if(!list.includes(key))cache.delete(key);
-  let cancelled=false, timer=0;
+  let cancelled=false, timer=0, nextTimer=0;
   async function load(){
    for(const url of list){
     if(cancelled || !permit())return;
@@ -82,7 +82,7 @@ export function useNearbySlides(root:Root, screens:{image:string}[], at:number, 
     try{await picture.decode?.()}catch{if(cache.get(url)===picture)cache.delete(url)}
     // Give the selected slide a paint before decoding the next neighbour.
     if(!cancelled && list.length>1 && url===list[0])
-      await new Promise<void>(resolve=>window.setTimeout(resolve,80));
+      await new Promise<void>(resolve=>{nextTimer=window.setTimeout(resolve,80)});
    }
   }
   function schedule(){
@@ -92,6 +92,6 @@ export function useNearbySlides(root:Root, screens:{image:string}[], at:number, 
   }
   if(img.complete && img.naturalWidth)schedule();
   else img.addEventListener('load',schedule,{once:true});
-  return ()=>{cancelled=true;clearTimeout(timer);img.removeEventListener('load',schedule)};
+  return ()=>{cancelled=true;clearTimeout(timer);clearTimeout(nextTimer);img.removeEventListener('load',schedule)};
  },[root,active,previous,next,n,hash,error]);
 }

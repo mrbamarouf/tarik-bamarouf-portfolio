@@ -25,7 +25,8 @@ export async function readAsset<T>(url: string, read: (response: Response) => Pr
   const controller = new AbortController();
   const abort=()=>controller.abort();
   signal?.addEventListener("abort",abort,{once:true});
-  let timer=setTimeout(abort, 9000);
+  const mask=Object.prototype.hasOwnProperty.call(spatial.alternates,url);
+  let timer=setTimeout(abort, mask ? 1650 : 9000);
   const bound=setTimeout(abort, 28000);
   const started=performance.now();
   try {
@@ -36,7 +37,7 @@ export async function readAsset<T>(url: string, read: (response: Response) => Pr
     const body=response.body.pipeThrough(new TransformStream<Uint8Array,Uint8Array>({
       transform(bytes,out){
         clearTimeout(timer);
-        timer=setTimeout(abort,6000);
+        timer=setTimeout(abort,mask ? 2000 : 6000);
         size+=bytes.length;
         out.enqueue(bytes);
       },
@@ -54,7 +55,8 @@ export async function retryAsset<T>(url:string,read:(response:Response)=>Promise
   try { return await readAsset(url,read,signal); }
   catch(cause) {
     if(signal?.aborted)throw cause;
-    return readAsset(url,read,signal,true);
+    const fallback=(spatial.alternates as Record<string,string>)[url];
+    return readAsset(fallback ?? url,read,signal,!fallback);
   }
 }
 
@@ -86,7 +88,7 @@ function warmPack(pack:Pack,received?:()=>void,source?:MessagePort) {
   let timer:ReturnType<typeof setTimeout>|undefined;
   const start=performance.now();
   let size=0;
-  const progress=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),4000);};
+  const progress=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),size ? 3200 : 1650);};
   controller.signal.addEventListener("abort",()=>{for(const resolve of publish.values())resolve();publish.clear();},{once:true});
   progress();
   void (async () => {
@@ -163,7 +165,14 @@ function cancelPack(pack:Pack){
 const openingPacks: Pack[] = [pack,...spatial.packs];
 export function warmStartupAssets(progress?:()=>void,source?:MessagePort,index?:number){
   if(source) warmPack(openingPacks[index??0],progress,source);
-  else for(const piece of openingPacks) warmPack(piece,progress);
+  else warmPack(pack,progress);
+}
+// Only open a material stream when a consumer binds its first tile. The
+// immutable individual sources are still usable if a stream is interrupted.
+export function demandOpeningLayer(url:string) {
+  if(!started.has(pack.url))return;
+  const layer=spatial.packs.find(p=>p.entries.some(([key])=>key===url));
+  if(layer)warmPack(layer);
 }
 export const cancelStartupAssets=()=>openingPacks.forEach(cancelPack);
 export const warmHouseAssets=(source?:MessagePort,progress?:()=>void)=>warmPack(housePack,progress,source);

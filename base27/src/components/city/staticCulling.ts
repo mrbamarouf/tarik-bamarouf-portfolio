@@ -5,7 +5,7 @@ import * as T from "three";
 // then test those bounds separately for the eye and the mirrored camera.
 export function cullStaticBatches(scene: T.Scene, groups: T.Group[]) {
   const bounds: { mesh: T.Mesh; box: T.Box3; limit: number }[] = [];
-  for (const group of groups) {
+  function index(group:T.Group) {
     group.traverse((object) => {
       if (!(object instanceof T.Mesh) || !object.frustumCulled || object.children.length || object instanceof T.SkinnedMesh || object.morphTargetInfluences)
         return;
@@ -19,6 +19,7 @@ export function cullStaticBatches(scene: T.Scene, groups: T.Group[]) {
       bounds.push({ mesh: object, box: box.expandByScalar(0.005), limit });
     });
   }
+  groups.forEach(index);
   const frustum = new T.Frustum();
   const clip = new T.Matrix4();
   const hidden: T.Mesh[] = [];
@@ -45,4 +46,5 @@ export function cullStaticBatches(scene: T.Scene, groups: T.Group[]) {
     for (const mesh of hidden) mesh.visible = true;
     hidden.length = 0;
   };
+  return index;
 }

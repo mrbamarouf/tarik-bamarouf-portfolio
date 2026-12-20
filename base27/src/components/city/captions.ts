@@ -96,5 +96,8 @@ const captions = {
 } satisfies Record<(typeof portfolioProjects)[number]["slug"], Record<Language, string>>;
 
 export function galleryCaption(study: ProjectData, language: Language) {
+  // The port study lives outside the original catalog. Use its approved
+  // localized summary instead of showing the same introduction twice.
+  if (study.slug === "kayan-tuwaiq") return [study.category, study.details.services].join(" · ");
   return captions[study.slug as keyof typeof captions]?.[language] ?? study.intro;
 }

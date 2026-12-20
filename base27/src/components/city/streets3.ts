@@ -8,8 +8,6 @@ import { berth } from "./Blocks";
 import { frontage } from "./lens3";
 import { completeEnvironment } from "./environmentCompletion";
 import { addDistrictGateways } from "./districtGateways";
-import { addPublicRealm } from "./masterPublicRealm";
-import type { Loader } from "./textureLoader";
 import { upperStoreys } from "./upper5";
 
 // Metres along the curve and signed offset to the right of the pedestrian.
@@ -960,7 +958,7 @@ function plaza(k: Build, m: Palette) {
   k.beam(end.at(46.48, 90), end.at(46.48, 111), 0.32, 0xb8cbd2, m.metal);
 }
 
-export function addStreet(stage: T.Group, m: Palette, aviationDetails: Loader) {
+export function addStreet(stage: T.Group, m: Palette) {
   paving(stage, m);
   footings(stage);
   // Per-district batches allow frustum culling behind the pedestrian.
@@ -1092,7 +1090,7 @@ export function addStreet(stage: T.Group, m: Palette, aviationDetails: Loader) {
   const towers = kit(stage, m);
   plaza(towers, m);
   towers.finish();
-  addPublicRealm(stage, m, aviationDetails);
+
   addDistrictGateways(stage, m);
   completeEnvironment(stage,m);
 }

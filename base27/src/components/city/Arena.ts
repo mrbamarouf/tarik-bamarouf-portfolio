@@ -3,6 +3,15 @@ import type { DistrictKit } from "./DistrictKit";
 
 // Section through a raked, open-air bowl inside the stadium.
 // A ring is a strip following the same elliptical plan for the entire venue.
+export function arenaSky(d:DistrictKit){
+ const c=new T.Color();
+ const row=(a:number,r:number,y:number)=>[Math.sin(a)*r,y,-14.65+Math.cos(a)*(r+2.5)] as [number,number,number];
+ for(let i=0;i<16;i+=2){
+   const a=2*Math.PI*(i+.5)/16;
+   const col=c.setHSL(.785+.165*Math.sin(a*3-.2),.92,.61,T.SRGBColorSpace).getHex();
+   d.cone(row(a,16.9,16.88),row(a+1.62,9,34),.044,.95,col,.2);
+ }
+}
 export function buildArena(d:DistrictKit) {
  const mid=-14.65, tau=2*Math.PI, N=144;
  let seed=5384;
@@ -80,6 +89,6 @@ export function buildArena(d:DistrictKit) {
  for(let i=0;i<16;i++){
    const a=tau*(i+.5)/16, col=rgb(a,.61);
    d.glow(...row(a,22.87,11.72),3,col);
-   if(i%2===0)d.cone(row(a,16.9,16.88),row(a+1.62,9,34),.044,.95,col,.2);
+
  }
 }

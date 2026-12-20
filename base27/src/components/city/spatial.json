@@ -212,17 +212,17 @@
       ]
     },
     {
-      "url": "/walk/baked/heritage-e45d7fb7f453d059.bin",
+      "url": "/walk/baked/masonry-6fa5399bb608d1cc.bin",
       "entries": [
         [
-          "/walk/v4/rawashin.webp",
-          155716,
+          "/walk/v3/finish/stone_wall_03-Diffuse.webp",
+          224438,
           "image/webp",
           true
         ],
         [
-          "/walk/v3/finish/stone_wall_03-Diffuse.webp",
-          224438,
+          "/walk/baked/rooms-ca2336871206.webp",
+          92444,
           "image/webp",
           true
         ],
@@ -237,29 +237,6 @@
           19498,
           "image/webp",
           false
-        ]
-      ]
-    },
-    {
-      "url": "/walk/baked/frontage-f87c8ee02fe36f58.bin",
-      "entries": [
-        [
-          "/walk/baked/rooms-ca2336871206.webp",
-          285994,
-          "image/webp",
-          true
-        ],
-        [
-          "/walk/v4/bougainvillea.webp",
-          172754,
-          "image/webp",
-          true
-        ],
-        [
-          "/walk/v4/curtain.webp",
-          63124,
-          "image/webp",
-          true
         ],
         [
           "/walk/v3/finish/wood_table_001-Diffuse.webp",
@@ -316,6 +293,37 @@
           false
         ]
       ]
+    },
+    {
+      "url": "/walk/baked/garden-7a981942d7d3a790.bin",
+      "entries": [
+        [
+          "/walk/v4/rawashin.webp",
+          155716,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/v4/bougainvillea.webp",
+          172754,
+          "image/webp",
+          true
+        ],
+        [
+          "/walk/v4/curtain.webp",
+          63124,
+          "image/webp",
+          true
+        ]
+      ]
     }
-  ]
+  ],
+  "coverage": {
+    "market": "/walk/baked/inlay-market-0d426f43205b87b6.webp",
+    "skyline": "/walk/baked/inlay-skyline-0689835e9325d74e.webp"
+  },
+  "alternates": {
+    "/walk/baked/inlay-market-0d426f43205b87b6.webp": "/walk/baked/mask-market-0b9f1f0751935877.png",
+    "/walk/baked/inlay-skyline-0689835e9325d74e.webp": "/walk/baked/mask-skyline-2765f4688435e4ba.png"
+  }
 }

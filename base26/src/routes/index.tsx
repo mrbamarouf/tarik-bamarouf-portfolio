@@ -407,6 +407,7 @@ function Index() {
     // A continuous belt must not depend on lazy-loading a logo only after
     // it has entered the translated viewport. Decode the compact marks once.
     const images = Array.from(viewport.querySelectorAll<HTMLImageElement>(".client-marquee__row:first-child img"));
+    let cursor=0;
     const pumpLogos = () => {
       if(disposed || beltPaused || ready || preparing || !visible)return;
       preparing=true;
@@ -422,9 +423,9 @@ function Index() {
           copies[i].src=img.src;
         }
       });
-      let cursor = 0;
+
       async function nextLogo() {
-        while (!beltPaused && !disposed && cursor < images.length) {
+        while (visible && !beltPaused && !disposed && cursor < images.length) {
           const i = cursor++;
           const img = images[i];
           try { await img.decode(); } catch { /* failed artwork must not stall the belt */ }
@@ -432,7 +433,7 @@ function Index() {
       }
       void Promise.all(Array.from({length:4},nextLogo)).then(() => {
         preparing=false;
-        ready = !beltPaused && !disposed;
+        ready = cursor===images.length && !disposed;
         sync();
       });
     }

@@ -12,7 +12,7 @@ public = app / 'public'
 city = app / 'src/components/city'
 plans = json.loads((city / 'streetMaps.json').read_text())
 manifest = city / 'startupPack.json'
-# Share the directory URL with the DOM rather than transferring it twice.
+# UI mask stays independent from the physical signs.
 # Relief delta lanes reset at every sign. Split only at complete bay boundaries.
 near = {'opal-stones', 'couture-experience', 'lily-home-spa', 'noor-bamarouf', 'pikmon-store'}
 relief = gzip.decompress((public / plans['metal'][1:]).read_bytes())
@@ -130,12 +130,53 @@ def package(name, items):
     print(url,len(body))
     return dict(url=url,entries=[entry for entry,_ in items])
 
-groups={'paving':[], 'heritage':[], 'frontage':[]}
-for item in records[3:]:
-    url=item[0][0]
-    name='paving' if 'pavement' in url else 'heritage' if ('rawashin' in url or 'stone_wall' in url) else 'frontage'
-    groups[name].append(item)
+# Split the initial atlas spatially without changing the resolution, sampler,
+# mip-grid or UVs. Refinement upgrades to the original full street sheet.
+# Keep neighbour texels on both sides of every exposed edge.
+def sparse(image, rects, pad):
+    w,h=image.size
+    target=Image.new(image.mode,image.size)
+    for u,v,du,dv in rects:
+        l,t=round(u*w),round((1-v-dv)*h)
+        box=(max(0,l-pad),max(0,t-pad),min(w,l+round(du*w)+pad),min(h,t+round(dv*h)+pad))
+        target.paste(image.crop(box),box)
+    return target
+
+# The aperture of each kiosk and its reflected gate use the original
+# unpremultiplied coverage. WebGL can upload this plane directly as R8.
+directory=json.loads((city/'directoryMarks.json').read_text())
+coverage={}
+alternates={}
+with Image.open(public/directory['url'][1:]) as sheet:
+    alpha=sheet.getchannel('A')
+    front=near | sea | {'ex-events-exhibitions'}
+    for name,keys in [('market',front),('skyline',directory['marks'].keys()-front)]:
+        plane=sparse(alpha,[directory['marks'][slug]['rect'] for slug in keys],4)
+        out=io.BytesIO()
+        Image.merge('RGBA',[plane]*4).save(out,format='WEBP',lossless=True,method=6,exact=True)
+        for band in ('R','A'):
+            assert Image.open(io.BytesIO(out.getvalue())).getchannel(band).tobytes()==plane.tobytes()
+        coverage[name]=save('inlay-'+name,out.getvalue(),'.webp')
+        # Independent lossless decoder and endpoint for corrupt or stalled WebP.
+        out=io.BytesIO()
+        Image.merge('LA',(plane,plane)).save(out,format='PNG',optimize=True)
+        alternates[coverage[name]]=save('mask-'+name,out.getvalue(),'.png')
+groups={'ground':[], 'masonry':[], 'garden':[]}
+for entry,data in records[3:]:
+    url=entry[0]
+    if url==plans['windows']:
+        with Image.open(public/url[1:]) as im:
+            size,quality=levels[url]
+            scale=size/max(im.size)
+            im=im.resize(tuple(round(s*scale) for s in im.size),Image.Resampling.LANCZOS)
+            part=sparse(im,[plans['bays'][s][k] for s in near for k in ['room','day','night']],12)
+            out=io.BytesIO()
+            part.save(out,format='WEBP',quality=quality,method=6,exact=True)
+            data=out.getvalue()
+            entry[1]=len(data)
+    name='ground' if 'pavement' in url else 'garden' if ('bougainvillea' in url or 'curtain' in url or 'rawashin' in url) else 'masonry'
+    groups[name].append((entry,data))
 core=package('startup',records[:3])
-extra=[package(name,items) for name,items in groups.items()]
+extra=[package('paving' if name=='ground' else name,items) for name,items in groups.items()]
 manifest.write_text(json.dumps(core, indent=2)+'\n')
-(city/'spatial.json').write_text(json.dumps(dict(regions=regions,packs=extra),indent=2)+'\n')
+(city/'spatial.json').write_text(json.dumps(dict(regions=regions,packs=extra,coverage=coverage,alternates=alternates),indent=2)+'\n')

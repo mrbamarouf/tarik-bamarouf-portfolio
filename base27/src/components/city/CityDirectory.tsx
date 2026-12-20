@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import signature from "@/assets/signature.webp";
+import spatial from "./spatial.json";
 import atlas from "./directoryMarks.json";
 import { districts, END, START, point, tenants, type Tenant, type Zone } from "./route";
 import { mapBranch, morePort } from "./Blocks";
@@ -179,13 +180,13 @@ function MapView({
     </div>
   );
 }
-function Logo({ site }: { site: Tenant }) {
+const Logo = memo(function Logo({ site, src }: { site: Tenant; src: string }) {
   const mark = atlas.marks[site.entry.slug as keyof typeof atlas.marks];
   const [u, v, w, h] = mark.rect,
     ratio = (mark.ratio * mark.uScale) / mark.vScale;
   const mask =
     "url(" +
-    atlas.url +
+    src +
     ") " +
     (100 * u) / (1 - w) +
     "% " +
@@ -206,10 +207,30 @@ function Logo({ site }: { site: Tenant }) {
       }}
     />
   );
+});
+
+// Coalesce with the browser mask request. A broken image must not leave
+// twenty-three accessible buttons with invisible identities.
+function useMask(src: string) {
+  const [url, setUrl] = useState(src);
+  useEffect(() => {
+    const probe = new Image();
+    const fallback = () => setUrl((spatial.alternates as Record<string,string>)[src]);
+    const timeout = window.setTimeout(fallback, 3600);
+    probe.onload = () => clearTimeout(timeout);
+    probe.onerror = () => { clearTimeout(timeout); fallback() };
+    probe.src = src;
+    return () => {
+      clearTimeout(timeout);
+      probe.onload = probe.onerror = null;
+    };
+  }, [src]);
+  return url;
 }
 
 function Face({ ar, choose, busy }: { ar: boolean; choose?: (t: Tenant) => void; busy?: boolean }) {
   const rows = useRef<HTMLDivElement>(null);
+  const market = useMask(spatial.coverage.market), skyline = useMask(spatial.coverage.skyline);
   const [highlight, select] = useState<Zone>();
   function focus(zone: Zone) {
     select(zone);
@@ -257,11 +278,11 @@ function Face({ ar, choose, busy }: { ar: boolean; choose?: (t: Tenant) => void;
                     onClick={() => choose(site)}
                     onFocus={() => select(site.zone)}
                   >
-                    <Logo site={site} />
+                    <Logo site={site} src={["al-balad","waterfront","events"].includes(g.key) ? market : skyline} />
                   </button>
                 ) : (
                   <span key={site.entry.slug}>
-                    <Logo site={site} />
+                    <Logo site={site} src={["al-balad","waterfront","events"].includes(g.key) ? market : skyline} />
                   </span>
                 ),
               )}

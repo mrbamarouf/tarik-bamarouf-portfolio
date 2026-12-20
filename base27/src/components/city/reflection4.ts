@@ -180,14 +180,14 @@ export function polish(
   }
   // Offscreen targets use linear output, so their program keys differ
   // from the display. Link the second variant while bytes are still in flight.
-  function compile(camera:T.Camera) {
+  function compile(camera:T.Camera,sector:T.Object3D) {
     const previous=renderer.getRenderTarget();
     try {
       renderer.setRenderTarget(target);
-      return renderer.compileAsync(scene,camera);
+      return renderer.compileAsync(sector,camera,scene);
     } finally {
       renderer.setRenderTarget(previous);
     }
   }
-  return { update, dispose, compile };
+  return { update, dispose, compile, invalidate(){lastCapture=-Infinity;textureCount=-1;aspect=0} };
 }

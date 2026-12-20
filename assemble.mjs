@@ -62,8 +62,7 @@ const warm=`function warm(w,url,index){
   }catch{}finally{clearTimeout(timer);port.postMessage(null);port.close()}
  })();
 }`;
-const cityPack=[json('base27/src/components/city/startupPack.json').url,
- ...json('base27/src/components/city/spatial.json').packs.map(p=>p.url)];
+const cityPack=[json('base27/src/components/city/startupPack.json').url,json('base27/src/components/city/spatial.json').packs[0].url];
 const earlyPlaza=`<script>${probe}(async()=>{try{
  ${warm}
  if(window.__tbWelcome||location.hash||typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;

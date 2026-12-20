@@ -1,11 +1,12 @@
 import {canvasResidency} from "./memoryResidency";
 import spatial from "./spatial.json";
-import contours from "./contours.json";
+import {envelope,resourceScope,streamQueue,programSet} from "./sectorStream";
+import {addPublicRealm} from "./masterPublicRealm";
 import {instanceVisibility} from "./instanceVisibility";
 import {streetKiosk} from "./streetKiosk";
 import * as T from "three";
 import { decodeRelief } from "./decodeRelief";
-import {streamHorizon,startupAsset,cancelStartupAssets,warmStartupAssets} from "./startupAssets";
+import {startupAsset,cancelStartupAssets,warmStartupAssets} from "./startupAssets";
 import { textureLoader, textureUpgrades } from "./textureLoader";
 import { START, END } from "./road3";
 import {createBrandDirectories,type DirectoryBrand} from "./brandDirectories";
@@ -37,6 +38,7 @@ export type WalkSite = Omit<Tenant, "entry"> & {
 };
 import {gateX,gateExit,type HousePose} from './houseRoute';
 export type WalkFrame = {
+  serial?:number;
   portal?:HousePose;
   p: ReturnType<typeof camera>;
   w: number;
@@ -51,7 +53,7 @@ type DoorPlacement = { index: number; box: string; plaque: string; tin?: string 
 type Timings = Record<string, { at: number; duration: number }>;
 type RenderStats = { refinedTextures?: number; geometries:number; textures:number; programs:number; calls:number; triangles:number; pixels:number };
 export type WalkResult = { weather?: WeatherState; stats?: RenderStats; doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
-export type WalkReply = Partial<WalkResult> & { progress?: boolean; wake?: boolean; initialized?: boolean; error?: string };
+export type WalkReply = Partial<WalkResult> & { serial?:number;progress?: boolean; wake?: boolean; initialized?: boolean; error?: string };
 
 export function createWalk(
   canvas: HTMLCanvasElement | OffscreenCanvas,
@@ -91,21 +93,17 @@ export function createWalk(
   const { sky, env } = createCoast(scene);
   // A fresh street needs its shared finishes and HDR lighting before reveal.
   // Streaming other blocks later must never put the curtain back.
-  let lit = false,
-    missingFinish: string | undefined;
-  const finishes = new T.LoadingManager(
-    () => {
-      timings.sharedAssets = interval(start);
-      lit = true;
-      wake();
-    },
-    undefined,
-    (url) => {
-      missingFinish = url;
-      wake();
-    },
-  );
-  const refinements = initialDistance === START ? textureUpgrades(finishes, () => wake()) : undefined;
+  let stopped=false;
+  function wake(){ if(!stopped)dirty(); }
+  const environment=resourceScope(wake), segment=resourceScope(wake);
+  const zones=spatial.regions.map(()=>resourceScope(wake));
+  const distant=resourceScope(wake),optional=resourceScope(wake);
+  const finishes=environment.manager;
+  const opening=initialDistance===START;
+  const refinements=opening?textureUpgrades(finishes,wake,optional.manager):undefined;
+  const transfers=streamQueue(), builds=streamQueue();
+  const signage=resourceScope(wake),airport=resourceScope(wake),ending=resourceScope(wake),beverage=resourceScope(wake);
+  const regionalLoader=(at:number,begin:number,scope=distant)=>textureLoader(scope.manager,load=>transfers.add(begin,at+36,load),false);
   const m = detailing(
     palette(() => wake(), true, finishes),
     env.night,
@@ -113,101 +111,64 @@ export function createWalk(
     finishes,
   );
 
-  const directories=createBrandDirectories(finishes,brands,()=>wake());
+  const directories=createBrandDirectories(segment.manager,brands,wake,regionalLoader(695,45,signage));
   const controller = new AbortController();
-  const opening = initialDistance === START;
-  let contoursReady = false;
-  type Region = typeof contours.gate;
-  async function metal(part: Region, required: boolean, subset?: string[]): Promise<void> {
-    const {url,slugs} = part;
-    if (required) finishes.itemStart(url);
-    const offsets = new Map<string,number>();
-    let expected=0;
+  const metalPages=new Map<string,{data:ReturnType<typeof decodeRelief>,offset:number}>();
+  const installed=new Map<number,ReturnType<typeof buildStore>>();
+  const ranges=spatial.regions.map((region,index)=>{
+    const spans=region.slugs.flatMap(slug=>sites.some(s=>s.entry.slug===slug)?[envelope(slug)]:[]);
+    return {begin:Math.min(...spans.map(p=>p.begin)),end:Math.max(...spans.map(p=>p.end)),scope:zones[index]};
+  });
+  async function metal(part:{url:string;slugs:string[]}, manager:T.LoadingManager, subset?:string[]){
+    const {url,slugs}=part;
+    manager.itemStart(url);
+    let length=0;
     const bays=slugs.map(slug=>{
-      const {count}=plans.bays[slug as keyof typeof plans.bays];
-      const offset=expected;
-      expected+=count*20;
-      offsets.set(slug,offset);
+      const {count}=plans.bays[slug as keyof typeof plans.bays],offset=length;
+      length+=count*20;
       return {count,offset};
     });
-    try {
-      const packed = await startupAsset(url, async response=>{
-        const bytes = gunzipSync(new Uint8Array(await response.arrayBuffer()));
-        if(bytes.length!==expected)throw Error("Incomplete relief");
+    try{
+      const packed=await startupAsset(url, async response=>{
+        const bytes=gunzipSync(new Uint8Array(await response.arrayBuffer()));
+        if(bytes.length!==length)throw Error("Incomplete relief");
         return bytes;
       },controller.signal);
-      if (stopped) return;
-      const data = decodeRelief(packed, bays);
-      for (const store of stores) {
-        const at=offsets.get(sites[store.index].entry.slug);
-        if(at===undefined || (subset && !subset.includes(sites[store.index].entry.slug)))continue;
-        store.relief(data,at);
+      if(stopped)return;
+      const data=decodeRelief(packed,bays);
+      slugs.forEach((slug,i)=>{
+        if(subset && !subset.includes(slug))return;
+        const offset=bays[i].offset;
+        metalPages.set(slug,{data,offset});
+        const store=installed.get(sites.findIndex(p=>p.entry.slug===slug));
+        if(!store)return;
+        store.relief(data,offset);
         store.shop.group.updateMatrixWorld(true);
-      }
-      if(required) contoursReady=true;
-      wake();
-    } catch {
-      // The immutable original is an independent backup for either chunk.
-      if (!stopped && url!==plans.metal) {
-        await metal({url:plans.metal,slugs:Object.keys(plans.bays)},required,slugs);
-      } else if (!stopped && required) finishes.itemError(url);
-    } finally {
-      if(required) finishes.itemEnd(url);
-    }
+      });
+    }catch{
+      if(!stopped && url!==plans.metal)await metal({url:plans.metal,slugs:Object.keys(plans.bays)},manager,slugs);
+      else if(!stopped)manager.itemError(url);
+    }finally{manager.itemEnd(url)}
   }
-  let stopped = false;
   let shaderDeadline=0;
-  const wake = () => {
-    if (!stopped) dirty();
-  };
-  // Begin both independent transfers before building thousands of rigid parts.
-  void loadLighting(finishes, plans.sky, controller.signal, (tex) => {
-    scene.environment = tex;
-    wake();
+  void loadLighting(finishes,plans.sky,controller.signal,tex=>{scene.environment=tex;wake()});
+  const cache=residency(renderer,finishes,limited||touch,wake,(slugs)=>{
+    const index=spatial.regions.findIndex(r=>r.slugs[0]===slugs[0]);
+    const {begin,end,scope}=ranges[index];
+    return textureLoader(scope.manager,load=>transfers.add(begin,end,load),false);
   });
-  void metal(opening ? contours.gate : {url:plans.metal,slugs:Object.keys(plans.bays)},true);
-  // Shared materials, marks and relief are the initial scene barrier.
-  // Unique far-away assets are transferred only as their region approaches.
-  const regionalJobs: {at:number;end?:number;load:()=>void}[]=[];
-  let regionalLoading=false;
-  const regional=new T.LoadingManager(()=>{regionalLoading=false;wake();},undefined,()=>{wake();});
-  regional.onStart=()=>{regionalLoading=true;};
-  const regionalLoader=(at:number)=>textureLoader(regional,load=>regionalJobs.push({at,load}));
-  // Work in road coordinates, including the extended stadium route. A region
-  // is keyed by every store, so a deep link to its far end also primes it.
-  const bounds = (slugs:string[]) => sites.filter(s=>slugs.includes(s.entry.slug)).map(s=>s.at);
-  function schedule(positions:number[],load:()=>void){
-    if(positions.length)regionalJobs.push({at:Math.min(...positions),end:Math.max(...positions),load});
+  for(const [i,part] of spatial.regions.entries()){
+    const {begin,end,scope}=ranges[i];
+    transfers.add(begin,end,()=>void metal(part,scope.manager));
   }
-  const cache=residency(renderer,finishes,limited||touch,wake,slugs=>{
-    if(slugs.includes("opal-stones") && opening)return textureLoader(finishes);
-    return textureLoader(regional,load=>schedule(bounds(slugs),load));
-  });
-  if(opening) for(const region of spatial.regions.slice(1)){
-    schedule(bounds(region.slugs),()=>void metal(region,false));
-  }
-  function prefetchRegion(s:number){
-    for(let i=regionalJobs.length-1;i>=0;i--){
-      const job=regionalJobs[i];
-      // A generous horizon keeps these small assets ready before the model
-      // is in view; direct deep links start their own region immediately.
-      const delta=T.MathUtils.clamp(s,job.at,job.end??job.at)-s;
-      const lead=delta*velocity>0?Math.min(130,Math.abs(velocity)*(.8+streamHorizon())):0;
-      // Extended sight lines behind the stadium. Keep a reverse buffer even
-      // at zero speed, but no seafront transfer at the arrival kiosk.
-      const horizon=delta<0 ? 86 : job.at>=240 ? 210 : 155;
-      if(Math.abs(delta)>horizon+lead)continue;
-      regionalJobs.splice(i,1);
-      job.load();
-    }
-  }
+  let missingFinish:string|undefined;
   const street = new T.Group();
   scene.add(street);
-  addStreet(street, m, regionalLoader(615));
+  addStreet(street, m);
   directories.addStreetDirectories(street);
   const updateQuarters=createQuarters(scene,surfaceWeather,directories);
   const updateKiosk=streetKiosk(scene,m.limestone);
-  const updateFinale = addFinaleLandmark(street,m,regionalLoader(END+8));
+  let updateFinale:ReturnType<typeof addFinaleLandmark>|undefined;
   const weatherExclusions = new Set<T.Material>([m.signage,m.mirror,m.curtain,m.rawshan,m.linen,m.glass,m.blossom]);
   surfaceWeather.cover(street,weatherExclusions);
   const stone = polish(renderer, scene, m.pavement, limited || touch);
@@ -238,11 +199,11 @@ export function createWalk(
 
   let shadowAt = Infinity,
     prevLight: boolean | undefined;
-  const stores = sites.map((plot, index) => {
+  function buildStore(plot:WalkSite,index:number){
     const { entry, at, side } = plot;
     const pos = frontage(at, side);
     const maps = cache.address(entry.slug, entry.order, roomUrl(entry), at);
-    const shop = buildShop(plot, m, maps.recess.base, env.night, maps.side.base, regionalLoader(at));
+    const shop = buildShop(plot, m, maps.recess.base, env.night, maps.side.base, regionalLoader(at,envelope(entry.slug).begin,entry.slug==="sip"?beverage:distant));
     const room = shop.group.getObjectByName("recess:" + entry.slug) as T.Mesh<
       T.BufferGeometry,
       T.MeshBasicMaterial
@@ -258,10 +219,59 @@ export function createWalk(
     shop.group.updateMatrixWorld(true);
     const spill = new T.Vector3(0, 3.54, 2.19).applyMatrix4(shop.group.matrixWorld);
     const frame = measureStorefront(shop.group, at, entry.slug, plot.zone === "towers");
+    const metal=metalPages.get(entry.slug);
+    if(metal)relief(metal.data,metal.offset);
     return { index, at, shop, sign, maps, relief, spill, frame };
+  }
+  const stores:ReturnType<typeof buildStore>[]=[];
+  const frames:ReturnType<typeof measureStorefront>[]=[];
+  let landmarks:ReturnType<typeof measureLandmarks>=[];
+  let register:((root:T.Group)=>void)|undefined;
+  const programs:T.Object3D[]=[];
+  function attach(root:T.Group){
+    root.updateMatrixWorld(true);
+    if(register){register(root);programs.push(root);}
+    shadowAt=Infinity;
+  }
+  sites.forEach((plot,index)=>{
+    const bounds=envelope(plot.entry.slug);
+    // Keep the original visibility limits as a safety envelope for aspect
+    // ratios outside the surveyed set and long shadow/reflection sightlines.
+    const begin=Math.min(bounds.begin,plot.at-(plot.at>=240?185:104));
+    builds.add(begin,bounds.end,()=>{
+      const store=buildStore(plot,index);
+      installed.set(index,store);stores.push(store);
+      stores.sort((a,b)=>a.index-b.index);
+      frames.push(store.frame);
+      frames.sort((a,b)=>a.at-b.at);
+      attach(store.shop.group);
+    });
   });
-  const frames = stores.map(s=>s.frame);
-  const landmarks=measureLandmarks(scene);
+  builds.add(42,435,()=>{
+    const n=scene.children.length;
+    updateQuarters.buildPort();
+    for(const child of scene.children.slice(n))if(child instanceof T.Group)attach(child);
+  });
+  builds.add(48,550,()=>{
+    const n=scene.children.length;
+    updateQuarters.buildGardens();
+    for(const child of scene.children.slice(n))if(child instanceof T.Group)attach(child);
+  });
+  builds.add(145,545,()=>attach(updateQuarters.buildBowl()));
+  builds.add(212,END,()=>{
+    const east=new T.Group();
+    addPublicRealm(east,m,regionalLoader(615,310,airport));street.add(east);
+    surfaceWeather.cover(east,weatherExclusions);
+    attach(east);landmarks=measureLandmarks(scene);
+  });
+  builds.add(292,END,()=>{
+    const wall=new T.Group();
+    updateFinale=addFinaleLandmark(wall,m,regionalLoader(END+8,300,ending));
+    street.add(wall);surfaceWeather.cover(wall,weatherExclusions);attach(wall);
+  });
+  builds.run(initialDistance,0,true,false);
+  transfers.run(initialDistance,0,true,true);
+  renderer.info.autoReset=false;
   let compiling = false,
     prepared = false;
   let lastFrame = 0,
@@ -364,6 +374,22 @@ export function createWalk(
       firstFrame=true;
     }
 
+    builds.run(p.s,velocity,true,false);
+    transfers.run(p.s,velocity,firstFrame,true);
+    const active=ranges.filter(r=>p.s>=r.begin && p.s<=r.end);
+    const required=[environment,segment,...active.map(r=>r.scope)];
+    if(p.s>=150)required.push(signage);
+    if(p.s>=418)required.push(airport);
+    if(p.s>=475)required.push(ending);
+    if(p.s>=106 && p.s<226)required.push(beverage);
+    const remote=p.s>=36;
+    const windowsReady=(!firstFrame && !portal || remote)
+      ? refinements?.promote(remote,Math.abs(p.s-previousS)<.001) ?? true : true;
+    if(remote && refinements?.failed)missingFinish=plans.windows;
+    const lit=required.every(scope=>scope.ready) && (!remote||windowsReady);
+    missingFinish??=required.find(scope=>scope.error)?.error;
+    const contoursReady=active.every(r=>r.scope.ready);
+    if(lit && !timings.sharedAssets)timings.sharedAssets=interval(start);
     const storefront=frameStorefronts(p,frames,w,h);
     const landmark=frameLandmarks(storefront.pose,landmarks,w,h,p);
     const framed={pose:landmark.pose,framing:landmark.framing??storefront.framing};
@@ -393,13 +419,13 @@ export function createWalk(
     // schedules optional uploads, never changes the canvas or geometry.
     if(moving && prepared && elapsed>0 && elapsed<165)
       pressure=Math.max(0,Math.min(20,pressure+(elapsed>38?2.5:elapsed>21?1.35:-.55)));
-    if((moving || portal) && refinements?.pending) {
+    if(moving || portal) {
       lastMotion=now;
       if(!settle) settle=self.setTimeout(resumeUploads,120);
     }
     lastFrame = now;
     previousS = p.s;
-    prefetchRegion(p.s);
+
     if (width !== w || height !== h) {
       width = w;
       height = h;
@@ -448,30 +474,28 @@ export function createWalk(
     celestial.set(...(night ? weather.moon : weather.sun)).normalize().multiplyScalar(61);
     if(sunOffset.distanceToSquared(celestial)>.16){sunOffset.copy(celestial);shadowAt=Infinity;}
     updateQuarters(p.s,night,lens,prepared);
-    updateFinale(p.s);
+    updateFinale?.(p.s);
     cache.begin();
     for (const store of stores) store.maps.update(p.s, velocity, night, now);
-    if (!lit || !prepared || (firstFrame && regionalLoading)) {
-      // Upload one nearby detail per tick during lighting and program setup,
-      // so the first swipe doesn't have to upload the storefront from scratch.
-      if(lit)cache.flush(false, true);
+    if (!lit || !prepared) {
       uploadPrepared();
-      // The lamp environment and metal establish the last shader variants.
-      // Remaining bitmap bytes do not affect shader keys. The first draw
-      // still waits for every shared finish and the nearby regional jobs.
+      // Only the active material scopes can delay this frame.
       if (contoursReady && scene.environment && !compiling) {
         compiling = true;
         // The geometry is rigid. Freeze its transforms once. Only warm
         // off-screen materials when the driver can compile in parallel.
         scene.updateMatrixWorld(true);
-        for (const group of [street, ...stores.map((s) => s.shop.group)]) {
+        function freeze(group:T.Group){
           group.traverse((o) => {
             o.matrixAutoUpdate = false;
             o.matrixWorldAutoUpdate = false;
           });
         }
-        cullStaticBatches(scene, [street, ...stores.map((s) => s.shop.group)]);
+        const roots=[street,...stores.map(s=>s.shop.group)];
+        roots.forEach(freeze);
+        const addBounds=cullStaticBatches(scene,roots);
         const batches=instanceVisibility(scene,lens);
+        register=root=>{freeze(root);addBounds(root);batches.index(root);sweepCanvases.index(root)};
         const previous=scene.onBeforeRender;
         scene.onBeforeRender=function(...args) {
           previous.apply(this,args);
@@ -491,11 +515,12 @@ export function createWalk(
         },5000);
         // Sequential promises: Three polls material.currentProgram, so do
         // not change targets until its first compile has finished.
-        void renderer.compileAsync(scene, lens).then(async () => {
+        const sector=programSet(scene,true);
+        void renderer.compileAsync(sector,lens,scene).then(async () => {
           if (stopped || prepared || !opening || lit) return;
           progress?.();
           const mirrorStart=performance.now();
-          await stone.compile(lens);
+          await stone.compile(lens,sector);
           timings.mirrorLink=interval(mirrorStart);
         }).then(
           () => {
@@ -532,11 +557,11 @@ export function createWalk(
     if (!firstFrame && (!portal || (portal.x > 5 && portal.z < -5))) {
       // Network and decoding can work ahead while the camera moves.
       // Keep replacements off the critical frame when the GPU is busy.
-      const slack = !portal && (now-lastMotion>=100 || (moving && pressure<1 && submitted.length===0 && elapsed<19));
+      const slack = !portal && !moving && now-lastMotion>=100 && !submitted.length;
       refinements?.flush(!cache.pendingUpload && slack && performance.now()-renderStart<2, moving ? 1 : 2);
     }
     const doors: DoorPlacement[] = [];
-    cache.flush(moving && (pressure > 4 || submitted.length>0));
+    cache.flush(moving || !!portal || submitted.length>0);
     const fx = Math.sin(p.yaw),
       fz = -Math.cos(p.yaw);
     // The light stays at each entrance as the viewer passes. Fade only
@@ -621,6 +646,7 @@ export function createWalk(
       doors.push(door);
     }
     // Build both variants (offscreen reflection and canvas) before accepting input.
+    renderer.info.reset();
     const captureStart=firstFrame?performance.now():0;
     if (!(p as any).inGallery && !(p.s>264 && p.s<289 && p.eye<4.95 && Math.cos(p.yaw-.663225115)<.63 && Math.sin(p.yaw-.663225115)<-.8)) stone.update(lens, night, moving,weather.wet);
     if(firstFrame)timings.firstReflection=interval(captureStart);
@@ -649,7 +675,30 @@ export function createWalk(
       if (refinements) wake();
       return result;
     }
+    scheduleAhead(p.s,velocity);
     return { doors, pose:p, framing:framed.framing,stats };
+  }
+  let background=0, linking=false;
+  function scheduleAhead(s:number,speed:number){
+    if(background || stopped)return;
+    const next=builds.run(s,speed,false,false);
+    if(!next && (!programs.length||linking||!parallelShaders))return;
+    background=self.setTimeout(()=>{
+      background=0;
+      if(stopped || previousS!==s)return;
+      if(next){
+        builds.prepare(next);
+        transfers.run(s,speed,false,true);
+        wake();
+      }else if(!linking && programs.length && parallelShaders){
+        const sector=programSet(programs.shift()!,false);
+        linking=true;
+        void renderer.compileAsync(sector,lens,scene)
+          .then(()=>{if(!stopped && performance.now()-lastMotion>100)return stone.compile(lens,sector)})
+          .catch(()=>{/* Visible meshes still compile on demand. */})
+          .finally(()=>{linking=false;wake()});
+      }
+    },0);
   }
   function destroy() {
     stopped = true;
@@ -657,9 +706,9 @@ export function createWalk(
     self.clearTimeout(shaderDeadline);
     controller.abort();
     cancelStartupAssets();
-    finishes.abort();
-    regional.abort();
-    regionalJobs.length=0;
+    self.clearTimeout(background);
+    for(const scope of [environment,segment,...zones,optional,distant,airport,signage,ending,beverage])scope.manager.abort();
+    builds.clear();transfers.clear();programs.length=0;metalPages.clear();
     for (const { sync } of submitted) gl.deleteSync(sync);
     cache.dispose();
     stone.dispose();
@@ -684,7 +733,19 @@ export function createWalk(
     renderer.dispose();
     renderer.forceContextLoss();
   }
-  return { render, destroy };
+  function restore(){
+    // Three restores the GL backend before this callback. Reuse CPU scene
+    // objects and decoded images. Sync objects belong to the lost context.
+    submitted.length=0;
+    firstPaint=undefined;
+    firstFrame=true;
+    renderer.info.autoReset=false;
+    shadowAt=Infinity;
+    renderer.shadowMap.needsUpdate=true;
+    stone.invalidate();
+    wake();
+  }
+  return { render, destroy, restore };
 }
 
 import {createQuarters} from "./PortDistrict";

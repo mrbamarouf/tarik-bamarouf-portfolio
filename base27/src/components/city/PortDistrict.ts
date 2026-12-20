@@ -3,7 +3,7 @@ import {buildJewel} from './Jewel';
 import {buildPortal} from './Portal';
 import {buildPier} from './Pier';
 import {morePort,moreStage} from './Blocks';
-import {buildArena} from './Arena';
+import {buildArena,arenaSky} from './Arena';
 import {buildStadiumWalk} from './StadiumWalk';
 import * as T from 'three';
 import {point} from './road3';
@@ -11,7 +11,7 @@ import {DistrictKit} from './DistrictKit';
 import {buildTruck} from './Truck3D';
 import {buildOffice} from './Office3D';
 import {buildHarbor} from './Harbor3D';
-import {buildStage} from './Stage3D';
+import {buildStage,stageSky} from './Stage3D';
 import {operators,venues,berth,bayPitch,plazaStart,extension,stadiumScreenMix} from './Blocks';
 
 export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import("./weatherSurfaces").weatherSurfaces>,directories:ReturnType<typeof createBrandDirectories>){
@@ -25,13 +25,13 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
   const indoor=new T.Group();
   const skin=new DistrictKit(),portal=new DistrictKit();
   let updateScreen=(s:number)=>{};
-  const freeze=(root:T.Group)=>{
+  const freeze=(root:T.Group,isBowl=false)=>{
     root.updateMatrixWorld(true);
     root.traverse(node=>{
       node.matrixAutoUpdate=false;node.matrixWorldAutoUpdate=false;
       if(!(node instanceof T.Mesh || node instanceof T.Points))return;
       const bounds=new T.Box3().setFromObject(node).expandByScalar(node instanceof T.Points?5:2);
-      views.push({mesh:node,box:bounds,stadium:root===skin.root||root===portal.root});
+      views.push({mesh:node,box:bounds,stadium:isBowl||root===skin.root||root===portal.root});
     });
   };
   
@@ -45,10 +45,37 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     freeze(root);
     parts.push({kit:d,center:at,range});
   }
-  function assemble(){
+  function buildPort(){
+
     const pier=new DistrictKit();buildPier(pier,morePort);
     directories.mount(pier.root,"port",4.82,1.14,-5.08,2.25,1.05,-.82);
     mount(pier,berth,250,"pier");
+
+
+    for(let i=0;i<operators.length;i++){
+      const operator=operators[i],d=new DistrictKit();
+      buildOffice(d,i+1,operator.sign);
+      for(const x of [-8.2,9.55]){
+        for(let n=0;n<9;n++)d.box(x,.054,-4.36-n*.62,1.15,.018,.123,0xf4b540,'matte',-.48);
+      }
+      d.pool(1.5,.048,-11,25,8,0x000008,.98);
+      d.pool(-2,.055,-9.5,11,8,0xffaa42,.52,true);
+      d.pool(5.53,.055,-9.45,7.5,6,0xffca7a,.42,true);
+      if(operator.truck){
+        const truck=new DistrictKit();
+        buildTruck(truck);
+        const truckGroup=truck.finish();
+        truckGroup.position.set(-3.1,.045,-6.45);truckGroup.rotation.y=.36;
+        d.root.add(truckGroup);parts.push({kit:truck,center:berth+i*bayPitch,range:68});
+        const shadow=new T.Mesh(new T.PlaneGeometry(9.6,4.6),new T.MeshBasicMaterial({map:d.texture('falloff'),transparent:true,opacity:.91,depthWrite:false,color:0x09090c}));
+        shadow.position.set(0,.014,0);shadow.rotation.x=-Math.PI/2;truckGroup.add(shadow);
+        for(const x of [-5.55,-1])d.pool(x,.053,-6.45-(x+3)*.36,5.5,3.9,0x04060c,.94);
+      }
+      mount(d,berth+i*bayPitch,175,operator.slug,-66);
+    }
+    tone=undefined;
+  }
+  function assemble(){
     const quay=new DistrictKit();
     const length=50+(operators.length-1)*bayPitch;
     quay.box(length/2-30,-.59,-14.1,length,1.216,23.8,0x747670);
@@ -75,28 +102,20 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     }
     buildHarbor(quay,(operators.length-1)*bayPitch);
 
-    for(let i=0;i<operators.length;i++){
-      const operator=operators[i],d=new DistrictKit();
-      buildOffice(d,i+1,operator.sign);
-      for(const x of [-8.2,9.55]){
-        for(let n=0;n<9;n++)d.box(x,.054,-4.36-n*.62,1.15,.018,.123,0xf4b540,'matte',-.48);
-      }
-      d.pool(1.5,.048,-11,25,8,0x000008,.98);
-      d.pool(-2,.055,-9.5,11,8,0xffaa42,.52,true);
-      d.pool(5.53,.055,-9.45,7.5,6,0xffca7a,.42,true);
-      if(operator.truck){
-        const truck=new DistrictKit();
-        buildTruck(truck);
-        const truckGroup=truck.finish();
-        truckGroup.position.set(-3.1,.045,-6.45);truckGroup.rotation.y=.36;
-        d.root.add(truckGroup);parts.push({kit:truck,center:berth+i*bayPitch,range:68});
-        const shadow=new T.Mesh(new T.PlaneGeometry(9.6,4.6),new T.MeshBasicMaterial({map:d.texture('falloff'),transparent:true,opacity:.91,depthWrite:false,color:0x09090c}));
-        shadow.position.set(0,.014,0);shadow.rotation.x=-Math.PI/2;truckGroup.add(shadow);
-        for(const x of [-5.55,-1])d.pool(x,.053,-6.45-(x+3)*.36,5.5,3.9,0x04060c,.94);
-      }
-      mount(d,berth+i*bayPitch,175,operator.slug,-66);
-    }
     mount(quay,berth,260,'harbour',-66);
+    shell=buildJewel(skin);
+    stageSky(skin);arenaSky(skin);
+    weather.cover(skin.root,excluded);
+    skin.root.add(indoor);
+    mount(skin,plazaStart,260,"Jewel",39.35,true);
+    buildPortal(portal);
+    directories.mount(portal.root,"events",5.46,2.84,.30,2.20,1.42);
+    mount(portal,plazaStart,185,"Events gate",17,true);
+    const blocks=new DistrictKit();
+    districtLight=inlandBlocks(blocks,moreStage);
+    mount(blocks,plazaStart,440,"Jeddah inland");
+  }
+  function buildBowl(){
     {const i=0;
       const d=new DistrictKit();
       const main=buildStage(d,venues[i].screen);buildArena(d);
@@ -121,25 +140,19 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
         d.pool(Math.sin(a)*14.3,.175,-14.65+Math.cos(a)*15.9,6.8,7.4,j>14?0xf92b86:0x2255e8,.32,true);
       }
 
-      shell=buildJewel(skin);
       const house=d.finish();
-      const outerBeams=house.getObjectByName('sky beams');
-      if(outerBeams)skin.root.add(outerBeams);
       indoor.add(house);
-      indoor.traverse(o=>{o.layers.set(1)});
+      indoor.traverse(o=>o.layers.set(1));
       weather.cover(house,excluded,"stage");
-      // The seating bowl and open arena remain exposed.
-      weather.cover(skin.root,excluded);
-      skin.root.add(indoor);
-      mount(skin,plazaStart,260,"Jewel",39.35,true);
+      indoor.updateMatrixWorld(true);
+      freeze(house,true);
       parts.push({kit:d,center:plazaStart,range:120});
+      tone=undefined;
+      return house;
     }
-    buildPortal(portal);
-    directories.mount(portal.root,"events",5.46,2.84,.30,2.20,1.42);
-    mount(portal,plazaStart,185,"Events gate",17,true);
-    const blocks=new DistrictKit();
-    districtLight=inlandBlocks(blocks,moreStage);
-    mount(blocks,plazaStart,440,"Jeddah inland");
+  }
+  function buildGardens(){
+    tone=undefined;
     const walk=new DistrictKit();
     // Solid ground, an axial approach and a ring of paths on the inland side.
     walk.box(moreStage/2,-1.085,58,108+moreStage,2.164,84,0x766c64);
@@ -269,11 +282,8 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     plant();
     mount(walk,plazaStart,280,"event plaza");
   }
-  // Construct the districts only once, before the renderer's async shader
-  // warm-up. Visibility is determined by the camera frustum, never by a
-  // distance threshold on the scroll path.
   assemble();
-  return (_s:number,night:boolean,lens?:T.PerspectiveCamera,ready=true)=>{
+  function update(_s:number,night:boolean,lens?:T.PerspectiveCamera,ready=true){
     // Test the real view, never progress thresholds. Keep the entire opaque
     // shell and its raised light shafts live even from the far side of the bay.
     if(ready && lens){
@@ -299,6 +309,7 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     for(const {kit} of parts)kit.light(night);
     shell(night);districtLight(night);tone=night;
   }
+  return Object.assign(update,{buildPort,buildBowl,buildGardens});
 }
 
 // A low-rise inland horizon, laid out by street rather than as an image.

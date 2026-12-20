@@ -1,33 +1,53 @@
 import * as T from "three";
-import { startupAsset, retryAsset } from "./startupAssets";
+import { demandOpeningLayer, startupAsset, retryAsset } from "./startupAssets";
 
+import plans from "./streetMaps.json";
 type Upgrade = () => Promise<(() => void) | undefined>;
+const urgent=new WeakMap<T.LoadingManager,Upgrade>();
 const upgrades = new WeakMap<T.LoadingManager, Upgrade[]>();
 
 // The opening gate uses appropriately sized mip levels. Prepare the original
 // textures concurrently once the first frame is available, then upload just
 // one completed texture per render so movement remains responsive.
-export function textureUpgrades(manager: T.LoadingManager, wake: () => void) {
+export function textureUpgrades(manager: T.LoadingManager, wake: () => void, activity?:T.LoadingManager) {
   const queue: Upgrade[] = [];
   const ready: (() => void)[] = [];
   upgrades.set(manager, queue);
   let loading = 0, completed = 0, stopped = false, nextUpload=0;
+  let promoting:Promise<void>|undefined,commit:(()=>void)|undefined,failed=false;
   function pump(limit: number) {
     while (!stopped && loading + ready.length < limit && queue.length) {
       const job = queue.shift()!;
       loading++;
+      activity?.itemStart("refinement");
       void job().then(apply => {
         if (apply) {
           if (stopped) apply();
           else ready.push(apply);
         }
       }).catch(() => undefined).finally(() => {
+        activity?.itemEnd("refinement");
         loading--;
         if (!stopped) wake();
       });
     }
   }
   return {
+    promote(required:boolean,mayUpload:boolean) {
+      const job=urgent.get(manager);
+      if(!job)return true;
+      if(!promoting){
+        activity?.itemStart(plans.windows);
+        promoting=job().then(apply=>{if(!stopped)commit=apply;else apply?.()})
+          .catch(()=>{urgent.delete(manager);failed=true})
+          .finally(()=>{activity?.itemEnd(plans.windows);if(!stopped)wake()});
+      }
+      if(commit && (mayUpload||required)){
+        commit();commit=undefined;urgent.delete(manager);completed++;
+      }
+      return !urgent.has(manager);
+    },
+    get failed(){return failed},
     flush(mayUpload=true, limit=2) {
       const now=performance.now();
       if (mayUpload && ready.length && (limit>1 || now>=nextUpload)) {
@@ -43,7 +63,7 @@ export function textureUpgrades(manager: T.LoadingManager, wake: () => void) {
     dispose() {
       stopped = true;
       queue.length = 0;
-      upgrades.delete(manager);
+      upgrades.delete(manager);urgent.delete(manager);commit?.();
       // In-flight callbacks see their texture disposed by the scene owner.
       for (const apply of ready.splice(0)) apply();
     },
@@ -136,6 +156,7 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
         }
         void (async () => {
           const queue=upgrades.get(owner);
+          if(queue)demandOpeningLayer(url);
           const loaded=band?await (async()=>{
             const source=roomSource(url,signal);
             try{return {image:await decode(await source),preview:false}}
@@ -156,7 +177,7 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
           texture.needsUpdate = true;
           ready?.(texture);
           if (preview && queue) {
-            queue.push(async () => {
+            const job=async () => {
               const full=await retryAsset(url,response=>decode(response,false),signal);
               return () => {
                 if (disposed || signal.aborted) { close(full); return; }
@@ -169,7 +190,9 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
                 close(previous);
                 ready?.(texture);
               };
-            });
+            };
+            if(url===plans.windows)urgent.set(owner,job);
+            else queue.push(job);
           }
         })()
           .catch(cause => {

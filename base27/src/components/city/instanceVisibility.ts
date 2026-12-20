@@ -15,7 +15,7 @@ export function instanceVisibility(scene: T.Scene, camera: T.Camera) {
     projection = camera.projectionMatrix.clone(),
     local = projection.clone();
   const planes = new Float64Array(24);
-  scene.traverse((object) => {
+  function index(root:T.Object3D){root.traverse((object) => {
     const mesh = object as T.InstancedMesh<T.BufferGeometry, T.Material>;
     if (
       !mesh.isInstancedMesh ||
@@ -67,6 +67,8 @@ export function instanceVisibility(scene: T.Scene, camera: T.Camera) {
       previous: Uint32Array.from({ length: n }, (_, i) => i),
     });
   });
+  }
+  index(scene);
   function restore(g: Batch) {
     const { mesh, n, matrix, colors, previous } = g;
     if (mesh.count === n) return;
@@ -144,6 +146,7 @@ export function instanceVisibility(scene: T.Scene, camera: T.Camera) {
     }
   }
   return {
+    index,
     cull,
     full() {
       for (const g of groups) restore(g);

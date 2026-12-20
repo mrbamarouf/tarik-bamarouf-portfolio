@@ -197,13 +197,22 @@ export function District({
       const now=performance.now();
       if(now-lastRecovery.current>30000)failures.current=0;
       lastRecovery.current=now;
-      if(++failures.current<=(fitted?2:1)){
-        setAttempt(previous=>({id:previous.id+1,main:true}));
+      if(++failures.current<=(fitted?3:2)){
+        const main=attempt.main||!initialized||failures.current>1;
+        setAttempt(previous=>({id:previous.id+1,main}));
       }else fallbackToList(true);
     }
+    let retryContext=0,serial=0,resent=false;
     function contextLost(event:Event){
       event.preventDefault();
-      fail(new Error("WebGL context lost"));
+      if(!engine)return;
+      clearTimeout(retryContext);
+      retryContext=window.setTimeout(()=>fail(new Error("WebGL context lost")),1300);
+    }
+    function contextRestored(){
+      clearTimeout(retryContext);
+      retryContext=0;
+      engine?.restore();
     }
     // Distinguish a silent worker from a working but slow download. A
     // backgrounded browser is allowed to resume without burning its budget.
@@ -217,6 +226,14 @@ export function District({
       // A delayed main-thread timer is not proof of a dead worker. Count
       // only visible polling intervals and reset on actual worker progress.
       pendingMs = worker && (!initialized || pending) ? pendingMs + step : 0;
+      if(worker && initialized && pending && pendingMs>500 && !resent){
+        // Resubmit one current pose after a missing reply. A late reply to
+        // the old frame must never release the new frame's input slot.
+        const elapsed=pendingMs;
+        pending=undefined;resent=true;queued=false;
+        moved();
+        pendingMs=elapsed;
+      }
       if(worker && pendingMs>4500){
         fail(new Error(initialized?"Worker frame acknowledgement timed out":"Worker initialization timed out"));return;
       }
@@ -338,7 +355,7 @@ export function District({
     let latestInput=false;
     function render(now = performance.now()) {
       id = 0;
-      if (disposed || recovering || !status.current.active || document.hidden || !w || !h) return;
+      if (disposed || recovering || retryContext || !status.current.active || document.hidden || !w || !h) return;
       if(worker&&pending){queued=true;return}
       const moving=scroll.scrollTop!==submittedScroll;
       if(canvas.dataset.fitted && !pace.allow(now,moving)){queue();return;}
@@ -368,6 +385,7 @@ export function District({
       if (worker) {
         // Bound the message queue to a single outstanding render. Read the
         // latest scroll offset once it returns instead of replaying old input.
+        frame.serial=++serial;
         pending = frame;
         pendingMs=0;
         try{worker.postMessage(frame)}catch(error){fail(error)}
@@ -419,7 +437,7 @@ export function District({
       if(!worker || !initialized){queue();return}
       if(pending){latestInput=true;queued=true;return}
       if(id)cancelAnimationFrame(id);
-      render(Number(document.timeline?.currentTime)||performance.now());
+      render(performance.now());
     }
     scroll.addEventListener("scroll", moved, { passive: true });
     function visibilityChanged(){
@@ -428,6 +446,7 @@ export function District({
     }
     document.addEventListener("visibilitychange", visibilityChanged);
     canvas.addEventListener("webglcontextlost", contextLost);
+    canvas.addEventListener("webglcontextrestored", contextRestored);
     const eligible = (
       !attempt.main &&
       typeof Worker !== "undefined" &&
@@ -457,7 +476,8 @@ export function District({
             queue();
             return;
           }
-          pendingMs=0;
+          if(data.serial!==pending?.serial)return;
+          pendingMs=0;resent=false;
           if (pending) {
             pace.acknowledge(performance.now(),!!data.pose);
             present(data, pending);
@@ -496,7 +516,9 @@ export function District({
       scroll.removeEventListener("scroll", moved);
       window.clearInterval(weatherTimer);
       cancelThunder();
+      clearTimeout(retryContext);
       canvas.removeEventListener("webglcontextlost", contextLost);
+      canvas.removeEventListener("webglcontextrestored", contextRestored);
       document.removeEventListener("visibilitychange", visibilityChanged);
       cancelAnimationFrame(id);
       worker?.terminate();
