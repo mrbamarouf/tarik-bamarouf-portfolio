@@ -37,7 +37,8 @@ import { HouseContent } from "./HouseContent";
 import "./house.css";
 
 import { StorefrontHint, useStorefrontPointer } from "./Storefront";
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { PendingAction } from "./PendingAction";
+import { coldStall, reduced, retireRenderer } from "./rendererPolicy";
 const destinationLabels = {
   "classic-sign": ["معرض الأعمال 26", "Portfolio 26"],
   "classic-building": ["دخول معرض الأعمال", "Enter Portfolio 26"],
@@ -55,6 +56,7 @@ type Props = {
   initialRoom?: HouseRoom;
   cityJourney: boolean;
   cityReady: boolean;
+  openWork: () => void;
   startCity: () => void;
   finishCity: () => void;
   cancelCity: () => void;
@@ -108,6 +110,7 @@ export function HouseWalk(props: Props) {
   const [stop, park] = useState(0);
   const [walking, walk] = useState(false);
   const sweep = useRef(0);
+  const hallway = useRef<number | undefined>(undefined);
   const steering = useRef<number | null>(null);
   const drag = useRef({id:-1, consumed:false});
   const paintPose = useRef(() => {});
@@ -156,6 +159,9 @@ export function HouseWalk(props: Props) {
     cancelAnimationFrame(anim.current);
     steering.current = null;
     setOpen(undefined);
+    // Only regular hallway steps can be redirected. A room spur or
+    // return-to-plaza callback must never inherit an outstanding gesture.
+    hallway.current = !done && !direct && s >= ATRIUM && distanceAlongWalk.current >= ATRIUM ? s : undefined;
     destination.current = s;
     const scroll = road.current;
     if (!scroll) {
@@ -175,9 +181,10 @@ export function HouseWalk(props: Props) {
     function tick(now: number) {
       const f = time ? clamp((now - begin) / time) : 1;
       distanceAlongWalk.current = f === 1 ? s : from + (s - from) * smooth(f);
-      invalidate.current();
+      paintPose.current();
       if (f < 1) anim.current = requestAnimationFrame(tick);
       else {
+        hallway.current = undefined;
         walk(false);
         done?.();
       }
@@ -215,7 +222,7 @@ export function HouseWalk(props: Props) {
     function advance(now: number) {
       const f = ms ? clamp((now - begin) / ms) : 1;
       track!.progress = start + (goal - start) * smooth(f);
-      invalidate.current();
+      paintPose.current();
       if (f < 1) {
         anim.current = requestAnimationFrame(advance);
         return;
@@ -351,7 +358,7 @@ export function HouseWalk(props: Props) {
       if (failing || disposed) return;
       failing = true;
       console.warn("House renderer recovery", e);
-      worker?.terminate();
+      retireRenderer(worker);
       worker = undefined;
       // An interrupted animation is disposed with this renderer. Restore
       // its destination rather than leaving the new walk locked in transit.
@@ -361,12 +368,13 @@ export function HouseWalk(props: Props) {
         travelMode.current = "house";
       }
       shortcut.current = undefined;
+      hallway.current = undefined;
       steering.current = null;
       sweep.current = Math.round(sweep.current);
       park(sweep.current);
       walk(false);
       setLoaded(false);
-      if (attempt === 0) retry(1);
+      if (attempt === 0 && (ready || !coldStall(e))) retry(1);
       else {
         setFallback(true);
         if (state.current.room) setOpen(state.current.room);
@@ -434,6 +442,7 @@ export function HouseWalk(props: Props) {
       raf = 0;
       if (disposed || failing || document.hidden || !state.current.active || !w || !h) return;
       if (worker && pending) {dirty=true;return}
+      dirty=false;
       const n = state.current.night;
       if (n !== previousNight || Date.now() - lastWeather > 5000) {
         weather = weatherNow(n);
@@ -515,7 +524,7 @@ export function HouseWalk(props: Props) {
       lastTick = now;
       if (
         !failing &&
-        ((worker && pending && now - lastReply > 5500) || (!ready && (idleMs > 12000 || activeMs > 30000)))
+        ((worker && pending && now - lastReply > (ready ? 5500 : 7500)) || (!ready && (idleMs > 12000 || activeMs > 30000)))
       ) {
         fail("House preparation timed out");
         return;
@@ -565,7 +574,7 @@ export function HouseWalk(props: Props) {
             fail(data.error);
             return;
           }
-          if (data.progress) {idleMs=0;return;}
+          if (data.progress) { idleMs=0; if (!ready) lastReply=performance.now(); return; }
           if (data.courtyardLoaded) return;
           if (data.initialized || data.wake) {
             queue();
@@ -574,10 +583,7 @@ export function HouseWalk(props: Props) {
           pending = false;
           lastReply = performance.now();
           present(data);
-          if (dirty) {
-            dirty = false;
-            queue();
-          }
+          if (dirty) queue();
         };
         const off = canvas.transferControlToOffscreen();
         worker.postMessage({ canvas: off }, [off]);
@@ -586,7 +592,7 @@ export function HouseWalk(props: Props) {
         fail(error);
       }
     } else {
-      window.__plazaWorker?.terminate();delete window.__plazaWorker;
+      retireRenderer(window.__plazaWorker);delete window.__plazaWorker;
       import("./houseEngine")
         .then((m) => {
           if (!disposed) {
@@ -609,7 +615,7 @@ export function HouseWalk(props: Props) {
       resize.disconnect();
       document.removeEventListener("visibilitychange", visibility);
       canvas.removeEventListener("webglcontextlost", lost);
-      worker?.terminate();
+      retireRenderer(worker);
       engine?.destroy();
       cancelThunder();
     };
@@ -637,11 +643,18 @@ export function HouseWalk(props: Props) {
     if (!loaded || branch.current || room || journey || !direction) return;
     const targetStop = steering.current;
     if (targetStop !== null) {
-      if ((targetStop - sweep.current) * direction < 0)
-        approach(clamp(targetStop + direction, 0, plazaStops.length));
+      const next = clamp(targetStop + direction, 0, plazaStops.length);
+      if (next !== targetStop) approach(next, initiated);
       return;
     }
-    if (walking) return;
+    if (walking) {
+      const target = hallway.current;
+      if (target !== undefined) {
+        const next = nextStop(target, direction);
+        if (next !== undefined && next >= ATRIUM) seek(next);
+      }
+      return;
+    }
     dismiss();
     if (atPlaza) {
       const target = clamp(stop + direction, 0, plazaStops.length);
@@ -652,13 +665,13 @@ export function HouseWalk(props: Props) {
     if (target !== undefined) seek(target);
   }
   function gesture(dx: number, dy: number) {
-    if (branch.current || room || walking) return;
+    if (branch.current || room) return;
     if (journey) {
       if (dy > 56) cancelCity();
       return;
     }
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.35) {
-      if (atPlaza && !stop) pick(dx < 0 ? "classic-sign" : "city-sign");
+      if (atPlaza && !stop && !walking) pick(dx < 0 ? "classic-sign" : "city-sign");
       else step(Math.sign(dx));
     } else if (Math.abs(dy) > 35) step(-Math.sign(dy));
   }
@@ -685,7 +698,7 @@ export function HouseWalk(props: Props) {
           {ar ? "إعادة تشغيل الدار" : "Retry the house"}
         </button>
         <button onClick={finishClassic}>{ar ? "معرض الأعمال 26" : "Portfolio 26"}</button>
-        <button onClick={startCity}>{ar ? "دخول المدينة" : "Enter the city"}</button>
+        <button onClick={finishCity}>{ar ? "دخول المدينة" : "Enter the city"}</button>
         {houseRooms.map((r) => (
           <button key={r} onClick={() => setOpen(r)}>
             {roomLabels[r][ar ? 0 : 1]}
@@ -836,6 +849,9 @@ export function HouseWalk(props: Props) {
         <div className="street-arrival" role="status">
           <span className="arrival-caption">
             {ar ? "جارٍ تجهيز الدار" : "Preparing the arrival"}
+            {!opening && !journey && active && !loaded && <PendingAction key={attempt} root={road}
+              label={ar ? "عرض الأقسام الآن" : "View sections now"}
+              choose={() => { setFallback(true); if (state.current.room) setOpen(state.current.room); }} />}
           </span>
         </div>
         <canvas key={attempt} ref={canvasRef} aria-hidden="true" />
@@ -954,6 +970,9 @@ export function HouseWalk(props: Props) {
                     ? "جارٍ تجهيز المدينة"
                     : "Preparing the city"
                   : ""}
+                {cityJourney && position >= 19.94 && !cityReady && <PendingAction
+                  label={ar ? "عرض الأعمال الآن" : "View projects now"}
+                  choose={() => { cancelCity(); props.openWork(); }} />}
                 <button onClick={cancelCity}>{ar ? "رجوع" : "Back"}</button>
               </div>
             )}

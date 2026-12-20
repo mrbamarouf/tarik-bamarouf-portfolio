@@ -16,7 +16,7 @@ const listener=createServer(async(req,res)=>{
      res.writeHead(response.status,Object.fromEntries(response.headers.entries()));
      res.end(Buffer.from(await response.arrayBuffer()));return;
    }
-   const name=url.pathname==='/'?(url.searchParams.get('tb-intro')==='played'?'/_arrival-played.html':'/index.html'):/^\/2026\/?$/.test(url.pathname)?(url.searchParams.get('tb-intro')==='played'?'/_played.html':'/_classic.html'):/^\/2027\/?$/.test(url.pathname)?'/_city.html':decodeURIComponent(url.pathname);
+   const name=url.pathname==='/'?(url.searchParams.get('tb-intro')==='played'?'/_arrival-played.html':'/index.html'):/^\/2026\/?$/.test(url.pathname)?'/_played.html':/^\/2027\/?$/.test(url.pathname)?'/_city.html':decodeURIComponent(url.pathname);
    const path=resolve(root,'.'+name);
    if(path.startsWith(root+'/')&&(await stat(path).catch(()=>null))?.isFile()){
       let data=await readFile(path);
@@ -29,7 +29,9 @@ const listener=createServer(async(req,res)=>{
       }
       res.setHeader('Content-Type',mime[extname(path)]||'application/octet-stream');
       res.setHeader('Content-Length',data.length);
-      res.setHeader('Cache-Control',path.includes('/assets/')?'public,max-age=31536000,immutable':'no-cache');
+      res.setHeader('Cache-Control',/^\/(assets|walk\/baked)\//.test(name)
+        ? 'public,max-age=31536000,immutable'
+        : /^\/(district|materials|kayan|walk\/(?:v[0-9]+|house))\//.test(name) ? 'public,max-age=86400' : 'no-cache');
       res.end(data);return;
    }
    const origin='http://127.0.0.1:'+(port+(url.pathname.startsWith('/2027/')?27:26));

@@ -1,3 +1,5 @@
+import { PendingAction } from "./PendingAction";
+import { coldStall, reduced, retireRenderer } from "./rendererPolicy";
 import { framePacing } from "./framePacing";
 import { workerGraphics, publishPose, setData } from "./graphicsSupport";
 import { CityDirectory } from "./CityDirectory";
@@ -25,7 +27,7 @@ type Props = {
   enter: (slug: string) => void;
   dismiss: () => void;
 };
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export function District({
   throughGate=false,
   language,
@@ -91,7 +93,7 @@ export function District({
   },[throughGate]);
   const [attempt, setAttempt] = useState({id:0,main:false});
   const failures=useRef(0);
-  const lastRecovery=useRef(-Infinity);
+
   const [fallback, fallbackToList] = useState(false);
   const ar = language === "ar";
   useLayoutEffect(() => {
@@ -135,6 +137,25 @@ export function District({
     };
     // Direct gestures take priority over a guided move. Opening the dialog
     // must also leave its underlying street address stationary.
+    // A drag can begin on the neutral arrival surface. Accept its live
+    // tail after the first verified pose without replaying a stale fling.
+    let touchY: number | undefined;
+    function startTouch(e: TouchEvent) {
+      touchY = !canvas.dataset.fitted && e.touches.length === 1 ? e.touches[0].clientY : undefined;
+    }
+    function continueTouch(e: TouchEvent) {
+      if (touchY === undefined || e.touches.length !== 1) return;
+      const delta = touchY - e.touches[0].clientY;
+      touchY = e.touches[0].clientY;
+      if (!canvas.dataset.fitted || !delta || preview.current || !status.current.active) return;
+      cancelWalk();
+      scroll.scrollTop += delta;
+    }
+    const endTouch = () => { touchY = undefined; };
+    scroll.addEventListener("touchstart", startTouch, {passive:true});
+    scroll.addEventListener("touchmove", continueTouch, {passive:true});
+    scroll.addEventListener("touchend", endTouch);
+    scroll.addEventListener("touchcancel", endTouch);
     const interrupts = ["wheel", "touchstart", "pointerdown", "keydown"];
     for (const event of interrupts)
       scroll.addEventListener(event, cancelWalk, { capture: true, passive: true });
@@ -192,17 +213,17 @@ export function District({
       console.warn("City renderer recovery", error);
       const fitted=hasPresented;
       if(fitted)initial.current={...initial.current,...live.current};
-      worker?.terminate();
+      retireRenderer(worker);
       worker=undefined;
-      const now=performance.now();
-      if(now-lastRecovery.current>30000)failures.current=0;
-      lastRecovery.current=now;
+      if (!fitted && coldStall(error)) { fallbackToList(true); return; }
+      if (fitted && activeTime - firstVisible > 30000) failures.current = 0;
       if(++failures.current<=(fitted?3:2)){
         const main=attempt.main||!initialized||failures.current>1;
         setAttempt(previous=>({id:previous.id+1,main}));
       }else fallbackToList(true);
     }
     let retryContext=0,serial=0,resent=false;
+    let firstVisible = Infinity;
     let generation=0, suspended=false, hasPresented=false;
     function invalidateContext() {
       suspended=true;
@@ -263,7 +284,7 @@ export function District({
         moved();
         pendingMs=elapsed;
       }
-      if(worker && pendingMs>4500){
+      if(worker && pendingMs>(hasPresented ? 4500 : 7500)){
         fail(new Error(initialized?"Worker frame acknowledgement timed out":"Worker initialization timed out"));return;
       }
       if(!canvas.dataset.fitted&&(silentMs>(attempt.main?12500:15000)||activeTime>30000))
@@ -287,6 +308,7 @@ export function District({
         canvas.toggleAttribute("data-aligned", aligned);
       if (!canvas.dataset.fitted) {
         hasPresented=true;
+        firstVisible=activeTime;
         stage.dataset.thread = worker ? "worker" : "main";
         stage.dataset.renderer = "webgl";
         canvas.dataset.fitted = "true";
@@ -394,6 +416,7 @@ export function District({
       id = 0;
       if (disposed || recovering || suspended || !status.current.active || document.hidden || !w || !h) return;
       if(worker&&pending){queued=true;return}
+      queued=false;
       const moving=scroll.scrollTop!==submittedScroll;
       if(canvas.dataset.fitted && !pace.allow(now,moving)){queue();return;}
       submittedScroll=scroll.scrollTop;
@@ -425,12 +448,14 @@ export function District({
         frame.serial=++serial;
         pending = frame;
         pendingMs=0;
+        pace.dispatch(performance.now());
         try{worker.postMessage(frame)}catch(error){fail(error)}
       } else if (boot) {
         if (status.current.tracing) return;
         try {
           engine ??= boot(canvas, sites, touch, queue, brands, initial.current.distance ?? START,progress);
           initialized=true;
+          pace.dispatch(performance.now());
           const result = engine.render(frame);
           pace.acknowledge(performance.now(),!!result?.pose);
           if (result) present(result, frame);
@@ -495,7 +520,8 @@ export function District({
       if(disposed)return;
       if(supported){
       try {
-        const early = window as Window & { __walkWorker?: Worker };
+        const early = window as Window & { __walkWorker?: Worker; __completeOpening?: (w: Worker) => void };
+        const prewarmed = !!early.__walkWorker;
         worker =
           early.__walkWorker ??
           new Worker(new URL("./walk.worker.ts", import.meta.url), { type: "module" });
@@ -536,12 +562,14 @@ export function District({
           }
         };
         const offscreen = canvas.transferControlToOffscreen();
+        if (prewarmed && (initial.current.distance ?? START) === START)
+          early.__completeOpening?.(worker);
         worker.postMessage({ canvas: offscreen, sites, touch, brands, initialDistance:initial.current.distance ?? START }, [offscreen]);
       } catch(error) {
         fail(error);
       }
     } else {
-      const unused=(window as Window & {__walkWorker?:Worker});unused.__walkWorker?.terminate();delete unused.__walkWorker;
+      const unused=(window as Window & {__walkWorker?:Worker});retireRenderer(unused.__walkWorker);delete unused.__walkWorker;
       if(initial.current.distance==null||initial.current.distance===START)warmStartupAssets(progress);
       import("./engine3")
         .then(({ createWalk }) => {
@@ -558,6 +586,10 @@ export function District({
       window.clearInterval(watchdog);
       obs.disconnect();
       cancelWalk();
+      scroll.removeEventListener("touchstart", startTouch);
+      scroll.removeEventListener("touchmove", continueTouch);
+      scroll.removeEventListener("touchend", endTouch);
+      scroll.removeEventListener("touchcancel", endTouch);
       for (const event of interrupts) scroll.removeEventListener(event, cancelWalk, true);
       scroll.removeEventListener("scroll", moved);
       window.clearInterval(weatherTimer);
@@ -567,7 +599,7 @@ export function District({
       canvas.removeEventListener("webglcontextrestored", contextRestored);
       document.removeEventListener("visibilitychange", visibilityChanged);
       cancelAnimationFrame(id);
-      worker?.terminate();
+      retireRenderer(worker);
       if(engine)engine.destroy();
       else if(attempt.main||!initialized)cancelStartupAssets();
     };
@@ -576,7 +608,7 @@ export function District({
     return (
       <div className="walk accessible-city" dir={ar ? "rtl" : "ltr"} inert={!active}>
         <button className="retry-city" onClick={()=>{
-          failures.current=0;lastRecovery.current=-Infinity;
+          failures.current=0;
           setAttempt(previous=>({id:previous.id+1,main:false}));
           fallbackToList(false);
         }}>{ar?"إعادة تشغيل المدينة":"Retry the city"}</button>
@@ -631,6 +663,8 @@ export function District({
         <div className="street-arrival" role="status">
           <span className="arrival-caption" dir={ar ? "rtl" : "ltr"}>
             {ar ? "جارٍ تجهيز المدينة" : "Preparing the city"}
+            {!throughGate && active && <PendingAction key={attempt.id} root={road}
+              label={ar ? "عرض الأعمال الآن" : "View projects now"} choose={() => fallbackToList(true)} />}
           </span>
         </div>
         <canvas key={attempt.id} aria-hidden="true" />

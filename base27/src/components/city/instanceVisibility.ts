@@ -1,4 +1,16 @@
 import * as T from "three";
+// Three clears updateRanges only when the upload happens. A culled batch
+// may miss a draw, so union with every outstanding change in scalar units.
+export function invalidateSpan(attr: T.BufferAttribute, first: number, end: number) {
+  let start = first * attr.itemSize, stop = end * attr.itemSize;
+  for (const range of attr.updateRanges) {
+    start = Math.min(start, range.start);
+    stop = Math.max(stop, range.start + range.count);
+  }
+  attr.clearUpdateRanges();
+  attr.addUpdateRange(start, stop - start);
+  attr.needsUpdate = true;
+}
 type Batch = {
   mesh: T.InstancedMesh;
   n: number;
@@ -73,10 +85,10 @@ export function instanceVisibility(scene: T.Scene, camera: T.Camera) {
     const { mesh, n, matrix, colors, previous } = g;
     if (mesh.count === n) return;
     mesh.instanceMatrix.array.set(matrix);
-    mesh.instanceMatrix.needsUpdate = true;
+    invalidateSpan(mesh.instanceMatrix, 0, n);
     if (colors) {
       mesh.instanceColor!.array.set(colors);
-      mesh.instanceColor!.needsUpdate = true;
+      invalidateSpan(mesh.instanceColor!, 0, n);
     }
     for (let j = 0; j < n; j++) previous[j] = j;
     mesh.count = n;
@@ -102,7 +114,7 @@ export function instanceVisibility(scene: T.Scene, camera: T.Camera) {
         for (let l = 0; l < 4; l++) planes[4 * j + l] = m[l * 4 + 3] + sign * m[l * 4 + k];
       }
       let to = 0,
-        dirty = false;
+        first = n, end = 0;
       for (let j = 0; j < n; j++) {
         const k = j * 6,
           x = b[k],
@@ -130,7 +142,8 @@ export function instanceVisibility(scene: T.Scene, camera: T.Camera) {
         }
         if (t < 24) continue;
         if (previous[to] !== j) {
-          dirty = true;
+          if (first === n) first = to;
+          end = to + 1;
           previous[to] = j;
           for (let l = 0; l < 16; l++) mesh.instanceMatrix.array[to * 16 + l] = matrix[j * 16 + l];
           if (colors)
@@ -139,9 +152,9 @@ export function instanceVisibility(scene: T.Scene, camera: T.Camera) {
         to++;
       }
       mesh.count = to;
-      if (dirty) {
-        mesh.instanceMatrix.needsUpdate = true;
-        if (colors) mesh.instanceColor!.needsUpdate = true;
+      if (end) {
+        invalidateSpan(mesh.instanceMatrix, first, end);
+        if (colors) invalidateSpan(mesh.instanceColor!, first, end);
       }
     }
   }

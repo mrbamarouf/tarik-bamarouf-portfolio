@@ -183,7 +183,7 @@ export function City() {
     });
     history.flush();
   }
-  const startCity=useCallback(()=>{show(false);prepareClassic(false);prepareCity(true);},[]);
+  const startCity=useCallback(()=>{window.dispatchEvent(new Event("city-approach"));show(false);prepareClassic(false);prepareCity(true);},[]);
   useEffect(()=>{
     if(!ready||!showHouse||opening||housePage||!classicJourney)return;
     const link=document.createElement("link");
@@ -341,7 +341,7 @@ export function City() {
           enter={enter}
         /></Suspense>
       )}
-      {ready&&showHouse&&<HouseWalk
+      {ready&&showHouse&&<HouseWalk openWork={() => go("/work")}
         night={night} opening={opening} active={true} room={housePage} initialRoom={housePage}
         cityJourney={cityJourney} classicJourney={classicJourney} startClassic={startClassic} finishClassic={finishClassic} cityReady={cityReady} startCity={startCity} finishCity={finishCity} cancelCity={cancelCity}
         goRoom={room=>go(roomPaths[room])} leaveRoom={()=>{history.replace(publicUrl("/"),{});history.flush();}} arrival={returnArrival} dismiss={dismiss} live={houseLive} plazaRequest={plazaRequest}

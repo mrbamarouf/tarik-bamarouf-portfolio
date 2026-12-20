@@ -1,7 +1,7 @@
 // Budget submissions rather than dropping completed frames. Native scrolling
 // can run at 90/120/144 Hz. Carry fractional periods across display ticks.
 export function framePacing() {
-  let last = -Infinity, due = 0, tick = 0, refresh = 1000 / 60;
+  let dispatched = 0, last = -Infinity, due = 0, tick = 0, refresh = 1000 / 60;
   let misses = 0, healthy = 0, slow = false;
   let sample = false, lastMotion = -Infinity;
   return {
@@ -18,14 +18,15 @@ export function framePacing() {
       if(moving) lastMotion=now;
       if (!idle && now + Math.min(refresh*.26,3.5)<due) return false;
       sample=moving&&!idle;
-      last=now;
+      dispatched=last=now;
       due=idle || now-due>period*.75 ? now+period : due+period;
       return true;
     },
+    dispatch(now:number) { dispatched=now; },
     acknowledge(now:number, painted:boolean) {
       if(!sample)return;
       sample=false;
-      const elapsed=now-last;
+      const elapsed=now-dispatched;
       // Include declined GPU fences. Never downgrade for a single GC pause
       // or an irregular input rate. Require a sustained recovery to switch up.
       if(!slow){

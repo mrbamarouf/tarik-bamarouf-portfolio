@@ -57,6 +57,11 @@ const warm=`function warm(w,url,index){
  if(Array.isArray(url)){url.forEach((part,i)=>warm(w,part,i));return}
  if(typeof MessageChannel!=="function"){w.postMessage({warm:true});return}
  const c=new MessageChannel(),port=c.port1,stop=new AbortController();
+ // Fetch belongs to the window, not to the transferred canvas. Release
+ // outstanding readers on navigation, initialization failure or expiry.
+ const cancel=()=>stop.abort();
+ w.addEventListener("cancel-streams",cancel);
+ w.addEventListener("error",cancel);
  w.postMessage({warm:true,index,source:c.port2},[c.port2]);
  let timer;const reset=()=>{clearTimeout(timer);timer=setTimeout(()=>stop.abort(),8000)};reset();
  port.onmessage=()=>stop.abort();
@@ -66,31 +71,72 @@ const warm=`function warm(w,url,index){
    if(!response.ok||!response.body)return;
    const reader=response.body.getReader();
    for(;;){const {value,done}=await reader.read();if(done)break;reset();port.postMessage(value,[value.buffer])}
-  }catch{}finally{clearTimeout(timer);port.postMessage(null);port.close()}
+  }catch{}finally{
+   clearTimeout(timer);w.removeEventListener("cancel-streams",cancel);w.removeEventListener("error",cancel);
+   port.onmessage=null;port.postMessage(null);port.close()
+  }
  })();
 }`;
-const cityPack=[json('base27/src/components/city/startupPack.json').url,json('base27/src/components/city/spatial.json').packs[0].url];
+const opening=[json('base27/src/components/city/startupPack.json'),...json('base27/src/components/city/spatial.json').packs].map(p=>p.url);
+const cityPack=opening.slice(0,2);
+const hints=['District-*.js','startupAssets-*.js','District-*.css'].map(pattern=>{
+ const [prefix,suffix]=pattern.split('*');
+ const matches=readdirSync(target+'/assets').filter(f=>f.startsWith(prefix)&&f.endsWith(suffix));
+ if(matches.length!==1)throw Error('Unexpected city chunk '+pattern);
+ return '/assets/'+matches[0];
+});
 const earlyPlaza=`<script>${probe}(async()=>{try{
  ${warm}
+ const constrained=()=>document.hidden||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||"");
+ const staged=new WeakSet();
+ window.__completeOpening=w=>{
+  if(staged.has(w)||constrained()||typeof MessageChannel==="undefined"||typeof ReadableStream==="undefined")return;
+  staged.add(w);
+  try{${JSON.stringify(opening.slice(2))}.forEach((url,i)=>warm(w,url,i+2))}catch{}
+ };
+ const prepareDistrict=()=>{
+  if(constrained())return;
+  for(const href of ${JSON.stringify(hints)}){
+   if(document.head.querySelector('link[href="'+href+'"]'))continue;
+   const link=document.createElement("link");
+   if(href.endsWith(".css")){link.rel="preload";link.as="style"}else link.rel="modulepreload";
+   link.href=href;link.crossOrigin="anonymous";link.onerror=()=>link.remove();document.head.appendChild(link)
+  }
+ };
+ addEventListener("city-approach",prepareDistrict);
+ if(!window.__tbWelcome&&(location.hash==="#city"||location.hash.startsWith("#door-")))prepareDistrict();
  if(window.__tbWelcome||location.hash||typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
  if(!await window.__tbGraphics)return;
  const w=new Worker("/assets/${plazaWorker}",{type:"module"});
  window.__plazaWorker=w;
- const discard=()=>{if(window.__plazaWorker===w){delete window.__plazaWorker;w.terminate()}};
+ const discard=()=>{if(window.__plazaWorker===w){delete window.__plazaWorker;w.dispatchEvent(new Event("cancel-streams"));w.terminate()}};
  w.onerror=discard;setTimeout(discard,15000);
  // Warm bytes only on approach. WebGL is created on selection.
  addEventListener("city-approach",()=>{
-  if(window.__walkWorker||document.hidden||navigator.connection?.saveData)return;
+  if(window.__walkWorker||constrained())return;
   try{
     const city=new Worker("${workerURL}",{type:"module"});
     window.__walkWorker=city;warm(city,${JSON.stringify(cityPack)});
-    const release=()=>{if(window.__walkWorker===city){delete window.__walkWorker;city.terminate()}};
+    const release=()=>{if(window.__walkWorker===city){delete window.__walkWorker;city.dispatchEvent(new Event("cancel-streams"));city.terminate()}};
     city.onerror=release;setTimeout(release,15000)
   }catch{}
  },{once:true});
  warm(w,${JSON.stringify(plazaPack)});
 }catch{}})()</script>`;
-const earlyWorker='<script>(async()=>{try{'+warm+';if(window.__tbWelcome||!await window.__tbGraphics)return;if(location.hash!=="#city"&&!location.hash.startsWith("#door-"))return;if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};if(!location.hash||location.hash==="#city")warm(w,'+JSON.stringify(cityPack)+');setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},15000)}catch{}})()</script>';
+const earlyWorker=`<script>(async()=>{try{
+ ${warm}
+ if(window.__tbWelcome||document.hidden||!await window.__tbGraphics)return;
+ if(location.hash!=="#city"&&!location.hash.startsWith("#door-"))return;
+ if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
+ const w=new Worker("${workerURL}",{type:"module"});window.__walkWorker=w;
+ const release=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.dispatchEvent(new Event("cancel-streams"));w.terminate()}};
+ w.onerror=release;
+ if(location.hash==="#city"){
+  warm(w,${JSON.stringify(cityPack)});
+  window.__completeOpening?.(w)
+ }
+ setTimeout(release,15000)
+}catch{}})()</script>`;
 
 // A failed app module can leave the server-rendered signature on screen
 // before any React watchdog exists. Retain access to the existing work page.
