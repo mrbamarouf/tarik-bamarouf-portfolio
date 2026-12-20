@@ -29,6 +29,11 @@ function prepare(url:string, priority:'low'|'high'){
 // Keep one decoded candidate until the opening sequence has handed it to the gallery.
 let intentImage: HTMLImageElement | undefined;
 let release = 0;
+function releaseIntent() {
+ window.clearTimeout(release);
+ intentImage?.remove();
+ intentImage=undefined;
+}
 export function prepareGallery(url:string) {
  if (!intentImage || intentImage.getAttribute('src') !== url) {
    releaseIntent();
