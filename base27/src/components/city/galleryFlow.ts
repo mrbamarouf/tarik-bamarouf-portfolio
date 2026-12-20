@@ -13,25 +13,18 @@ function permit(){
 }
 function prepare(url:string, priority:'low'|'high'){
  const bitmap=new Image();
+ // Blink only unregisters a responsive image's viewport listener on a
+ // real DOM detach. Give each warm image an explicit, nonvisual lifetime.
+ bitmap.hidden=true;
+ bitmap.alt='';
+ bitmap.style.display='none';
+ document.body.appendChild(bitmap);
  bitmap.decoding='async';
  bitmap.fetchPriority=priority;
  const responsive=getProjectImageMetadata(url)?.srcSet;
  if(responsive){bitmap.sizes=sizes;bitmap.srcset=responsive}
  bitmap.src=url;
  return bitmap;
-}
-// These speculative Images are never attached to a document. In Blink the
-// responsive source registers a viewport listener even after the cache drops
-// its reference. Remove src before srcset to avoid fetching the fallback.
-function releaseImage(image: HTMLImageElement) {
- image.removeAttribute('src');
- image.removeAttribute('srcset');
- image.removeAttribute('sizes');
-}
-function releaseIntent() {
- window.clearTimeout(release);
- if (intentImage) releaseImage(intentImage);
- intentImage=undefined;
 }
 // Keep one decoded candidate until the opening sequence has handed it to the gallery.
 let intentImage: HTMLImageElement | undefined;
@@ -47,7 +40,7 @@ export function prepareGallery(url:string) {
 }
 function evict(cache: Map<string,HTMLImageElement>, key: string) {
  const image=cache.get(key);
- if (image) releaseImage(image);
+ image?.remove();
  cache.delete(key);
 }
 type Root=RefObject<HTMLElement|null>;
