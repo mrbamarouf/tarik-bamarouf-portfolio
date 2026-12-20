@@ -110,7 +110,7 @@ export function District({
     const canvas = stage.querySelector("canvas")!;
     const end = stage.querySelector<HTMLElement>(".walk-finale")!;
     const doors = stage.querySelector<HTMLElement>(".shop-doors")!;
-    const started = performance.now();
+    let started = performance.now();
     let guide = 0;
     let parked: boolean | undefined;
     const cancelWalk = () => {
@@ -190,7 +190,7 @@ export function District({
       if (disposed || recovering) return;
       recovering=true;
       console.warn("City renderer recovery", error);
-      const fitted=canvas.dataset.fitted==="true";
+      const fitted=hasPresented;
       if(fitted)initial.current={...initial.current,...live.current};
       worker?.terminate();
       worker=undefined;
@@ -203,16 +203,38 @@ export function District({
       }else fallbackToList(true);
     }
     let retryContext=0,serial=0,resent=false;
+    let generation=0, suspended=false, hasPresented=false;
+    function invalidateContext() {
+      suspended=true;
+      pending=undefined;
+      queued=resent=false;
+      pendingMs=0;
+      // Keep the last visible address for recovery, but never expose the
+      // replacement drawing buffer until its own fence has completed.
+      delete canvas.dataset.fitted;
+      canvas.removeAttribute("data-aligned");
+      delete stage.dataset.renderer;
+      delete stage.dataset.thread;
+    }
+    function resumeContext() {
+      suspended=false;
+      started=lastCheck=performance.now();
+      activeTime=silentMs=0;
+      queue();
+    }
     function contextLost(event:Event){
       event.preventDefault();
       if(!engine)return;
+      invalidateContext();
       clearTimeout(retryContext);
       retryContext=window.setTimeout(()=>fail(new Error("WebGL context lost")),1300);
     }
     function contextRestored(){
+      if(!engine)return;
       clearTimeout(retryContext);
       retryContext=0;
-      engine?.restore();
+      engine.restore();
+      resumeContext();
     }
     // Distinguish a silent worker from a working but slow download. A
     // backgrounded browser is allowed to resume without burning its budget.
@@ -222,6 +244,13 @@ export function District({
       const now=performance.now(),step=Math.min(now-lastCheck,500);
       lastCheck=now;
       if(disposed||recovering||document.hidden||!status.current.active)return;
+      if(suspended){
+        // The worker normally reports a permanent loss after 1.3 s. Still
+        // cover a worker that itself stops responding during restoration.
+        pendingMs+=step;
+        if(pendingMs>4500)fail(new Error("City context recovery timed out"));
+        return;
+      }
       activeTime+=step;silentMs+=step;
       // A delayed main-thread timer is not proof of a dead worker. Count
       // only visible polling intervals and reset on actual worker progress.
@@ -242,33 +271,39 @@ export function District({
     },250);
     let lastFade=-1;
     let lastWeather: typeof weather | undefined;
-    function present({ doors: visible, timings, pose, framing, stats, weather: paintedWeather }: WalkReply, frame: WalkFrame) {
+    function present({ ready, doors: visible, timings, pose, framing, stats, weather: paintedWeather }: WalkReply, frame: WalkFrame) {
       // Acknowledge the actual painted frame, not where the user has scrolled
       // in the meantime. This keeps the touch regions attached to their shops.
-      if (!visible || disposed) return;
+      if (disposed || suspended || !ready || !visible || !pose || pose.s!==frame.p.s) return;
+      if (frame.w!==w || frame.h!==h || frame.night!==status.current.night ||
+          (!!frame.portal && !preview.current)) {
+        queue();
+        return;
+      }
       progress();
       // A fitted city canvas can still be looking at a previous district.
       const aligned = Boolean(frame.portal && preview.current);
       if (canvas.hasAttribute("data-aligned") !== aligned)
         canvas.toggleAttribute("data-aligned", aligned);
-      if (timings) {
-        for (const [name, { at, duration }] of Object.entries(timings)) {
-          performance.measure("city:" + name, {
-            start: Math.max(0, at - performance.timeOrigin),
-            duration,
-          });
-        }
-        performance.measure("city:ready", { start: started });
+      if (!canvas.dataset.fitted) {
+        hasPresented=true;
         stage.dataset.thread = worker ? "worker" : "main";
         stage.dataset.renderer = "webgl";
-        // Keep the recent recovery count until a healthy interval passes.
-        // Rapid context loss on a low-memory device must not cause a loop.
+        canvas.dataset.fitted = "true";
+        // A watchdog retry can supersede the only reply with timings.
+        // Diagnostics must never prevent presentation or release of the input slot.
+        try {
+          performance.measure("city:ready", { start: started });
+          for (const [name, { at, duration }] of Object.entries(timings ?? {})) {
+            performance.measure("city:" + name, {
+              start: Math.max(0, at - performance.timeOrigin),
+              duration,
+            });
+          }
+        } catch { /* User Timing may be disabled by the browser. */ }
       }
-      if (!status.current.active) {
-        if(timings) canvas.dataset.fitted = "true";
-        return;
-      }
-      const painted = pose ?? frame.p;
+      if (!status.current.active) return;
+      const painted = pose;
       if (import.meta.env.DEV) setData(stage,"framing",framing ? JSON.stringify(framing) : "");
       if(display.current && (!display.current.hidden || painted.s<=-19))
         placeScreen(display.current,painted,frame.w,frame.h);
@@ -290,7 +325,6 @@ export function District({
       setData(stage,"lightning",String(frame.lightning));
       if(stats)stage.dataset.renderStats=JSON.stringify(stats);
       setData(stage,"distance",painted.s.toFixed(4));
-      if (timings) canvas.dataset.fitted = "true";
       live.current = { districtPath:trip, distance:painted.s, yaw:painted.yaw, top:fromRoad(painted.s)*stride };
       // Reveal the approved closing content as the painted camera sees the
       // signature monument. No additional scroll or timed navigation lock.
@@ -355,7 +389,7 @@ export function District({
     let latestInput=false;
     function render(now = performance.now()) {
       id = 0;
-      if (disposed || recovering || retryContext || !status.current.active || document.hidden || !w || !h) return;
+      if (disposed || recovering || suspended || !status.current.active || document.hidden || !w || !h) return;
       if(worker&&pending){queued=true;return}
       const moving=scroll.scrollTop!==submittedScroll;
       if(canvas.dataset.fitted && !pace.allow(now,moving)){queue();return;}
@@ -469,6 +503,17 @@ export function District({
         };
         worker.onmessage = ({ data }: MessageEvent<WalkReply>) => {
           if (disposed || recovering || !worker) return;
+          if (data.context==="lost") {
+            if (data.generation!=null && data.generation>generation) {
+              generation=data.generation;
+              invalidateContext();
+            }
+            return;
+          }
+          if (data.context==="restored") {
+            if (suspended && data.generation===generation) resumeContext();
+            return;
+          }
           if (data.error) {fail(data.error);return;}
           if(data.progress){pendingMs=0;progress();return;}
           if(data.initialized){initialized=true;pendingMs=0;queue();return;}
@@ -476,12 +521,10 @@ export function District({
             queue();
             return;
           }
-          if(data.serial!==pending?.serial)return;
+          if(suspended || !pending || data.generation!==generation || data.serial!==pending.serial)return;
           pendingMs=0;resent=false;
-          if (pending) {
-            pace.acknowledge(performance.now(),!!data.pose);
-            present(data, pending);
-          }
+          pace.acknowledge(performance.now(),!!data.pose);
+          present(data, pending);
           pending = undefined;
           if (queued) {
             queued = false;

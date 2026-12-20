@@ -52,8 +52,9 @@ export type WalkFrame = {
 type DoorPlacement = { index: number; box: string; plaque: string; tin?: string };
 type Timings = Record<string, { at: number; duration: number }>;
 type RenderStats = { refinedTextures?: number; geometries:number; textures:number; programs:number; calls:number; triangles:number; pixels:number };
-export type WalkResult = { weather?: WeatherState; stats?: RenderStats; doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
-export type WalkReply = Partial<WalkResult> & { serial?:number;progress?: boolean; wake?: boolean; initialized?: boolean; error?: string };
+type PaintedView = { weather?: WeatherState; stats?: RenderStats; doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
+export type WalkResult = PaintedView & { ready: true };
+export type WalkReply = Partial<WalkResult> & { serial?:number; generation?:number; context?: "lost" | "restored"; progress?: boolean; wake?: boolean; initialized?: boolean; error?: string };
 
 export function createWalk(
   canvas: HTMLCanvasElement | OffscreenCanvas,
@@ -298,6 +299,9 @@ export function createWalk(
       }
       if (state === gl.WAIT_FAILED) {
         if (gl.isContextLost()) throw Error("City graphics context lost");
+        // A failed wait is not evidence of completion. Only synchronise on
+        // the first frame of a context without a working fence.
+        if (firstPaint) gl.finish();
         track = false;
       }
       gl.deleteSync(sync);
@@ -335,8 +339,10 @@ export function createWalk(
       }
     }
   };
-  let firstFrame = true;
-  let firstPaint:{result:WalkResult;frame:WalkFrame}|undefined;
+  // Readiness belongs to this GL context, never to a particular request or
+  // its one-shot performance measurements. Every painted reply carries it.
+  let gpuReady = false;
+  let firstPaint:{result:PaintedView;frame:WalkFrame}|undefined;
   const pixels = limited ? 3100000 : touch ? 5400000 : 3840 * 2160;
 
   let width = 0,
@@ -357,22 +363,25 @@ export function createWalk(
     weather,
     lightning,portal,
   }: WalkFrame): WalkResult | undefined {
-    if (stopped || !w || !h) return;
+    if (stopped || !w || !h || gl.isContextLost()) return;
     if(firstPaint){
       if(!canDraw(false,performance.now())){wake();return;}
+      if(gl.isContextLost())return;
       const completed=firstPaint;firstPaint=undefined;
       const actual=completed.frame;
       if(actual.p.s===p.s && actual.w===w && actual.h===h &&
+        actual.dpr===devicePixelRatio && Boolean(actual.portal)===Boolean(portal) &&
         actual.night===night && actual.weather.kind===weather.kind &&
         Math.abs(actual.weather.wet-weather.wet)<.005) {
+        gpuReady=true;
         timings.prepare=interval(start);
         if (refinements) wake();
-        return completed.result;
+        // The plaza can move while the street address stays at START.
+        // Repaint its current transform instead of publishing the old view.
+        if(actual.portal?.s===portal?.s) return { ...completed.result, ready: gpuReady };
       }
-      // The preference or viewport changed before the first frame was
-      // presented. Render the new state before marking the street fitted.
-      firstFrame=true;
     }
+    const firstFrame = !gpuReady;
 
     builds.run(p.s,velocity,true,false);
     transfers.run(p.s,velocity,firstFrame,true);
@@ -652,7 +661,8 @@ export function createWalk(
     if(firstFrame)timings.firstReflection=interval(captureStart);
     renderer.render(scene, lens);
     sweepCanvases();
-    if (track && !gl.isContextLost()) {
+    if (gl.isContextLost()) return;
+    if (track) {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       if (sync) {
         submitted.push({ sync, at: performance.now() });
@@ -666,17 +676,19 @@ export function createWalk(
       const {memory,render,programs}=renderer.info;
       stats={refinedTextures:refinements?.completed,geometries:memory.geometries,textures:memory.textures,programs:programs?.length??0,calls:render.calls,triangles:render.triangles,pixels:gl.drawingBufferWidth*gl.drawingBufferHeight};
     }
-    if (firstFrame) {
-      firstFrame = false;
+    if (!gpuReady) {
       timings.firstRender = interval(renderStart);
       timings.prepare = interval(start);
       const result={ doors, timings, pose:p, framing:framed.framing,stats,weather };
-      if(track&&submitted.length){firstPaint={result,frame:{p,w,h,night,dpr:devicePixelRatio,reduced,weather,lightning}};wake();return;}
+      if(track&&submitted.length){firstPaint={result,frame:{p,w,h,night,dpr:devicePixelRatio,reduced,weather,lightning,portal}};wake();return;}
+      gl.finish();
+      if(gl.isContextLost())return;
+      gpuReady=true;
       if (refinements) wake();
-      return result;
+      return { ...result, ready: gpuReady };
     }
     scheduleAhead(p.s,velocity);
-    return { doors, pose:p, framing:framed.framing,stats };
+    return { doors, pose:p, framing:framed.framing,stats, ready: gpuReady };
   }
   let background=0, linking=false;
   function scheduleAhead(s:number,speed:number){
@@ -738,7 +750,8 @@ export function createWalk(
     // objects and decoded images. Sync objects belong to the lost context.
     submitted.length=0;
     firstPaint=undefined;
-    firstFrame=true;
+    gpuReady=false;
+    track=typeof gl.fenceSync==="function";
     renderer.info.autoReset=false;
     shadowAt=Infinity;
     renderer.shadowMap.needsUpdate=true;

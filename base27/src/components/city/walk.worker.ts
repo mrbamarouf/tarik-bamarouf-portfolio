@@ -9,7 +9,7 @@ function reply(data: WalkReply) {
   self.postMessage(data);
 }
 
-let lost=false, expiry=0;
+let lost=false, expiry=0, generation=0;
 let lastUpdate=-Infinity;
 function progress(){
   const now=performance.now();
@@ -27,19 +27,21 @@ self.onmessage = ({ data }: MessageEvent<Start | WalkFrame | Warm>) => {
       engine = createWalk(canvas, sites, touch, () => reply({ wake: true }), brands, initialDistance, progress);
       canvas.addEventListener("webglcontextlost", event=>{
         event.preventDefault();lost=true;
+        reply({context:"lost",generation:++generation});
         clearTimeout(expiry);
         expiry=self.setTimeout(()=>{if(lost)reply({error:"Context lost"})},1300);
       });
       canvas.addEventListener("webglcontextrestored",()=>{
         clearTimeout(expiry);
         lost=false;
+        reply({context:"restored",generation});
         engine?.restore();
       });
       reply({initialized:true});
     } else {
       // Acknowledge every frame, even while the first shader program is
       // preparing, so the caller can release its in-flight frame.
-      reply({serial:data.serial,...(!lost && engine?.render(data) || {})});
+      reply({serial:data.serial,generation,...(!lost && engine?.render(data) || {})});
     }
   } catch (cause) {
     if(!lost)reply({ error: String(cause) });
