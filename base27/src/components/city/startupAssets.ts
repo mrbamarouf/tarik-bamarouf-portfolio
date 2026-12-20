@@ -234,7 +234,7 @@ export const warmHouseAssets=(source?:MessagePort,progress?:()=>void)=>warmPack(
 export const warmHallAssets=()=>warmPack(hallPack);
 export const cancelHouseAssets=()=>{cancelPack(housePack);cancelPack(hallPack)};
 
-export async function startupAsset<T>(url:string,read:(response:Response)=>Promise<T>,signal?:AbortSignal):Promise<T>{
+export async function startupAsset<T>(url:string,read:(response:Response)=>Promise<T>,signal?:AbortSignal,master?:string):Promise<T>{
   const prepared=pending.get(url);
   pending.delete(url);
   if(prepared){
@@ -242,6 +242,15 @@ export async function startupAsset<T>(url:string,read:(response:Response)=>Promi
     if(signal?.aborted)throw new DOMException("Aborted","AbortError");
     if(response){
       try{return await read(response)}catch(cause){if(signal?.aborted)throw cause;}finally{discard(url,response)}
+    }
+  }
+  // A broken preview mip has an independent, full-resolution source from
+  // the very same address. Do not wait for a retry of a known bad mip.
+  if(master && master!==url){
+    try { return await readAsset(url,read,signal); }
+    catch(cause) {
+      if(signal?.aborted)throw cause;
+      return retryAsset(master,read,signal);
     }
   }
   return retryAsset(url,read,signal);

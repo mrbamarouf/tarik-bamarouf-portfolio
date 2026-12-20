@@ -72,7 +72,7 @@ with Image.open(public/plans['marks'][1:]) as source:
 assert sum(len(r['slugs']) for r in regions)==len(plans['bays'])
 paths = [regions[0]['url'], '/walk/baked/lighting-24b10dc1f609.bin', regions[0]['marks'],
          '/walk/v4/rawashin.webp', '/walk/v3/finish/stone_wall_03-Diffuse.webp',
-         '/walk/v3/finish/pavement_02-Diffuse.webp', plans['windows'],
+         '/walk/v3/finish/pavement_02-Diffuse.webp',
          '/walk/v4/bougainvillea.webp', '/walk/v4/curtain.webp']
 for name in ['stone_wall_03', 'wood_table_001', 'marble_01', 'plastered_wall_02', 'pavement_02']:
     for suffix in ['Diffuse', 'nor_gl', 'arm']:
@@ -85,10 +85,6 @@ for name in ['stone_wall_03', 'wood_table_001', 'marble_01', 'plastered_wall_02'
 # original size. Keep the exact logos, HDR, relief and near pavement.
 # All originals continue to be delivered before close inspection.
 levels = {
-    # Preserve the full near pavement and all storefront lettering. The
-    # room atlas is only visible far down the opening street and refines
-    # to its original resolution as soon as the entrance is presented.
-    plans['windows']: (1024, 88),
     plans['materials']['pavement_02-nor_gl']: (768, 91),
 
     '/walk/v4/rawashin.webp': (768, 85),
@@ -164,16 +160,6 @@ with Image.open(public/directory['url'][1:]) as sheet:
 groups={'ground':[], 'masonry':[], 'garden':[]}
 for entry,data in records[3:]:
     url=entry[0]
-    if url==plans['windows']:
-        with Image.open(public/url[1:]) as im:
-            size,quality=levels[url]
-            scale=size/max(im.size)
-            im=im.resize(tuple(round(s*scale) for s in im.size),Image.Resampling.LANCZOS)
-            part=sparse(im,[plans['bays'][s][k] for s in near for k in ['room','day','night']],12)
-            out=io.BytesIO()
-            part.save(out,format='WEBP',quality=quality,method=6,exact=True)
-            data=out.getvalue()
-            entry[1]=len(data)
     name='ground' if 'pavement' in url else 'garden' if ('bougainvillea' in url or 'curtain' in url or 'rawashin' in url) else 'masonry'
     groups[name].append((entry,data))
 core=package('startup',records[:3])

@@ -1,3 +1,4 @@
+import { artwork } from "./exposures5";
 import { portfolioProjects } from "@/lib/portfolio-projects";
 import { BY_SLUG, type ProjectData } from "@/lib/case-studies";
 import { localizeProject, type Language } from "@/lib/language";
@@ -348,3 +349,10 @@ export type SceneState = {
   night: boolean;
   paused: boolean;
 };
+
+// Join content once by canonical slug. Display order is never a lookup key.
+export const brandManifest = Object.freeze(Object.fromEntries(entrances.map(entry=>{
+  const art=artwork(entry.slug);
+  if(entry.study.slug!==entry.slug || art.slug!==entry.slug)throw Error("Brand mismatch: "+entry.slug);
+  return [entry.slug,Object.freeze({entry:Object.freeze(entry),art,sign:art.sign})];
+})));

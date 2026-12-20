@@ -129,7 +129,7 @@ export function StudioPanel({
         if (e.target === dialog.current) close();
       }}
     >
-      <Environment page={name} night={night} room={entry?.order} />
+      <Environment page={name} night={night} room={entry?.slug} />
       <div className="city-sheet">
         <header>
           <button className="signed-home" onClick={home} aria-label={ar ? "البداية" : "Home"}>
@@ -213,12 +213,6 @@ export function StudioPanel({
                   <a href={getWhatsappHref(language, study.name)} rel="noreferrer" target="_blank">
                     {ar ? "ناقش مشروعك معي" : "Discuss your project"} <ArrowUpRight />
                   </a>
-                  {study.url && study.url !== "#" && (
-                    <a target="_blank" rel="noreferrer" href={study.url}>
-                      {p.visitWebsite}
-                      <ArrowUpRight />
-                    </a>
-                  )}
                   <button
                     onClick={async () => {
                       const url = location.origin + location.pathname;

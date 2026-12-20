@@ -82,7 +82,7 @@ export function polish(
   const attitude = new T.Quaternion();
   let lastNight: boolean | undefined;
   let lastWet = -1;
-  let textureCount = 0;
+
   let aspect = 0;
   let field = 0;
   let lastCapture = 0;
@@ -95,8 +95,7 @@ export function polish(
       aspect === lens.aspect &&
       Math.abs(field - lens.fov) < .7 &&
       eye.distanceToSquared(lens.position) < (limited ? 0.65 : 0.18) &&
-      Math.abs(attitude.dot(lens.quaternion)) > (limited ? 0.9982 : 0.99945) &&
-      textureCount === renderer.info.memory.textures
+      Math.abs(attitude.dot(lens.quaternion)) > (limited ? 0.9982 : 0.99945)
     )
       return;
 
@@ -176,7 +175,7 @@ export function polish(
       // r182 advances info.render.frame *before* its shadow pass. A caster
       // touched by that pass would otherwise skip the main-eye matrix upload.
       if(pending) renderer.info.render.frame++;
-      textureCount = renderer.info.memory.textures;
+
     } finally {
       renderer.setRenderTarget(former);
       shadow.render=renderDepth;
@@ -203,5 +202,5 @@ export function polish(
       renderer.setRenderTarget(previous);
     }
   }
-  return { update, dispose, compile, invalidate(){lastCapture=-Infinity;textureCount=-1;aspect=0} };
+  return { update, dispose, compile, invalidate(){lastCapture=-Infinity;aspect=0} };
 }

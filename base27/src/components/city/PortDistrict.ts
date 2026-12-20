@@ -1,17 +1,14 @@
+import {hydrate,type DistrictPages} from "./districtPage";
 import type {createBrandDirectories} from "./brandDirectories";
 import {buildJewel} from './Jewel';
 import {buildPortal} from './Portal';
-import {buildPier} from './Pier';
 import {morePort,moreStage} from './Blocks';
-import {buildArena,arenaSky} from './Arena';
-import {buildStadiumWalk} from './StadiumWalk';
+import {arenaSky} from './Arena';
 import * as T from 'three';
 import {point} from './road3';
 import {DistrictKit} from './DistrictKit';
-import {buildTruck} from './Truck3D';
-import {buildOffice} from './Office3D';
 import {buildHarbor} from './Harbor3D';
-import {buildStage,stageSky} from './Stage3D';
+import {stageSky} from './Stage3D';
 import {operators,venues,berth,bayPitch,plazaStart,extension,stadiumScreenMix} from './Blocks';
 
 export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import("./weatherSurfaces").weatherSurfaces>,directories:ReturnType<typeof createBrandDirectories>){
@@ -45,16 +42,18 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     freeze(root);
     parts.push({kit:d,center:at,range});
   }
-  function buildPort(){
+  function* buildPier(data:DistrictPages){
 
-    const pier=new DistrictKit();buildPier(pier,morePort);
+    const pier=new DistrictKit();yield* hydrate(pier,data.pier);
     directories.mount(pier.root,"port",4.82,1.14,-5.08,2.25,1.05,-.82);
     mount(pier,berth,250,"pier");
+    tone=undefined;
+  }
 
-
+  function* buildOffices(data:DistrictPages){
     for(let i=0;i<operators.length;i++){
       const operator=operators[i],d=new DistrictKit();
-      buildOffice(d,i+1,operator.sign);
+      yield* hydrate(d,data["office"+i]);
       for(const x of [-8.2,9.55]){
         for(let n=0;n<9;n++)d.box(x,.054,-4.36-n*.62,1.15,.018,.123,0xf4b540,'matte',-.48);
       }
@@ -63,7 +62,7 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
       d.pool(5.53,.055,-9.45,7.5,6,0xffca7a,.42,true);
       if(operator.truck){
         const truck=new DistrictKit();
-        buildTruck(truck);
+        yield* hydrate(truck,data.truck);
         const truckGroup=truck.finish();
         truckGroup.position.set(-3.1,.045,-6.45);truckGroup.rotation.y=.36;
         d.root.add(truckGroup);parts.push({kit:truck,center:berth+i*bayPitch,range:68});
@@ -115,10 +114,11 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     districtLight=inlandBlocks(blocks,moreStage);
     mount(blocks,plazaStart,440,"Jeddah inland");
   }
-  function buildBowl(){
+  function* buildBowl(data:DistrictPages){
     {const i=0;
       const d=new DistrictKit();
-      const main=buildStage(d,venues[i].screen);buildArena(d);
+      yield* hydrate(d,data.arena);
+      const main=d.root.getObjectByName("stadium main screen") as T.Mesh;
       // Prepare registered screen artwork once. A single physical screen then
       // follows the walking position, including when walking backwards.
       const material=main.material as T.MeshBasicMaterial;
@@ -133,13 +133,6 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
         material.customProgramCacheKey=()=>"stadium-project-crossfade";
         updateScreen=s=>{const next=stadiumScreenMix(s);material.map=screens.get(next.from.slug)!;second.value=screens.get(next.to.slug)!;mix.value=next.mix;};
       }
-      buildStadiumWalk(d);
-      for(let j=-6;j<=6;j++)d.pool(j*2.4,.25,-15.1,4,7,j<0?0xfa2787:0x338cff,.39,true);
-      for(let j=0;j<28;j++){
-        const a=j*Math.PI/14;
-        d.pool(Math.sin(a)*14.3,.175,-14.65+Math.cos(a)*15.9,6.8,7.4,j>14?0xf92b86:0x2255e8,.32,true);
-      }
-
       const house=d.finish();
       indoor.add(house);
       indoor.traverse(o=>o.layers.set(1));
@@ -151,150 +144,27 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
       return house;
     }
   }
-  function buildGardens(){
+  function* buildGardens(data:DistrictPages){
     tone=undefined;
     const walk=new DistrictKit();
-    // Solid ground, an axial approach and a ring of paths on the inland side.
-    walk.box(moreStage/2,-1.085,58,108+moreStage,2.164,84,0x766c64);
-    walk.box(moreStage/2,.016,54,98+moreStage,.046,78,0x645e60);
-    walk.cyl(0,.05,54,39,.088,0xab927c);
-    walk.cyl(0,.1,54,36,.062,0x5a4950);
-    for(let i=-7;i<=7;i++){
-      const x=i*1.18;
-      for(let j=0;j<11;j++)walk.box(x,.057,5+j*1.53,1.165,.04,1.521,(j+i)%2?0x847469:0xa3917e);
-    }
-    for(const side of [-1,1]){
-      for(let k=0;k<3;k++)walk.box((8.74+.26*k)*side,.089,12.5,.066,.024,17.33,k===0?0xf4bc6f:0x644830,k===0?'warm':'metal');
-    }
-    let seed=121;
-    function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
-    // All the date palms share one cut-out leaf and bark atlas. The folded
-    // leaves and curved trunk are opaque at render time, including their edges.
-    const palmCanvas=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(1024,512):document.createElement('canvas');
-    palmCanvas.width=1024;palmCanvas.height=512;
-    const leaf=palmCanvas.getContext('2d') as CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D;
-    for(const sign of [-1,1]){
-      for(let i=0;i<50;i++){
-        const t=i/50,u=57+786*t+rnd()*5,length=42+135*Math.pow(Math.sin(Math.PI*t),.46);
-        const v=length*(.8+.2*rnd())*(1-.58*t*t)*sign,dx=49+t*98+rnd()*26;
-        leaf.beginPath();leaf.moveTo(u,180);leaf.quadraticCurveTo(u+dx*.27,180+v*.81,u+dx,180+v);
-        leaf.quadraticCurveTo(u+dx*.404,180+v*.84,u+12,180);leaf.closePath();
-        leaf.fillStyle=['#95af67','#b0bd79','#799955','#b1c984','#799954'][Math.floor(rnd()*5)];
-        leaf.fill();
-      }
-    }
-    leaf.beginPath();leaf.moveTo(0,171);leaf.lineTo(1024,180);leaf.lineTo(0,189);
-    leaf.fillStyle='#e0c78e';leaf.fill();
-    leaf.fillStyle='#5a4029';leaf.fillRect(0,372,1024,140);
-    for(let row=0;row<24;row++)for(let i=-1;i<10;i++){
-      const x=(i+row%2*.5)*102.4,y=372+row*6;
-      leaf.beginPath();leaf.moveTo(x-49,y);leaf.lineTo(x,y-5.3);leaf.lineTo(x+49,y);leaf.lineTo(x,y+5.5);
-      leaf.fillStyle=['#997657','#8d6847','#795237','#b68d63'][Math.floor(rnd()*4)];leaf.fill();
-      leaf.fillStyle='#50351c88';leaf.fillRect(x-19,y+1,38,2);
-    }
-    const texture=new T.CanvasTexture(palmCanvas as any);
-    texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
-    const shape=new T.BufferGeometry(),pos:number[]=[],uv:number[]=[],tints:number[]=[],indices:number[]=[];
-    const tint=new T.Color();
-    function vertex(x:number,y:number,z:number,u:number,v:number,shade:number,level:number){
-      pos.push(x,y,z);uv.push(u,1-v/512);
-      tint.setHex(shade).multiplyScalar(level);tints.push(tint.r,tint.g,tint.b);
-    }
-    // Ring scars widen towards the crown. Golden highlights are baked
-    // into the lower rings facing the recessed uplights in the planter.
-    const rings=[[.31,.26],[.71,.211],[1.39,.169],[2.66,.14],[3.65,.15],[3.99,.256],[4.23,.122]];
-    const bend=(y:number)=>.27*Math.sin(y*.43);
-    rings.forEach(([y,r],j)=>{
-      for(let i=0;i<=8;i++){
-        const a=i*Math.PI/4,n=pos.length/3;
-        vertex(bend(y)+r*Math.cos(a),y,r*Math.sin(a),i/8,504-y*29,j<3?0xffd6a1:0xffeacd,
-          j<3 ? 1.1+(1.38-j*.58)*Math.pow(Math.abs(Math.cos(a)),3) : .96);
-        if(i&&j)indices.push(n-10,n-1,n,n-10,n,n-9);
-      }
-    });
-    // Vary inclination, droop and azimuth from old lower fronds to the
-    // shorter, upright leaves at the centre of each canopy.
-    for(let j=0;j<20;j++){
-      const age=j/19,az=j*2.39996+rnd()*.21,dx=Math.cos(az),dz=Math.sin(az);
-      const len=(2.41+1.08*Math.sin(Math.PI*age)+rnd()*.34)*(1-.78*age**4);
-      const sweep=(rnd()-.5)*.86, rise=1.62+age*2.92,drop=3.35-age*1.53+rnd()*.28;
-      const hue=j<3?0xdab96a:j<10?0xa1c3ad:j<15?0xbeddbd:0xdce2ae;
-      for(let s=0;s<=4;s++){
-        const t=s*.25,width=(.49+.105*Math.sin(t*Math.PI)-.26*t*t)*(1-.35*age*age);
-        const y=3.91+age*.28+rise*t-drop*t*t;
-        const n=pos.length/3;
-        for(let k=-1;k<=1;k++){
-          const side=k*width+sweep*t*t;
-          vertex(bend(4)+dx*len*t-dz*side,y-Math.abs(k)*.255+side*.08,dz*len*t+dx*side,
-            t,180+k*176,hue,(.62+t*.75)*(k===0?1.15:.84));
-        }
-        if(s)for(const a of [n,n+1])indices.push(a-3,a,a+1,a-3,a+1,a-2);
-      }
-    }
-    shape.setIndex(indices);
-    shape.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-    shape.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    shape.setAttribute('color',new T.Float32BufferAttribute(tints,3));
-    shape.computeVertexNormals();
-    const palmMat=new T.MeshLambertMaterial({map:texture,vertexColors:true,side:T.DoubleSide,alphaTest:.36});
-    const plantings:T.Matrix4[]=[];
-    function tree(x:number,z:number){
-      const radius=.83+rnd()*.19;
-      plantings.push(new T.Matrix4().makeRotationY(rnd()*Math.PI*2)
-        .scale(new T.Vector3(radius,.94+rnd()*.29,radius)).setPosition(x,0,z));
-      walk.cyl(x,.231,z,.74,.43,0x584c3d);
-      walk.cyl(x,.451,z,.69,.023,0x39291b);
-      for(const side of [-1,1]){
-        walk.box(x+.46*side,.47,z,.093,.023,.133,0xffd596,'warm');
-        walk.glow(x+.46*side,.554,z,1,0xffbe75);
-      }
-      walk.pool(x,.144,z,3.6,3.6,0xffb262,.32,true);
-    }
-    function plant(){
-      const grove=new T.InstancedMesh(shape,palmMat,plantings.length);
-      plantings.forEach((m,i)=>grove.setMatrixAt(i,m));
-      grove.computeBoundingSphere();walk.root.add(grove);plantings.length=0;
-    }
-    for(const side of [-1,1]){
-      tree(berth-plazaStart+side*8.9,-8.8);
-      tree(berth-plazaStart+side*16.3,-12.5);
-    }
-    plant();
-    for(let j=0;j<40;j++){
-      const a=j*Math.PI/20,dx=Math.sin(a),dz=Math.cos(a);
-      if(Math.abs(dx)<.305&&dz<0)continue;
-      if(j%2===0)tree(dx*38,54+dz*38);
-      walk.cyl(dx*35,1,54+dz*35,.077,1.95,0x4c4238,'metal');
-      walk.cyl(dx*35,1.95,54+dz*35,.082,.42,0xffdcaa,'warm');
-      walk.glow(dx*35,2.14,54+dz*35,1.28,0xffd38c);
-    }
-    for(let j=0;j<9;j++){
-      const x=-74+j*13;
-      if(Math.abs(x)<11)continue;
-      const z=Math.abs(x+59+morePort)<6?17.5:12.5;
-      tree(x,z);
-      walk.box(x+2.2,.287,z,2.7,.5,.73,0x614b38,'wood');
-      walk.box(x+2.2,.114,z+.4,2.54,.044,.03,0xf7c182,'warm');
-      walk.cyl(x+4.1,2.4,z,.068,4.8,0x373e46,'metal');
-      walk.cyl(x+4.1,4.8,z,.18,.32,0xffdb9f,'warm');
-      walk.glow(x+4.1,4.88,z,1.6,0xffce8b);
-    }
-    plant();
+    yield* hydrate(walk,data.gardens);
     mount(walk,plazaStart,280,"event plaza");
   }
   assemble();
+  function seesBowl(s:number,x:number,z:number){
+    const dx=x-stadiumCenter.x,dz=z-stadiumCenter.z;
+    return dx*dx+dz*dz<110*110 || (s>=295+morePort && s<=385+morePort+moreStage);
+  }
   function cull(_s:number,lens:T.Camera,shadows=false){
     // Test the real view, never progress thresholds. Keep the entire opaque
     // shell and its raised light shafts live even from the far side of the bay.
     {
       frustum.setFromProjectionMatrix(clip.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse));
       const pos=lens.position;
-      const dx=pos.x-stadiumCenter.x,dz=pos.z-stadiumCenter.z;
       // The bowl now stays present throughout the real entrance and exit.
       // No alternate shopping hall or shell visibility substitution.
-      const near=dx*dx+dz*dz<110*110;
       skin.root.visible=true;
-      indoor.visible=near||(_s>=295+morePort&&_s<=385+morePort+moreStage);
+      indoor.visible=seesBowl(_s,pos.x,pos.z);
       for(const {kit} of parts) kit.root.visible=true;
       const approach=_s>=295+morePort&&_s<=385+morePort+moreStage;
       // Street-level harbour fittings cannot be seen through the
@@ -312,7 +182,7 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     for(const {kit} of parts)kit.light(night);
     shell(night);districtLight(night);tone=night;
   }
-  return Object.assign(update,{cull,buildPort,buildBowl,buildGardens});
+  return Object.assign(update,{cull,seesBowl,buildPier,buildOffices,buildBowl,buildGardens});
 }
 
 // A low-rise inland horizon, laid out by street rather than as an image.

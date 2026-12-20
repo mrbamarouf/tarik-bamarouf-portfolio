@@ -76,6 +76,9 @@ function aircraft(k: Kit, m: Finishes, loader: Loader) {
 }
 
 export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
+  for(const _ of publicRealmStages(stage,m,details)){/* offline survey */}
+}
+export function* publicRealmStages(stage: T.Group, m: Finishes, details: Loader) {
   function local(at: number,offset: number,name?:string) {
     const p=point(at), yaw=bearing(at);
     const group=new T.Group();
@@ -100,7 +103,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
         }
       }
     }
-    k.finish();
+    k.finish();yield;
   }
   for(const [at,side] of [[520,1],[550,-1],[580,1]]) {
     const k=local(at,side*9.1);
@@ -119,7 +122,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
       box(side*.81,4.68,z,1.27,.16,.28,0x53616b,m.metal);
       box(side*.36,4.57,z,.29,.075,.25,0xffecd0,m.warm);
     }
-    k.finish();
+    k.finish();yield;
   }
   // Unbranded neighbouring workshops and engineering service buildings.
   // Their recessed facades provide continuous street enclosure between lots.
@@ -135,7 +138,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
       for(let i=0;i<22;i++)k.box(-side*(width/2+.23),.17+i*.17,z,.037,.035,3.32,0x84918e,m.metal);
       k.box(-side*(width/2+.65),4.18,z,1.2,.16,3.7,roof,m.metal);
     }
-    k.finish();
+    k.finish();yield;
   }
   // The airport is an enclosed architectural sequence: departure canopy,
   // apron, aircraft and a terminal concourse continuous with the walking route.
@@ -153,7 +156,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
   }
   const plane=local(615,-21.8,"Saudi aircraft");
   aircraft(plane,m,details);
-  plane.finish();
+  plane.finish();yield;
   // Service ground unit and passenger steps are placed outside the wings.
   const {box,beam,put}=apron;
   box(-9.7,.44,-10.2,2.35,.7,2.6,0xe5e2d5,m.metal);
@@ -166,7 +169,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
     beam([x,.4,-6.7],[x,2.63,-9.33],.075,0xbec8ca,m.metal);
     beam([x,1.22,-6.7],[x,3.38,-9.33],.055,0xe6ded0,m.metal);
   }
-  apron.finish();
+  apron.finish();yield;
 
   // A modern open-span terminal concourse with curved standing-seam roof.
   // The aircraft apron is visible through the glazed facade.
@@ -216,7 +219,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
   terminal.box(12.7,1.22,6.8,.42,2.44,.52,0x526269,m.metal);
   terminal.box(12.7,.32,6.8,1.73,.45,.83,0x69777c,m.metal);
   for(const x of [12.1,13.3])terminal.put(terminal.cylinder,m.metal,0x333b3f,x,.39,6.8,.36,.32,.36,Math.PI/2);
-  terminal.finish();
+  terminal.finish();yield;
   // Premium arrival forecourt with low seating and directional apron lines.
   for(const at of [604,610,627,633]){
     const k=local(at,0);
@@ -228,7 +231,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
       k.box(side*8.87,4.15,2.2,1.15,.12,.34,0x929fa2,m.metal);
       k.box(side*8.52,4.07,2.2,.43,.04,.26,0xffe5c5,m.warm);
     }
-    k.finish();
+    k.finish();yield;
   }
   // Low anonymous professional wings, stone cornices and rhythmically
   // recessed window bays frame the two principal legal pavilions.
@@ -252,7 +255,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
       }
       k.box(0,y-1.35,0,w+.13,.09,d+.15,tone,m.marble);
     }
-    k.finish();
+    k.finish();yield;
   }
   for(const at of [650,672,706]){
     const k=local(at,0);
@@ -269,7 +272,7 @@ export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
         for(const dx of [-1.35,1.35])k.box(x+dx,.21,dz,.51,.42,.59,0xa69b88,m.limestone);
       }
     }
-    k.finish();
+    k.finish();yield;
   }
   for(const at of [651,672,706]){
     const k=local(at,0);
@@ -283,6 +286,6 @@ export function addPublicRealm(stage: T.Group, m: Finishes, details: Loader) {
       k.box(side*10.4,.8,2,.085,1.6,.085,0x5a605f,m.metal);
       k.put(k.sphere,m.warm,0xffe2b2,side*10.4,1.63,2,.13,.13,.13);
     }
-    k.finish();
+    k.finish();yield;
   }
 }

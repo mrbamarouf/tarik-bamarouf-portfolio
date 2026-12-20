@@ -68,6 +68,7 @@ export class DistrictKit {
     } else drawSign(c,w,h,name);
     const texture=new T.CanvasTexture(canvas as any);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
     if(name==="falloff")texture.name="district-falloff";
+    texture.userData.panel=name;
     this.panels.set(name,texture);
     return texture;
   }
@@ -137,12 +138,7 @@ export class DistrictKit {
       geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));
       geo.setAttribute('glowSize',new T.Float32BufferAttribute(radii,1));
       const mat=new T.PointsMaterial({size:1.47,map:this.texture('falloff'),vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
-      mat.onBeforeCompile=shader=>{
-        shader.vertexShader='attribute float glowSize;\n'+shader.vertexShader.replace(
-          /gl_PointSize\s*=\s*size\s*;/,'gl_PointSize = size * glowSize;'
-        );
-      };
-      this.flares.push(mat);
+      this.installFlares(mat);
       const flares=new T.Points(geo,mat);
       flares.layers.set(1);this.root.add(flares);
     }
@@ -161,6 +157,15 @@ export class DistrictKit {
     this.groups.clear();
     return this.root;
   }
+  installFlares(mat:T.PointsMaterial){
+      mat.onBeforeCompile=shader=>{
+        shader.vertexShader='attribute float glowSize;\n'+shader.vertexShader.replace(
+          /gl_PointSize\s*=\s*size\s*;/,'gl_PointSize = size * glowSize;'
+        );
+      };
+      this.flares.push(mat);
+  }
+  installBeam(mat:T.MeshBasicMaterial){this.beams.push(mat)}
   light(night:boolean){
     const warm=this.surfaces.get('warm') as T.MeshBasicMaterial;
     if(warm)warm.color.setScalar(night?1.45:.7);

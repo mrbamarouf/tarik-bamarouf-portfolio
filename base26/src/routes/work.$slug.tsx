@@ -925,7 +925,6 @@ const PROJECTS: ProjectData[] = [
       year: "2026",
       platform: "Website Design & Development",
     },
-    url: "https://bamaroufstudio.com",
     overview: {
       challenge:
         "The project needed to present three independent professional worlds without making them feel like one generic agency. Each destination needed its own character while still belonging to one refined family ecosystem.",
@@ -1010,7 +1009,6 @@ const PROJECTS: ProjectData[] = [
       year: "2026",
       platform: "Website Design & Development",
     },
-    url: "https://khaledbamarouf.com",
     overview: {
       challenge:
         "The project needed to present AI automation and systems engineering as a premium personal brand, making technical expertise feel clear, credible, and calm instead of complex or scattered.",
@@ -1088,7 +1086,6 @@ const PROJECTS: ProjectData[] = [
       year: "2026",
       platform: "Portfolio Website Design & Development",
     },
-    url: "https://noorbamarouf.com",
     overview: {
       challenge:
         "The project needed to present Noor Bamarouf's graphic design work with softness, clarity, and professional confidence while keeping her visual identity delicate, memorable, and bilingual.",
@@ -1483,7 +1480,7 @@ const PROJECTS: ProjectData[] = [
     reflection:
       "Mohammed Bawazir Trading Company became a bilingual corporate website that brings sectors, brands, products, distribution, company history, and news together in one responsive experience.",
   },
-  {slug:"kayan-tuwaiq",name:"Kayan Tuwaiq",category:"Logistics Website Design & Development",intro:"A bilingual website for Kayan Tuwaiq that helps shippers choose the right service, check vehicle capacity and explore routes across Saudi Arabia.",image:kayanFrame0,heroFit:"contain",details:{"client":"Kayan Tuwaiq","industry":"Transport & Logistics","services":"Website design, UX/UI, Arabic and English development, fleet explorer and interactive coverage map","year":"2026","platform":"Corporate Website"},overview:{"challenge":"A shipment of fresh food and a load of dry goods call for different vehicles. Customers need to compare temperature, capacity and routes before requesting a quote.","approach":"I used the truck as a guide through the site. Visitors choose the cargo type, inspect the vehicle and check their route on a map before sending a transport request.","outcome":"Each decision leads to the next. On desktop, customers explore the fleet in chapters. On mobile, they follow the same steps in one continuous scroll."},reflection:"The most useful part of the fleet view is the link between a physical detail and a decision. A customer can inspect the cooling unit or compare payloads right where they choose a vehicle.",url:"https://kayan-tuwaiq-4.vercel.app/en",gallery:[{title:"The first view",caption:"The truck introduces the brand alongside the two main actions, exploring services and requesting transport.",image:kayanFrame0,fit:"contain"},{title:"Transport services",caption:"Three distinct interiors show how chilled, frozen and dry freight travel.",image:kayanFrame1,fit:"contain"},{title:"Fleet explorer",caption:"Selecting a payload changes the vehicle view. Markers reveal the cargo box, refrigeration unit and cab.",image:kayanFrame2,fit:"contain"},{title:"Coverage across Saudi Arabia",caption:"A city selector and map connect the trip breakdown to the areas the fleet serves.",image:kayanFrame3,fit:"contain"},{title:"Mobile home",caption:"A compact header keeps the transport request in reach as the visitor scrolls.",image:kayanFrame4,fit:"contain"},{title:"Choosing a service",caption:"Tabs switch between the three cargo types, keeping the service description and request button together.",image:kayanFrame5,fit:"contain"},{title:"Vehicle details",caption:"Capacity options sit under the truck, with its key components marked directly on the image.",image:kayanFrame6,fit:"contain"},{title:"Mobile coverage map",caption:"The trip chart, city selector and route map follow one another vertically for a clear view on a phone.",image:kayanFrame7,fit:"contain"}]},
+  {slug:"kayan-tuwaiq",name:"Kayan Tuwaiq",category:"Logistics Website Design & Development",intro:"A bilingual website for Kayan Tuwaiq that helps shippers choose the right service, check vehicle capacity and explore routes across Saudi Arabia.",image:kayanFrame0,heroFit:"contain",details:{"client":"Kayan Tuwaiq","industry":"Transport & Logistics","services":"Website design, UX/UI, Arabic and English development, fleet explorer and interactive coverage map","year":"2026","platform":"Corporate Website"},overview:{"challenge":"A shipment of fresh food and a load of dry goods call for different vehicles. Customers need to compare temperature, capacity and routes before requesting a quote.","approach":"I used the truck as a guide through the site. Visitors choose the cargo type, inspect the vehicle and check their route on a map before sending a transport request.","outcome":"Each decision leads to the next. On desktop, customers explore the fleet in chapters. On mobile, they follow the same steps in one continuous scroll."},reflection:"The most useful part of the fleet view is the link between a physical detail and a decision. A customer can inspect the cooling unit or compare payloads right where they choose a vehicle.",gallery:[{title:"The first view",caption:"The truck introduces the brand alongside the two main actions, exploring services and requesting transport.",image:kayanFrame0,fit:"contain"},{title:"Transport services",caption:"Three distinct interiors show how chilled, frozen and dry freight travel.",image:kayanFrame1,fit:"contain"},{title:"Fleet explorer",caption:"Selecting a payload changes the vehicle view. Markers reveal the cargo box, refrigeration unit and cab.",image:kayanFrame2,fit:"contain"},{title:"Coverage across Saudi Arabia",caption:"A city selector and map connect the trip breakdown to the areas the fleet serves.",image:kayanFrame3,fit:"contain"},{title:"Mobile home",caption:"A compact header keeps the transport request in reach as the visitor scrolls.",image:kayanFrame4,fit:"contain"},{title:"Choosing a service",caption:"Tabs switch between the three cargo types, keeping the service description and request button together.",image:kayanFrame5,fit:"contain"},{title:"Vehicle details",caption:"Capacity options sit under the truck, with its key components marked directly on the image.",image:kayanFrame6,fit:"contain"},{title:"Mobile coverage map",caption:"The trip chart, city selector and route map follow one another vertically for a clear view on a phone.",image:kayanFrame7,fit:"contain"}]},
 ];
 
 const TARTA_DE_AMOR_PROJECT: ProjectData = {
@@ -2347,20 +2344,7 @@ function ProjectDetail() {
                 {project.intro}
               </EnglishLayoutSlot>
             </p>
-            {project.url && project.url !== "#" ? (
-              <a
-                href={project.slug==="kayan-tuwaiq" && language==="ar" ? "https://kayan-tuwaiq-4.vercel.app/ar" : project.url}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-7 inline-flex items-center gap-3 text-[10px] tracking-luxury uppercase text-bronze transition-colors hover:text-foreground"
-                aria-label={labels.visitWebsite}
-              >
-                <EnglishLayoutSlot master={siteCopy.en.project.visitWebsite}>
-                  {labels.visitWebsite}
-                </EnglishLayoutSlot>
-                <ArrowRight className="lang-arrow h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            ) : null}
+
           </div>
         </div>
       </section>

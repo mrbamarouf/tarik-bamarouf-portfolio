@@ -410,7 +410,7 @@ test("SIP exhibits the five soft drink screens in both languages", async () => {
 });
 
 test("the auditorium is an independent stop and every tenant has a distinct full interior", async () => {
-  const { rooms, exposure } = await server.ssrLoadModule("/src/components/city/exposures5.ts");
+  const { artwork, exposure } = await server.ssrLoadModule("/src/components/city/exposures5.ts");
   const views = new Set();
   for (const t of tenants) {
     for (const night of [false,true]) {
@@ -430,10 +430,13 @@ test("the auditorium is an independent stop and every tenant has a distinct full
     assert.ok(shot.width >= 1200, t.slug);
     const data = readFileSync("public" + shot.image);
     assert.equal(data.toString("ascii", 8, 12), "WEBP");
-    const [, start, end] = rooms[t.slug];
-    assert(start >= 0 && start < end && end <= shot.height);
+    const art=artwork(t.slug);
+    assert.equal(art.slug,t.slug);
+    assert.equal(art.front,shot.image);
+    assert.equal(art.height,shot.height);
+    assert(!views.has(shot.image));
     assert.equal(zoneAt(t.at - 9), t.zone);
-    views.add(shot.image + "@" + shot.center);
+    views.add(shot.image);
   }
   assert.equal(views.size, tenants.length);
   const firstTower = tenants.findIndex((t) => t.zone === "towers");
@@ -457,12 +460,12 @@ test("the first rendered street has both exposures, signage and complete metal g
     }
     return checked.get(url);
   }
-  for (const url of [plan.marks, plan.windows, plan.sky, ...Object.values(plan.materials)])
+  for (const url of [plan.marks, plan.sky, ...Object.values(plan.materials)])
     asset(url);
   let end = 0;
   for (const bay of Object.values(plan.bays)) {
     for (const url of [bay.face, bay.compact]) asset(url);
-    for (const [x, y, w, h] of [bay.rect, bay.room, bay.day, bay.night]) {
+    for (const [x, y, w, h] of [bay.rect]) {
       assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 1 && y + h <= 1);
     }
     assert.equal(bay.offset, end);

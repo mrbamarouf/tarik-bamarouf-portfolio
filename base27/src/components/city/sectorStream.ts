@@ -46,20 +46,24 @@ export function resourceScope(wake: () => void) {
   };
 }
 
-type Task = { begin: number; end: number; run: () => void };
+type Task = { begin: number; end: number; run: () => void; slices?:Iterator<unknown>; available?:()=>boolean };
 export function streamQueue() {
   let cost = 4;
   const jobs: Task[] = [];
   function add(begin: number, end: number, run: () => void) {
     jobs.push({ begin, end, run });
   }
+  function addSlices(begin:number,end:number,slices:Iterator<unknown>,available?:()=>boolean){
+    jobs.push({begin,end,slices,available,run:()=>{}});
+  }
   function rank(s:number,speed:number,required:boolean,network:boolean){
     let next:Task|undefined,best=Infinity;
     const lead=streamHorizon()+cost*.001;
     for(const job of jobs){
+      if(job.available&&!job.available())continue;
       const diff=T.MathUtils.clamp(s,job.begin,job.end)-s;
       const ahead=diff*speed>0, distance=Math.abs(diff);
-      const limit=required?0:(network?40:22)+(ahead?Math.min(185,Math.abs(speed)*lead):0);
+      const limit=required?0:(network?60:46)+(ahead?Math.min(185,Math.abs(speed)*lead):0);
       const score=distance/(ahead?2:1);
       if(distance<=limit && score<best){best=score;next=job}
     }
@@ -81,13 +85,20 @@ export function streamQueue() {
   function prepare(job: Task) {
     const at = jobs.indexOf(job);
     if (at < 0) return;
-    jobs.splice(at, 1);
     const start = performance.now();
-    job.run();
+    if(job.slices){
+      const deadline=start+1.5;
+      do{
+        if(job.slices.next().done){jobs.splice(at,1);break}
+      }while(performance.now()<deadline);
+    }else{
+      jobs.splice(at,1);
+      job.run();
+    }
     cost = 0.75 * cost + 0.25 * (performance.now() - start);
   }
   return {
-    add,
+    add,addSlices,
     rank,
     required:(s:number)=>jobs.some(job=>s>=job.begin&&s<=job.end),
     run,
@@ -114,4 +125,14 @@ export function programSet(root: T.Object3D, visibleOnly: boolean) {
   if (visibleOnly) root.traverseVisible(include);
   else root.traverse(include);
   return group;
+}
+
+// Resolve the safe end of an unfinished step without changing the user's
+// destination. Remote work cannot affect this interval. A reversal is a new
+// query from the last GPU-complete pose, never from speculative input.
+export function reachable(from:number,to:number,begin:number,end:number) {
+  if(to<begin || to>end)return to;
+  if(from<begin)return Math.max(from,begin-.015);
+  if(from>end)return Math.min(from,end+.015);
+  return from;
 }

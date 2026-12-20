@@ -168,19 +168,19 @@ export function District({
       scroll.addEventListener(event, cancelWalk, { capture: true, passive: true });
     const touch = matchMedia("(pointer: coarse)").matches;
     // Exclude project studies and galleries from the transferable scene description.
-    const sites: WalkSite[] = tenants.filter(isStorefront).map(({ entry: { slug, order }, ...plot }) => ({
+    const sites: WalkSite[] = tenants.filter(isStorefront).map(({ entry: { slug }, ...plot }) => ({
       ...plot,
-      entry: { slug, order },
+      entry: { slug },
     }));
     const brands=tenants.map(({entry,zone})=>({slug:entry.slug,zone,panel:entry.panel}));
-    const controls = Array.from(doors.querySelectorAll<HTMLButtonElement>("[data-door]")).map(
-      (button) => ({
+    const controls = new Map(Array.from(doors.querySelectorAll<HTMLButtonElement>("[data-door]")).map(
+      (button) => {const control={
         button,
         plaque: button.querySelector<HTMLElement>(".plaque")!,
         tin: button.querySelector<HTMLElement>(".tin"),
         previous: undefined as NonNullable<WalkReply["doors"]>[number] | undefined,
-      }),
-    );
+      };return [button.dataset.door!,control] as const},
+    ));
     let worker: Worker | undefined,
       pending: WalkFrame | undefined,
       queued = false,
@@ -189,7 +189,7 @@ export function District({
       id = 0,
       disposed = false,
       focus = initial.current.focus;
-    let recovering=false, initialized=false, held=false, retryRequested=false, notified=false;
+    let recovering=false, initialized=false, sectorWait=false, retryRequested=false, notified=false;
     const resumeSector=()=>{retryRequested=true;invalidate.current()};
     retrySector.current=resumeSector;
     notifyUnavailable(false);
@@ -234,13 +234,16 @@ export function District({
       }else setFailed(true);
     }
     let serial=0, unpainted=0, waiting=false;
+    let frontier:{goal:number;next:number}|undefined;
+    let lastPaint:number|undefined;
+    let nextRecovery=1600;
     let firstVisible = Infinity;
     let generation=0, suspended=false, hasPresented=false;
     function invalidateContext() {
       phase=undefined;
       suspended=true;
       pending=undefined;
-      queued=waiting=false;
+      queued=waiting=sectorWait=false;frontier=lastPaint=undefined;
       unpainted=0;
       if(hasPresented) initial.current={...initial.current,...live.current};
       hasPresented=false;
@@ -292,9 +295,13 @@ export function District({
       // only visible polling intervals and reset on actual worker progress.
       pendingMs = worker && (!initialized || pending) ? pendingMs + step : 0;
       // Empty acknowledgements free a slot but cannot count as camera progress.
-      if(waiting && !held && hasPresented && navigator.onLine!==false){
+      if(waiting && hasPresented && navigator.onLine!==false){
         unpainted+=step;
-        if(unpainted>12000){fail(new Error("Camera stopped presenting"));return;}
+        if(sectorWait && unpainted>nextRecovery){
+          nextRecovery=unpainted+Math.min(12000,nextRecovery*2);
+          resumeSector();
+          if(unpainted>4800&&!notified){notified=true;notifyUnavailable(true)}
+        }else if(!sectorWait && unpainted>12000){fail(new Error("Camera stopped presenting"));return;}
       }
       // A cold shader link or first shadow pass can synchronously occupy the
       // worker. Only an explicit pipeline milestone earns a longer budget.
@@ -308,10 +315,26 @@ export function District({
     },250);
     let lastFade=-1;
     let lastWeather: typeof weather | undefined;
-    function present({ ready, held:retained,unavailable, doors: visible, timings, pose, framing, stats, weather: paintedWeather }: WalkReply, frame: WalkFrame) {
+    function acknowledge(data:WalkReply,frame:WalkFrame){
+      if(disposed||suspended||frame!==pending||frame.generation!==generation)return;
+      pendingMs=0;
+      pending=undefined;
+      const valid=!!data.ready && !!data.pose && data.pose.s===frame.p.s && !!data.doors;
+      const advanced=valid && data.pose!.s!==lastPaint;
+      pace.acknowledge(performance.now(),advanced);
+      if(data.waitingForSector){
+        sectorWait=waiting=true;
+        if(data.frontier!=null && frame.intended!=null && !latestInput){
+          frontier={goal:frame.intended,next:data.frontier};queue();
+        }
+        if(data.unavailable&&!notified){notified=true;notifyUnavailable(true)}
+      }else if(valid)present(data,frame);
+      if(queued){queued=false;if(latestInput)moved();else queue()}
+    }
+    function present({ ready, unavailable, doors: visible, timings, pose, framing, stats, weather: paintedWeather }: WalkReply, frame: WalkFrame) {
       // Acknowledge the actual painted frame, not where the user has scrolled
       // in the meantime. This keeps the touch regions attached to their shops.
-      if (disposed || suspended || !ready || !visible || !pose || (!retained && pose.s!==frame.p.s)) return;
+      if (disposed || suspended || !ready || !visible || !pose || pose.s!==frame.p.s) return;
       if (!sameView(frame,w,h,status.current.night,devicePixelRatio) ||
           (!!frame.portal && !preview.current)) {
         queue();
@@ -319,9 +342,13 @@ export function District({
       }
       progress();
       // A fitted city canvas can still be looking at a previous district.
-      held=!!retained;
+      if(lastPaint!==pose.s){unpainted=0;nextRecovery=1600}
+      lastPaint=pose.s;
+      sectorWait=pose.s!==frame.intended;
+      waiting=sectorWait||scroll.scrollTop!==submittedScroll;
+      if(!waiting){unpainted=0;nextRecovery=1600}
+      if(sectorWait)queue();
       if(notified!==!!unavailable){notified=!!unavailable;notifyUnavailable(notified)}
-      if(!held){unpainted=0;waiting=false}
       const aligned = Boolean(frame.atGate && frame.portal && preview.current && portal.current?.s===20 &&
         (["x","z","yaw","pitch","eye","focal"] as const).every(key=>
           Math.abs(frame.portal![key]-portal.current![key])<.00001));
@@ -388,15 +415,15 @@ export function District({
       }
       setData(stage,"zone",painted.zone);
       for (const [index, { button }] of controls.entries()) {
-        if (!button.hidden && !visible.some((door) => door.index === index)) button.hidden = true;
+        if (!button.hidden && !visible.some((door) => door.slug === index)) button.hidden = true;
       }
       for (const door of visible) {
-        const { button, plaque, tin, previous } = controls[door.index];
+        const { button, plaque, tin, previous } = controls.get(door.slug)!;
         if (previous?.box !== door.box) button.style.cssText = door.box;
         if (previous?.plaque !== door.plaque) plaque.style.cssText = door.plaque;
         if (tin && door.tin && previous?.tin !== door.tin) tin.style.cssText = door.tin;
         if (button.hidden) button.hidden = false;
-        controls[door.index].previous = door;
+        controls.get(door.slug)!.previous = door;
       }
       // Trigger once, only after the plaza handoff has painted its own frame.
       // Recovery, direct project links and a return from a shop keep their address.
@@ -417,7 +444,7 @@ export function District({
       const cinematic = painted.s >= 227 && painted.s <= businessGateAt + 9;
       const storefrontVisible =
         approaching &&
-        visible.some((door) => controls[door.index].button.dataset.door === framing?.slug);
+        visible.some((door) => door.slug === framing?.slug);
       stage.toggleAttribute(
         "data-storefront-hint",
         stopped || Boolean(storefrontVisible && !fade && !cinematic && painted.s < END - 10),
@@ -436,14 +463,16 @@ export function District({
     function render(now = performance.now()) {
       id = 0;
       if (disposed || recovering || suspended || !status.current.active || document.hidden || !w || !h) return;
-      if(worker&&pending){queued=true;return}
+      if(pending){queued=true;return}
       queued=false;
-      const moving=scroll.scrollTop!==submittedScroll;
+      const moving=scroll.scrollTop!==submittedScroll||waiting;
       if(canvas.dataset.fitted && !pace.allow(now,moving)){queue();return;}
       submittedScroll=scroll.scrollTop;
       latestInput=false;
       const s = Math.min(END, Math.max(START, toRoad(submittedScroll / stride)));
-      const p = camera(s, w, h); survey(p,w,h);
+      const target=frontier?.goal===s?frontier.next:s;
+      frontier=undefined;
+      const p = camera(target, w, h); survey(p,w,h);
       if (!preview.current) frameDirectory(p, w, h, START);
       // Entering or reversing out of the optional pier changes only
       // the remaining walk length. Avoid a React render per scroll.
@@ -453,7 +482,7 @@ export function District({
       }
       if(lastNight!==status.current.night || Date.now()>=nextWeather){weather=weatherNow(status.current.night);lastNight=status.current.night;nextWeather=Date.now()+5000;}
       const frame: WalkFrame = {
-        generation,retry:retryRequested,atGate:preview.current&&portal.current?.s===20,
+        generation,intended:s,jump:arrival.current!=null,port:trip==="port",retry:retryRequested,atGate:preview.current&&portal.current?.s===20,
         portal:preview.current?houseCamera(20,w,h,"city"):undefined,
         p,
         w,
@@ -480,9 +509,8 @@ export function District({
           engine ??= boot(canvas, sites, touch, queue, brands, initial.current.distance ?? START,progress);
           initialized=true;
           pace.dispatch(performance.now());
-          const result = engine.render(frame);
-          pace.acknowledge(performance.now(),!!result?.pose);
-          if (result) present(result, frame);
+          pending=frame;
+          engine.submit(frame,reply=>acknowledge(reply,frame),fail);
         } catch (error) {
           fail(error);
           return;
@@ -520,13 +548,15 @@ export function District({
     size();
     // Scroll events are already display-synchronised. Avoid losing a
     // second refresh interval when the previous worker frame just finished.
+    let observed=scroll.scrollTop;
     function moved(){
-      if(held && live.current.top!=null && (scroll.scrollTop-submittedScroll)*(submittedScroll-live.current.top)<0){
+      const delta=scroll.scrollTop-observed;
+      if(sectorWait && live.current.top!=null && delta*(observed-live.current.top)<0&&arrival.current==null){
         // Reverse from the last visible position, never the speculative jump.
-        const delta=scroll.scrollTop-submittedScroll;
-        held=false;cancelWalk();scroll.scrollTop=live.current.top+delta;
+        sectorWait=false;frontier=undefined;cancelWalk();scroll.scrollTop=live.current.top+delta;
       }
-      if(!worker || !initialized){queue();return}
+      observed=scroll.scrollTop;
+      if(!initialized){queue();return}
       if(pending){latestInput=true;queued=true;return}
       if(id)cancelAnimationFrame(id);
       render(performance.now());
@@ -596,15 +626,7 @@ export function District({
             return;
           }
           if(!pending || !currentFrame(data,generation,pending.serial))return;
-          pendingMs=0;
-          pace.acknowledge(performance.now(),!!data.pose);
-          present(data, pending);
-          pending = undefined;
-          if (queued) {
-            queued = false;
-            if(latestInput) moved();
-            else queue();
-          }
+          acknowledge(data,pending);
         };
         const offscreen = canvas.transferControlToOffscreen();
         if (prewarmed && (initial.current.distance ?? START) === START)
@@ -710,7 +732,10 @@ export function District({
               data-at={at}
               aria-label={entry.name}
               onClick={(e) => {
-                if (dragged(e.detail, road.current!.scrollTop)) return;
+                if (e.currentTarget.hidden || dragged(e.detail, road.current!.scrollTop)) return;
+                // A moving target may have passed under another sign between
+                // pointer-down and click. Keyboard activation has detail zero.
+                if (e.detail && document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-door]")!==e.currentTarget) return;
                 enter(entry.slug);
               }}
             >

@@ -40,7 +40,9 @@ self.onmessage = ({ data }: MessageEvent<Start | WalkFrame | {resume:true} | War
       if(lost||data.generation!==generation)return;
       // Acknowledge every frame, even while the first shader program is
       // preparing, so the caller can release its in-flight frame.
-      reply({serial:data.serial,generation,...(!lost && engine?.render(data) || {})});
+      engine?.submit(data,result=>{
+        if(!lost&&data.generation===generation)reply({serial:data.serial,generation,...result});
+      },cause=>{if(!lost&&data.generation===generation)reply({error:String(cause)})});
     }
   } catch (cause) {
     if(!lost)reply({ error: String(cause) });

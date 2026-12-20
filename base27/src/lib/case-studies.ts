@@ -893,7 +893,6 @@ const PROJECTS: ProjectData[] = [
       year: "2026",
       platform: "Website Design & Development",
     },
-    url: "https://bamaroufstudio.com",
     overview: {
       challenge:
         "The project needed to present three independent professional worlds without making them feel like one generic agency. Each destination needed its own character while still belonging to one refined family ecosystem.",
@@ -978,7 +977,6 @@ const PROJECTS: ProjectData[] = [
       year: "2026",
       platform: "Website Design & Development",
     },
-    url: "https://khaledbamarouf.com",
     overview: {
       challenge:
         "The project needed to present AI automation and systems engineering as a premium personal brand, making technical expertise feel clear, credible, and calm instead of complex or scattered.",
@@ -1056,7 +1054,6 @@ const PROJECTS: ProjectData[] = [
       year: "2026",
       platform: "Portfolio Website Design & Development",
     },
-    url: "https://noorbamarouf.com",
     overview: {
       challenge:
         "The project needed to present Noor Bamarouf's graphic design work with softness, clarity, and professional confidence while keeping her visual identity delicate, memorable, and bilingual.",

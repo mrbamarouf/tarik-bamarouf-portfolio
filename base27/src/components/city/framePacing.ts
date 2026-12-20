@@ -23,17 +23,17 @@ export function framePacing() {
       return true;
     },
     dispatch(now:number) { dispatched=now; },
-    acknowledge(now:number, painted:boolean) {
+    acknowledge(now:number, advanced:boolean) {
       if(!sample)return;
       sample=false;
       const elapsed=now-dispatched;
       // Include declined GPU fences. Never downgrade for a single GC pause
       // or an irregular input rate. Require a sustained recovery to switch up.
       if(!slow){
-        misses=Math.max(0,misses+(!painted||elapsed>17?3:-1));
+        misses=Math.max(0,misses+(!advanced||elapsed>17?3:-1));
         if(misses>=24){ slow=true; healthy=misses=0; }
       }else{
-        healthy=painted && elapsed<13 ? healthy+1 : Math.max(0,healthy-12);
+        healthy=advanced && elapsed<13 ? healthy+1 : Math.max(0,healthy-12);
         if(healthy>=90){ slow=false; healthy=0; }
       }
     },

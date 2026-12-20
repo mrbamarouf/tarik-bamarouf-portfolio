@@ -1,3 +1,4 @@
+import { artwork } from "./exposures5";
 import type { Entry } from "./collection";
 
 // The wide and portrait crops share a horizon but have separate focal points.
@@ -38,14 +39,14 @@ export function roomSetting(entry: Entry, night: boolean) {
   ];
   const theatre = entry.slug === "ex-events-exhibitions";
   const sip = entry.slug === "sip";
-  const photo = "/district/i" + entry.order + (night ? "-night" : "") + ".webp";
+  const photo = artwork(entry.slug)[night ? "night" : "day"];
   return {
     wide,
     tall,
     horizon,
     origin,
     light,
-    landscape: theatre ? "/walk/v5/auditorium.webp" : sip ? "/walk/sip-backdrop.webp" : photo,
+    landscape: theatre ? artwork(entry.slug).front : sip ? "/walk/sip-backdrop.webp" : photo,
     portrait: sip ? "/walk/sip-tall.webp" : photo,
   };
 }

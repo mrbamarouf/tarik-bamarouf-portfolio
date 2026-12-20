@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { signSize } from "../src/components/city/signSize.ts";
-import { rooms } from "../src/components/city/exposures5.ts";
+
 const require = createRequire(import.meta.url);
 const sharp = require("sharp");
 const { projects } = require("../PORTFOLIO_2027_INVENTORY.json");
@@ -305,17 +305,13 @@ function sheet(size: number, alpha: boolean) {
     },
   };
 }
-const fronts = sheet(1536, true),
-  interiors = sheet(1536, false);
-const bays: Record<string, object> = {},
-  sheets: Record<string, number[]> = {};
-const steel: Buffer[] = [];
-let offset = 0;
-for (const [name] of Object.values(rooms)) {
-  if (!sheets[name]) sheets[name] = await interiors.add("public/walk/v5/" + name + ".webp", 312);
-}
-for (const project of projects) {
-  const { slug, id, walk } = project;
+const fronts = sheet(1536,true);
+const bays:Record<string,object>={};
+const steel:Buffer[]=[];
+let offset=0;
+for(const project of projects) {
+  const {slug,walk}=project;
+  if(slug==="kayan-tuwaiq")continue;
   const { input, ratio, uScale, vScale } = await trim(project);
   const bold = ["circle-section", "sip", "ex-events-exhibitions"].includes(slug);
   const { logoWidth, logoHeight } = signSize(slug, walk.at === 252 ? "venue" : walk.zone);
@@ -357,9 +353,6 @@ for (const project of projects) {
         );
   steel.push(bytes);
   const rect = await fronts.add(input, 288);
-  const side = "public/district/i" + (id - 1);
-  const day = await interiors.add(side + ".webp", 176),
-    night = await interiors.add(side + "-night.webp", 176);
   bays[slug] = {
     face,
     compact,
@@ -371,9 +364,6 @@ for (const project of projects) {
     ratio,
     uScale,
     vScale,
-    room: sheets[rooms[slug][0]],
-    day,
-    night,
   };
   offset += bytes.length;
   console.log(slug, count, input.length, bytes.length);
@@ -418,10 +408,9 @@ for (const [base, key, res] of [
       .toBuffer(),
   );
 }
-const marks = await fronts.finish("marks"),
-  windows = await interiors.finish("rooms");
-const metal = save("relief", gzipSync(Buffer.concat(steel), { level: 9 }), "bin");
+const marks=await fronts.finish("marks");
+const metal=save("relief",gzipSync(Buffer.concat(steel),{level:9}),"bin");
 writeFileSync(
   "src/components/city/streetMaps.json",
-  JSON.stringify({ marks, windows, metal, sky, materials, bays }, null, 2) + "\n",
+  JSON.stringify({ marks, metal, sky, materials, bays }, null, 2) + "\n",
 );

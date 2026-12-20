@@ -1,7 +1,7 @@
 import * as T from "three";
 import { takeImage, demandOpeningLayer, startupAsset, retryAsset } from "./startupAssets";
 
-import plans from "./streetMaps.json";
+
 type Upgrade = () => Promise<(() => void) | undefined>;
 const retries=new WeakMap<T.LoadingManager,Map<string,()=>void>>();
 export function retryTexture(manager:T.LoadingManager,url:string) {
@@ -9,7 +9,6 @@ export function retryTexture(manager:T.LoadingManager,url:string) {
   if(!retry)return false;
   jobs!.delete(url);retry();return true;
 }
-const urgent=new WeakMap<T.LoadingManager,Upgrade>();
 const upgrades = new WeakMap<T.LoadingManager, Upgrade[]>();
 
 // The opening gate uses appropriately sized mip levels. Prepare the original
@@ -20,7 +19,6 @@ export function textureUpgrades(manager: T.LoadingManager, wake: () => void, act
   const ready: (() => void)[] = [];
   upgrades.set(manager, queue);
   let loading = 0, completed = 0, stopped = false, nextUpload=0;
-  let promoting:Promise<void>|undefined,commit:(()=>void)|undefined,failed=false;
   function pump(limit: number) {
     while (!stopped && loading + ready.length < limit && queue.length) {
       const job = queue.shift()!;
@@ -39,22 +37,6 @@ export function textureUpgrades(manager: T.LoadingManager, wake: () => void, act
     }
   }
   return {
-    promote(required:boolean,mayUpload:boolean) {
-      const job=urgent.get(manager);
-      if(!job)return true;
-      if(!promoting && !failed){
-        activity?.itemStart(plans.windows);
-        promoting=job().then(apply=>{if(!stopped)commit=apply;else apply?.()})
-          .catch(()=>{failed=true;promoting=undefined})
-          .finally(()=>{activity?.itemEnd(plans.windows);if(!stopped)wake()});
-      }
-      if(commit && (mayUpload||required)){
-        commit();commit=undefined;urgent.delete(manager);completed++;
-      }
-      return !urgent.has(manager);
-    },
-    retry(){failed=false},
-    get failed(){return failed},
     flush(mayUpload=true, limit=2) {
       const now=performance.now();
       if (mayUpload && ready.length && (limit>1 || now>=nextUpload)) {
@@ -70,7 +52,7 @@ export function textureUpgrades(manager: T.LoadingManager, wake: () => void, act
     dispose() {
       stopped = true;
       queue.length = 0;
-      upgrades.delete(manager);urgent.delete(manager);commit?.();
+      upgrades.delete(manager);
       // In-flight callbacks see their texture disposed by the scene owner.
       for (const apply of ready.splice(0)) apply();
     },
@@ -83,41 +65,16 @@ export type Loader = {
     ready?: (texture: T.Texture) => void,
     progress?: (event: ProgressEvent) => void,
     error?: (cause: unknown) => void,
-    band?: {top:number;height:number},
+    cancel?: AbortSignal,
+    master?: string,
   ): T.Texture;
 };
 
 // Main-thread rendering can use HTML images. The worker needs a decoded
 // ImageBitmap with the same orientation and alpha treatment as WebGL upload.
 export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () => void) => void, measureStartup = Boolean(manager)): Loader {
-  // A shared room image contains three different storefronts. Hold its
-  // compressed source once per detail manager, not three decoded RGBA sheets.
-  // Also coalesce concurrent requests when a user reverses rapidly.
-  const sources=new Map<string,Promise<Blob>>();
-  // Keep only the current and neighbouring compressed sheets. Pending reads
-  // still coalesce, and a decoding consumer owns its Blob independently.
-  const resident = new Set<string>();
-  function retain(url: string) {
-    resident.delete(url);
-    resident.add(url);
-    if (resident.size > 3) {
-      const oldest = resident.values().next().value!;
-      resident.delete(oldest);
-      sources.delete(oldest);
-    }
-  }
-  function roomSource(url:string,signal:AbortSignal) {
-    const existing=sources.get(url);
-    if(existing){if(resident.has(url)) retain(url);return existing;}
-    const job=retryAsset(url,r=>r.blob(),signal);
-    sources.set(url,job);
-    void job.then(() => {
-      if (!signal.aborted && sources.get(url) === job) retain(url);
-    }, () => { if (sources.get(url) === job) sources.delete(url); });
-    return job;
-  }
   return {
-    load(url, ready, _progress, error, band) {
+    load(url, ready, _progress, error, cancel, master) {
       const texture = new T.Texture();
       let disposed = false;
       function onDispose() {
@@ -132,7 +89,7 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
         if (disposed) return;
         owner.itemStart(url);
         const transfer = performance.now();
-        const signal = owner.abortController.signal;
+        const signal = cancel ?? owner.abortController.signal;
         type Decoded=HTMLImageElement|ImageBitmap;
         const close=(image:unknown)=>{if(typeof ImageBitmap!=="undefined"&&image instanceof ImageBitmap)image.close()};
         async function decode(response: Response|Blob, measure = true):Promise<Decoded> {
@@ -146,16 +103,9 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
                 let expired=false;
                 const timeout=setTimeout(()=>{expired=true;reject(Error("Bitmap decode timed out"))},4500);
                 const options: ImageBitmapOptions = {imageOrientation:"flipY",premultiplyAlpha:texture.premultiplyAlpha?"premultiply":"none",colorSpaceConversion:"none"};
-                // Native-resolution subimage, including bleed. WebKit without
-                // the cropping overload can still use the complete source.
-                const decodeFull=()=>createImageBitmap(blob,options);
-                const decoding=Promise.resolve().then(async () => {
-                  if (band) {
-                    try { return await createImageBitmap(blob,0,band.top,1254,band.height,options); }
-                    catch (cause) { if (signal.aborted || disposed || expired) throw cause; }
-                  }
-                  return decodeFull();
-                });
+                // ImageBitmap ignores UNPACK_FLIP_Y_WEBGL. Apply the orientation
+                // exactly once here, or at upload for an HTMLImageElement.
+                const decoding=Promise.resolve().then(()=>createImageBitmap(blob,options));
                 decoding.then(bitmap=>{
                   clearTimeout(timeout);
                   if(expired||signal.aborted){bitmap.close();if(!expired)reject(new DOMException("Aborted","AbortError"));}
@@ -186,23 +136,15 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
         void (async () => {
           const queue=upgrades.get(owner);
           if(queue)demandOpeningLayer(url);
-          const loaded=band?await (async()=>{
-            const source=roomSource(url,signal);
-            try{return {image:await decode(await source),preview:false}}
-            catch(error){
-              if(sources.get(url)===source){sources.delete(url);resident.delete(url);}
-              if(signal.aborted)throw error;
-              const image=await retryAsset(url,r=>decode(r),signal);
-              return {image,preview:false};
-            }
-          })():await startupAsset(url,async response=>{
+          const loaded=await startupAsset(url,async response=>{
             const preview=response.headers.get("x-city-preview")==="1";
             if(preview&&!queue)throw Error("Full texture required for this address");
             const prepared=!texture.premultiplyAlpha && await takeImage(url,response);
             return {image:prepared||await decode(response),preview};
-          },signal);
+          },signal,master);
           const {image,preview}=loaded;
           if (disposed||signal.aborted) { close(image); return; }
+          texture.flipY=!(typeof ImageBitmap!=="undefined" && image instanceof ImageBitmap);
           texture.image = image;
           texture.needsUpdate = true;
           ready?.(texture);
@@ -214,6 +156,7 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
                 const previous = texture.image;
                 texture.removeEventListener("dispose", onDispose);
                 texture.dispose();
+                texture.flipY=!(typeof ImageBitmap!=="undefined" && full instanceof ImageBitmap);
                 texture.source = new T.Source(full);
                 texture.addEventListener("dispose", onDispose);
                 texture.needsUpdate = true;
@@ -221,14 +164,13 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
                 ready?.(texture);
               };
             };
-            if(url===plans.windows)urgent.set(owner,job);
-            else queue.push(job);
+            queue.push(job);
           }
         })()
           .catch(cause => {
             if (!disposed) {
               const jobs=retries.get(owner)??new Map<string,()=>void>();
-              jobs.set(url,start);retries.set(owner,jobs);
+              if(!cancel){jobs.set(url,start);retries.set(owner,jobs)}
               owner.itemError(url);
               error?.(cause);
             }

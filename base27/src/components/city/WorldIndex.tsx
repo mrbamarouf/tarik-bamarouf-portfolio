@@ -217,7 +217,7 @@ export function WorldIndex({
       {listing && (
         <ProjectDirectory
           position={at || !directory ? position : null}
-          open={(i) => enter(entrances[i].slug)}
+          open={(slug) => enter(slug)}
           back={() => list(false)}
         />
       )}

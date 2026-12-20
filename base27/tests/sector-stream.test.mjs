@@ -10,7 +10,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 after(() => server.close());
-const { streamQueue, resourceScope, programSet } = await server.ssrLoadModule(
+const { streamQueue, resourceScope, programSet, reachable } = await server.ssrLoadModule(
   "/src/components/city/sectorStream.ts",
 );
 const manifest = (name) => JSON.parse(readFileSync("src/components/city/" + name + ".json"));
@@ -111,4 +111,45 @@ test("shader warm-up never reparents objects or traverses hidden children twice"
   assert.equal(outer.parent, scene);
   assert.equal(child.parent, outer);
   assert(child.matrixWorld.equals(before));
+});
+
+test("missing work bounds only the requested segment, in both directions", () => {
+  assert.equal(reachable(10, 15, 20, 24), 15);
+  assert.equal(reachable(10, 21, 20, 24), 19.985);
+  assert.equal(reachable(19.985, 12, 20, 24), 12);
+  assert.equal(reachable(30, 22, 20, 24), 24.015);
+  assert.equal(reachable(24.015, 32, 20, 24), 32);
+  assert.equal(reachable(22, 25, 20, 24), 25);
+});
+test("an unavailable recipe never monopolizes geometry work", () => {
+  const q=streamQueue(), order=[];
+  let ready=false;
+  q.addSlices(0,50,(function*(){order.push("deferred");yield;})(),()=>ready);
+  q.add(0,50,()=>order.push("now"));
+  q.run(2,0,true,false);
+  assert.equal(q.rank(2,0,true,false),undefined);
+  ready=true;
+  q.run(2,0,true,false);
+  assert.deepEqual(order,["now","deferred"]);
+});
+test("the 23 addresses own separate front and side images and verified GPU pages", () => {
+  const assets=manifest("brandAssets"), owners=new Map();
+  const verify=(url)=>{
+    const bytes=readFileSync("public"+url);
+    if(url.startsWith("/walk/baked/"))
+      assert(url.includes(createHash("sha256").update(bytes).digest("hex").slice(0,16)),url);
+  };
+  assert.equal(Object.keys(assets).length,23);
+  for(const {slug} of [...shops,...branches]){
+    const row=assets[slug];
+    assert.equal(row.slug,slug);
+    verify(row.sign);
+    for(const key of ["front","frontMip","day","night","dayMip","nightMip"]){
+      const url=row[key];
+      assert(!owners.has(url)||owners.get(url)===slug,slug+" "+key+" "+url);
+      owners.set(url,slug);
+      verify(url);
+    }
+  }
+  Object.values(manifest("districtPages")).forEach(verify);
 });

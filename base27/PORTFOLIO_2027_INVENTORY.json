@@ -46,7 +46,7 @@
         "motif": "diamond"
       },
       "scenes": [
-        "walk/v5/dining.webp"
+        "walk/baked/opal-stones-display-e7dcbcbe6ab51b86.webp"
       ],
       "legacy": [],
       "contact": {
@@ -133,7 +133,7 @@
         "motif": "grill"
       },
       "scenes": [
-        "walk/v5/dining.webp"
+        "walk/baked/circle-section-display-1962483087e657e9.webp"
       ],
       "legacy": [],
       "contact": {
@@ -245,7 +245,7 @@
         "motif": "rise"
       },
       "scenes": [
-        "walk/v5/counsel.webp"
+        "walk/baked/first-advance-display-dfde010348bfb775.webp"
       ],
       "legacy": [],
       "contact": {
@@ -332,7 +332,7 @@
         "motif": "ribbon"
       },
       "scenes": [
-        "walk/v5/dining.webp"
+        "walk/baked/tarta-de-amor-display-0905880a0d465d41.webp"
       ],
       "legacy": [],
       "contact": {
@@ -409,7 +409,7 @@
         "motif": "beam"
       },
       "scenes": [
-        "walk/v5/auditorium.webp"
+        "walk/baked/ex-events-exhibitions-display-decca03c7e01062d.webp"
       ],
       "legacy": [],
       "contact": {
@@ -501,7 +501,7 @@
         "motif": "fizz"
       },
       "scenes": [
-        "walk/v5/coast.webp",
+        "walk/baked/sip-display-278d8cf55edc36ad.webp",
         "walk/sip-backdrop.webp",
         "walk/sip-tall.webp"
       ],
@@ -570,7 +570,7 @@
         "motif": "paint"
       },
       "scenes": [
-        "walk/v5/retail.webp"
+        "walk/baked/norx-paints-display-25dfc4eab3ca245b.webp"
       ],
       "legacy": [],
       "contact": {
@@ -662,7 +662,7 @@
         "motif": "petal"
       },
       "scenes": [
-        "walk/v5/retail.webp"
+        "walk/baked/lily-home-spa-display-19dfe6a8797ba5f6.webp"
       ],
       "legacy": [],
       "contact": {
@@ -744,7 +744,7 @@
         "motif": "spring"
       },
       "scenes": [
-        "walk/v5/coast.webp"
+        "walk/baked/jorof-display-3630da116bca5b27.webp"
       ],
       "legacy": [],
       "contact": {
@@ -826,7 +826,7 @@
         "motif": "fold"
       },
       "scenes": [
-        "walk/v5/atelier.webp"
+        "walk/baked/pakman-display-0b8a65f26d1b1be9.webp"
       ],
       "legacy": [],
       "contact": {
@@ -918,7 +918,7 @@
         "motif": "deck"
       },
       "scenes": [
-        "walk/v5/retail.webp"
+        "walk/baked/pikmon-store-display-297c603d11bb6eb3.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1015,7 +1015,7 @@
         "motif": "connect"
       },
       "scenes": [
-        "walk/v5/systems.webp"
+        "walk/baked/mahn-platform-display-14a6a3b7a47a8a52.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1087,7 +1087,7 @@
         "motif": "column"
       },
       "scenes": [
-        "walk/v5/counsel.webp"
+        "walk/baked/osama-bin-mahfouz-law-firm-display-5540985600c7d8af.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1136,7 +1136,7 @@
         "en": "BAMAROUF STUDIO"
       },
       "route": "/work/bamarouf-studio",
-      "website": "https://bamaroufstudio.com",
+      "website": null,
       "logo": "src/assets/city-marks/bamarouf-studio.webp",
       "crop": [
         66,
@@ -1159,7 +1159,7 @@
         "motif": "portal"
       },
       "scenes": [
-        "walk/v5/corporate.webp"
+        "walk/baked/bamarouf-studio-display-cfbbefba5746e88e.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1218,7 +1218,7 @@
         "en": "KHALED BAMAROUF"
       },
       "route": "/work/khalid-bamarouf",
-      "website": "https://khaledbamarouf.com",
+      "website": null,
       "logo": "src/assets/client-logos/khalid-bamarouf-logo-transparent.png",
       "crop": [
         175,
@@ -1241,7 +1241,7 @@
         "motif": "signal"
       },
       "scenes": [
-        "walk/v5/systems.webp"
+        "walk/baked/khalid-bamarouf-display-d5dd551b3f245eed.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1295,7 +1295,7 @@
         "en": "NOOR BAMAROUF"
       },
       "route": "/work/noor-bamarouf",
-      "website": "https://noorbamarouf.com",
+      "website": null,
       "logo": "src/assets/client-logos/noor-bamarouf-monogram.png",
       "crop": [
         28,
@@ -1318,7 +1318,7 @@
         "motif": "print"
       },
       "scenes": [
-        "walk/v5/atelier.webp"
+        "walk/baked/noor-bamarouf-display-47a2249da0661808.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1395,7 +1395,7 @@
         "motif": "split"
       },
       "scenes": [
-        "walk/v5/corporate.webp"
+        "walk/baked/double-act-display-9fcd6b9ee40d571a.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1462,7 +1462,7 @@
         "motif": "flight"
       },
       "scenes": [
-        "walk/v5/coast.webp"
+        "walk/baked/giraffe-travel-tourism-display-e7fb10efa6af434d.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1554,7 +1554,7 @@
         "motif": "book"
       },
       "scenes": [
-        "walk/v5/counsel.webp"
+        "walk/baked/sultan-maarouf-law-office-display-6ad7c9007dbb7231.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1626,7 +1626,7 @@
         "motif": "pulse"
       },
       "scenes": [
-        "walk/v5/systems.webp"
+        "walk/baked/bama-smart-solution-display-cc88e1c60d4634c0.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1693,7 +1693,7 @@
         "motif": "network"
       },
       "scenes": [
-        "walk/v5/corporate.webp"
+        "walk/baked/mohammed-bawazir-trading-display-877a563241e9ecb5.webp"
       ],
       "legacy": [],
       "contact": {
@@ -1765,7 +1765,7 @@
         "motif": "pleat"
       },
       "scenes": [
-        "walk/v5/atelier.webp"
+        "walk/baked/couture-experience-display-b81fba260d1033d7.webp"
       ],
       "legacy": [
         "maison-elan"
@@ -1836,7 +1836,7 @@
         "en": "Kayan Tuwaiq"
       },
       "route": "/work/kayan-tuwaiq",
-      "website": "https://kayan-tuwaiq-4.vercel.app/en",
+      "website": null,
       "logo": "public/kayan/logo.webp",
       "crop": [
         0,

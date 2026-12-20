@@ -37,7 +37,11 @@ const finishes: Record<string, Finish> = {
   "mohammed-bawazir-trading": [0x0a4e40, 0xe3ddcb, 0x99b9a8, 0x2a5a56, 10],
 };
 
-export function buildShop(
+export function buildShop(...args:Parameters<typeof shopStages>) {
+  const work=shopStages(...args);
+  for(;;){const step=work.next();if(step.done)return step.value}
+}
+export function* shopStages(
   plot: Plot,
   m: Palette,
   room: T.Texture,
@@ -88,6 +92,7 @@ export function buildShop(
   box(entry, 0.073, 0.3, 2.62, 0.14, 0.76, 0xf5e5d3, m.marble);
   box(0, h / 2, -D + 0.09, 2 * R, h, 0.18, wall, body);
 
+  yield;
   group.add(dressRoom(id, room, h, sea, night));
   // A recessed window around the corner reveals real shelves, downlights
   // and deep jambs. Its second line of sight uses a separate, tighter angle.
@@ -264,6 +269,7 @@ export function buildShop(
         beam([x + t * 2.39, h - 0.56, 0], [x + t * 2.39, h - 0.26, 0.91], 0.026, brass, m.metal);
     }
   }
+  yield;
   // Luminous soffits, door stops and metal pull handles stand in front
   // of the photographed rooms. Details vary by actual shop function.
   for (let i = -2; i <= 2; i++) {
@@ -324,10 +330,13 @@ export function buildShop(
     for (let j = -4; j <= 4; j++)
       box(j * 0.93, h - 0.146, reach * 0.52, 0.085, 0.022, 0.085, light, m.enamel);
   }
+  yield;
   finish();
+  yield;
   return {
     group,
     anchor: new T.Vector3(0, h + lintel / 2 + (zone === "venue" ? 0.16 : 0), front + 0.056),
+    aperture: {halfWidth:R, sill:.07, lintel:top},
     logoWidth,
     logoHeight,
     can,

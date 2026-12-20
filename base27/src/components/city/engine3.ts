@@ -1,7 +1,7 @@
 import {canvasResidency} from "./memoryResidency";
 import spatial from "./spatial.json";
-import {envelope,resourceScope,streamQueue,programSet} from "./sectorStream";
-import {addPublicRealm} from "./masterPublicRealm";
+import {envelope,resourceScope,streamQueue,programSet,reachable} from "./sectorStream";
+import {publicRealmStages} from "./masterPublicRealm";
 import {instanceVisibility} from "./instanceVisibility";
 import {streetKiosk} from "./streetKiosk";
 import * as T from "three";
@@ -20,9 +20,9 @@ import { polish } from "./reflection4";
 import { palette } from "./architecture";
 import { streetStages } from "./streets3";
 import { addFinaleLandmark } from "./finaleLandmark";
-import { buildShop } from "./facades3";
+import { shopStages } from "./facades3";
 import { makeSign } from "./signage5";
-import { roomUrl } from "./exposures5";
+import {loadPage,pageGroups,type DistrictPages} from "./districtPage";
 import { frontage } from "./lens3";
 import { frameStorefronts, measureStorefront, type CameraPose, screenBounds } from "./framing";
 import { measureLandmarks, frameLandmarks } from "./landmarkFraming";
@@ -34,10 +34,11 @@ import { gunzipSync } from "three/examples/jsm/libs/fflate.module.js";
 // Only send the rendering data across the worker boundary. The full project
 // entries include gallery metadata and the rest of the page's UI content.
 export type WalkSite = Omit<Tenant, "entry"> & {
-  entry: Pick<Tenant["entry"], "slug" | "order">;
+  entry: Pick<Tenant["entry"], "slug">;
 };
 import {gateX,gateExit,type HousePose} from './houseRoute';
 export type WalkFrame = {
+  intended?:number; jump?:boolean; port?:boolean;
   generation?:number; retry?:boolean; atGate?:boolean;
   serial?:number;
   portal?:HousePose;
@@ -50,11 +51,11 @@ export type WalkFrame = {
   weather: WeatherState;
   lightning: number;
 };
-type DoorPlacement = { index: number; box: string; plaque: string; tin?: string };
+type DoorPlacement = { slug: string; box: string; plaque: string; tin?: string };
 type Timings = Record<string, { at: number; duration: number }>;
 type RenderStats = { refinedTextures?: number; geometries:number; textures:number; programs:number; calls:number; triangles:number; pixels:number };
 type PaintedView = { weather?: WeatherState; stats?: RenderStats; doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
-export type WalkResult = PaintedView & { ready: true; held?:boolean; unavailable?:boolean };
+export type WalkResult = PaintedView & { ready: true; waitingForSector?:boolean; frontier?:number; unavailable?:boolean };
 export type WalkReply = Partial<WalkResult> & { serial?:number; generation?:number; context?: "lost" | "restored"; phase?: "link" | "reflection" | "draw" | "submitted"; progress?: boolean; wake?: boolean; initialized?: boolean; error?: string };
 
 export function createWalk(
@@ -106,7 +107,8 @@ export function createWalk(
   const refinements=opening?textureUpgrades(finishes,wake,optional.manager):undefined;
   const transfers=streamQueue(), builds=streamQueue();
   const signage=resourceScope(wake),airport=resourceScope(wake),ending=resourceScope(wake),beverage=resourceScope(wake);
-  const regionalLoader=(at:number,begin:number,scope=distant)=>textureLoader(scope.manager,load=>transfers.add(begin,at+36,load),false);
+  let signageStarted=false;
+  const regionalLoader=(at:number,begin:number,scope=distant)=>textureLoader(scope.manager,load=>transfers.add(begin,at+36,()=>{if(scope===signage)signageStarted=true;load()}),false);
   const m = detailing(
     palette(() => wake(), true, finishes),
     env.night,
@@ -114,10 +116,10 @@ export function createWalk(
     finishes,
   );
 
-  const directories=createBrandDirectories(segment.manager,brands,wake,regionalLoader(695,45,signage));
+  const directories=createBrandDirectories(segment.manager,brands,wake,regionalLoader(695,74,signage));
   const controller = new AbortController();
   const metalPages=new Map<string,{data:ReturnType<typeof decodeRelief>,offset:number}>();
-  const installed=new Map<number,ReturnType<typeof buildStore>>();
+  const installed=new Map<string,Store>();
   const ranges=spatial.regions.map((region,index)=>{
     const spans=region.slugs.flatMap(slug=>sites.some(s=>s.entry.slug===slug)?[envelope(slug)]:[]);
     return {begin:Math.min(...spans.map(p=>p.begin)),end:Math.max(...spans.map(p=>p.end)),scope:zones[index]};
@@ -140,10 +142,10 @@ export function createWalk(
       if(stopped)return;
       const data=decodeRelief(packed,bays);
       slugs.forEach((slug,i)=>{
-        if(subset && !subset.includes(slug))return;
+        if(metalPages.has(slug) || (subset && !subset.includes(slug)))return;
         const offset=bays[i].offset;
         metalPages.set(slug,{data,offset});
-        const store=installed.get(sites.findIndex(p=>p.entry.slug===slug));
+        const store=installed.get(slug);
         if(!store)return;
         store.relief(data,offset);
         store.shop.group.updateMatrixWorld(true);
@@ -159,7 +161,7 @@ export function createWalk(
     const index=spatial.regions.findIndex(r=>r.slugs[0]===slugs[0]);
     const {begin,end,scope}=ranges[index];
     return textureLoader(scope.manager,load=>transfers.add(begin,end,load),false);
-  });
+  },()=>!stopped&&!gl.isContextLost()&&(!submitted.length||gl.clientWaitSync(submitted[submitted.length-1].sync,0,0)!==gl.TIMEOUT_EXPIRED));
   for(const [i,part] of spatial.regions.entries()){
     const {begin,end,scope}=ranges[i];
     transfers.add(begin,end,()=>void metal(part,scope.manager));
@@ -202,11 +204,13 @@ export function createWalk(
 
   let shadowAt = Infinity,
     prevLight: boolean | undefined;
-  function buildStore(plot:WalkSite,index:number){
+  type Store=ReturnType<typeof buildStore> extends Generator<unknown,infer V>?V:never;
+  type Maps=ReturnType<typeof cache.address>;
+  function* buildStore(plot:WalkSite,maps:Maps){
     const { entry, at, side } = plot;
     const pos = frontage(at, side);
-    const maps = cache.address(entry.slug, entry.order, roomUrl(entry), at);
-    const shop = buildShop(plot, m, maps.recess.base, env.night, maps.side.base, regionalLoader(at,envelope(entry.slug).begin,entry.slug==="sip"?beverage:distant));
+    const shop=yield* shopStages(plot,m,maps.recess.base,env.night,maps.side.base,
+      textureLoader(entry.slug==="sip"?beverage.manager:distant.manager,undefined,false));
     const room = shop.group.getObjectByName("recess:" + entry.slug) as T.Mesh<
       T.BufferGeometry,
       T.MeshBasicMaterial
@@ -215,7 +219,7 @@ export function createWalk(
     maps.side.bind(shop.bayMat);
     shop.group.position.set(pos.x, 0, pos.z);
     shop.group.rotation.y = pos.rotation;
-    scene.add(shop.group);
+    shop.group.visible=false;
     // The exterior uses the same weather field, with a sheltered storefront recess.
     surfaceWeather.cover(shop.group,weatherExclusions,"shop");
     const { sign, relief } = makeSign(shop, entry, env.night, maps.front, maps.stock);
@@ -224,9 +228,10 @@ export function createWalk(
     const frame = measureStorefront(shop.group, at, entry.slug, plot.zone === "towers");
     const metal=metalPages.get(entry.slug);
     if(metal)relief(metal.data,metal.offset);
-    return { index, at, shop, sign, maps, relief, spill, frame };
+    scene.add(shop.group);
+    return { slug:entry.slug, at, shop, sign, maps, relief, spill, frame };
   }
-  const stores:ReturnType<typeof buildStore>[]=[];
+  const stores:Store[]=[];
   const frames:ReturnType<typeof measureStorefront>[]=[];
   let landmarks:ReturnType<typeof measureLandmarks>=[];
   let register:((root:T.Group)=>void)|undefined;
@@ -234,42 +239,80 @@ export function createWalk(
   function attach(root:T.Group){
     root.updateMatrixWorld(true);
     if(register){register(root);programs.push(root);}else indexTextures(root);
-    shadowAt=Infinity;
+    const bounds=new T.Box3().setFromObject(root);
+    if(bounds.distanceToPoint(lens.position)<70)shadowAt=Infinity;
+    if(view.intersectsBox(bounds))stone.invalidate();
   }
-  sites.forEach((plot,index)=>{
-    const bounds=envelope(plot.entry.slug);
-    // Keep the original visibility limits as a safety envelope for aspect
-    // ratios outside the surveyed set and long shadow/reflection sightlines.
-    const begin=Math.min(bounds.begin,plot.at-(plot.at>=240?185:104));
-    builds.add(begin,bounds.end,()=>{
-      const store=buildStore(plot,index);
-      installed.set(index,store);stores.push(store);
-      stores.sort((a,b)=>a.index-b.index);
-      frames.push(store.frame);
-      frames.sort((a,b)=>a.at-b.at);
-      attach(store.shop.group);
+  const view=new T.Frustum(),clip=new T.Matrix4();
+  const baseScopes:ReturnType<typeof resourceScope>[]=[];
+  const pages:DistrictPages={};
+  const resources=new Map<string,()=>void>();
+  const spans=sites.map(plot=>{
+    const slug=plot.entry.slug,bounds=envelope(slug),scope=resourceScope(wake);
+    const day=resourceScope(wake),dark=resourceScope(wake);
+    baseScopes.push(scope,day,dark);
+    const region=ranges[spatial.regions.findIndex(r=>r.slugs.includes(slug))].scope;
+    let maps:Maps|undefined;
+    transfers.add(bounds.begin,bounds.end,()=>{
+      maps=cache.address(slug,plot.at,textureLoader(scope.manager,undefined,false),
+        textureLoader(day.manager,undefined,false),textureLoader(dark.manager,undefined,false));
     });
+    builds.addSlices(bounds.begin,bounds.end,(function*(){
+      const store=yield* buildStore(plot,maps!);
+      installed.set(slug,store);stores.push(store);
+      stores.sort((a,b)=>a.at-b.at);
+      frames.push(store.frame);frames.sort((a,b)=>a.at-b.at);
+      attach(store.shop.group);
+    })(),()=>!!maps);
+    return {slug,scope,day,dark,region,bounds,release:()=>maps?.dispose()};
   });
-  builds.add(42,435,()=>{
-    const n=scene.children.length;
-    updateQuarters.buildPort();
-    for(const child of scene.children.slice(n))if(child instanceof T.Group)attach(child);
-  });
-  builds.add(48,550,()=>{
-    const n=scene.children.length;
-    updateQuarters.buildGardens();
-    for(const child of scene.children.slice(n))if(child instanceof T.Group)attach(child);
-  });
-  builds.add(145,545,()=>attach(updateQuarters.buildBowl()));
-  builds.add(212,END,()=>{
+  const districts:{group:keyof typeof pageGroups;begin:number;end:number;scope:ReturnType<typeof resourceScope>;built:boolean}[]=[];
+  function prepareKit(group:keyof typeof pageGroups,begin:number,visibleFrom:number,end:number,job:()=>Generator){
+    const scope=resourceScope(wake);
+    baseScopes.push(scope);
+    const state={group,begin:visibleFrom,end,scope,built:false};
+    districts.push(state);
+    const keys=pageGroups[group];
+    for(const key of keys){
+      const load=()=>{
+        scope.manager.itemStart(key);
+        void loadPage(key,controller.signal).then(data=>{if(!stopped)pages[key]=data})
+          .catch(()=>{if(!stopped)scope.manager.itemError(key)})
+          .finally(()=>scope.manager.itemEnd(key));
+      };
+      resources.set(key,load);transfers.add(begin-36,end,load);
+    }
+    builds.addSlices(begin,end,(function*(){
+      yield* job();
+      state.built=true;
+      for(const key of keys)delete pages[key];
+    })(),()=>keys.every(k=>!!pages[k]));
+  }
+  // Prepare out of view. Keep the gates local to the actual sight lines.
+  function* mountSteps(work:Generator){
+    // Several recipes can interleave. Register only roots from this slice.
+    for(;;){
+      const n=scene.children.length;
+      const step=work.next();
+      for(const child of scene.children.slice(n))if(child instanceof T.Group)attach(child);
+      if(step.done)return;
+      yield;
+    }
+  }
+  prepareKit("pier",42,88,435,()=>mountSteps(updateQuarters.buildPier(pages)));
+  prepareKit("offices",42,88,435,()=>mountSteps(updateQuarters.buildOffices(pages)));
+  prepareKit("gardens",48,102,550,()=>mountSteps(updateQuarters.buildGardens(pages)));
+  prepareKit("arena",145,190,545,function*(){attach(yield* updateQuarters.buildBowl(pages))});
+  let eastReady=false;
+  builds.addSlices(212,END,(function*(){
     const east=new T.Group();
-    addPublicRealm(east,m,regionalLoader(615,310,airport));street.add(east);
-    surfaceWeather.cover(east,weatherExclusions);
-    attach(east);landmarks=measureLandmarks(scene);
-  });
+    yield* publicRealmStages(east,m,textureLoader(airport.manager,undefined,false));
+    street.add(east);surfaceWeather.cover(east,weatherExclusions);
+    attach(east);landmarks=measureLandmarks(scene);eastReady=true;
+  })());
   builds.add(292,END,()=>{
     const wall=new T.Group();
-    updateFinale=addFinaleLandmark(wall,m,regionalLoader(END+8,300,ending));
+    updateFinale=addFinaleLandmark(wall,m,textureLoader(ending.manager,undefined,false));
     street.add(wall);surfaceWeather.cover(wall,weatherExclusions);attach(wall);
   });
 
@@ -280,16 +323,10 @@ export function createWalk(
     previousS = NaN,
     velocity = 0,
     pressure = 0;
-  // The worker reply means commands were submitted, not that the GPU
-  // finished. Keep one slot for an immediate swipe during background uploads.
-  // On an overloaded GPU, sample the latest scroll again on the next rAF
-  // instead of queuing stale positions. clientWaitSync never waits here.
+  // A frame is complete only after its own fence signals. No blocking wait.
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const submitted: { sync: WebGLSync; at: number }[] = [];
   let track = typeof gl.fenceSync === "function";
-  // Keep a second slot only for a GPU that has recently kept up.
-  // A slow context must drain before another expensive pass is submitted.
-  let allowOverlap = false;
   function canDraw(moving: boolean, now: number) {
     while (submitted.length) {
       const { sync, at } = submitted[0];
@@ -298,10 +335,8 @@ export function createWalk(
       if (state===gl.TIMEOUT_EXPIRED) {
         if(gl.isContextLost())return false;
         if(age>10000) throw Error(firstPaint ? "First GPU frame did not complete" : "GPU stopped completing frames");
-        if(age>34) allowOverlap=false;
-        return !firstPaint && moving && allowOverlap && submitted.length===1;
+        return false;
       }
-      allowOverlap=age<=34 && state!==gl.WAIT_FAILED;
       if (state === gl.WAIT_FAILED) {
         if (gl.isContextLost()) throw Error("City graphics context lost");
         throw Error("First GPU frame did not complete");
@@ -337,7 +372,10 @@ export function createWalk(
       renderer.initTexture(texture);
       startupTextures.delete(texture);
       if (++issued === 3 || performance.now() >= deadline) {
-        if (startupTextures.size) wake();
+        if (startupTextures.size) {
+          if(!gpuReady || awaitingGeometry)wake();
+          else scheduleAhead(wanted,velocity);
+        }
         break;
       }
     }
@@ -356,16 +394,25 @@ export function createWalk(
     b = new T.Vector3(),
     c = new T.Vector3(),
     d = new T.Vector3();
-  const attempted=new Set<string>();
+  const attempted=new Map<T.LoadingManager,Set<string>>();
   let displayed:WalkFrame["p"]|undefined, wanted=initialDistance;
-  let blocked=false, gateChecked=false;
+  let gateChecked=false;
   function recover(scope:ReturnType<typeof resourceScope>){
+    const tried=attempted.get(scope.manager)??new Set<string>();
+    attempted.set(scope.manager,tried);
     for(const url of scope.failed){
-      if(attempted.has(url))continue;
-      attempted.add(url);
+      if(tried.has(url))continue;
+      tried.add(url);
       if(retryTexture(scope.manager,url))continue;
+      if(resources.has(url)){resources.get(url)!();continue}
       if(url===plans.sky)void loadLighting(scope.manager,plans.sky,controller.signal,tex=>{scene.environment=tex;wake()});
-      else if(url===plans.metal)void metal({url,slugs:Object.keys(plans.bays)},scope.manager);
+      else if(url===plans.metal){
+        const part=spatial.regions[zones.indexOf(scope)];
+        if(part){
+          scope.failed.delete(url);
+          void metal(part,scope.manager);
+        }
+      }
     }
   }
   function render({
@@ -376,8 +423,8 @@ export function createWalk(
     dpr: devicePixelRatio,
     reduced,
     weather,
-    lightning,portal,retry,atGate,
-  }: WalkFrame): WalkResult | undefined {
+    lightning,portal,retry,atGate,intended,jump,port,
+  }: WalkFrame): WalkReply | undefined {
     if (stopped || !w || !h || gl.isContextLost()) return;
     // A speculative approach can finish before the visitor arrives.
     // Drain all submissions once at the threshold; this reply must itself
@@ -408,9 +455,9 @@ export function createWalk(
 
     const now=performance.now();
     if(!canDraw(p.s!==previousS,now)){wake();return}
-    const sought=p.s;
+    const sought=intended??p.s;
     wanted=sought;
-    if(retry){attempted.clear();refinements?.retry()}
+    if(retry)attempted.clear();
     // Only launch transfers here. Geometry gets a separate slot after GPU
     // backpressure, and a single slice even on a cross-city directory jump.
     const more=transfers.run(sought,velocity,firstFrame,true);
@@ -428,40 +475,56 @@ export function createWalk(
       streetReady=true;progress?.();
       wake();return;
     }
-    if(builds.required(sought) && !submitted.length){
-      builds.run(sought,velocity,true,false);
-      progress?.();wake();
-      if(firstFrame){uploadPrepared();return}
+    if(firstFrame && builds.rank(sought,velocity,true,false)){
+      builds.run(sought,velocity,true,false);progress?.();wake();uploadPrepared();return;
     }
-    const scopes=[environment,segment];
-    for(const r of ranges)if(sought>=r.begin&&sought<=r.end)scopes.push(r.scope);
-    if(sought>=150)scopes.push(signage);
-    if(sought>=418)scopes.push(airport);
-    if(sought>=475)scopes.push(ending);
-    if(sought>=106 && sought<226)scopes.push(beverage);
-    for(const scope of scopes)if(scope.error)recover(scope);
-    const remote=sought>=36;
-    const full=(!firstFrame || remote) ?
-      (refinements?.promote(remote,!submitted.length && Math.abs(sought-previousS)<.001)??true) : true;
-    if(refinements?.failed && !attempted.has(plans.windows)){
-      attempted.add(plans.windows);refinements.retry();wake();
+    let limit=p.s, pending=false, unavailable=false;
+    const from=displayed?.s??p.s;
+    const demand=(begin:number,end:number,built:boolean,...scopes:ReturnType<typeof resourceScope>[])=>{
+      if(p.s<begin||p.s>end)return;
+      for(const scope of scopes){
+        if(scope.error)recover(scope);
+        if(scope.error)unavailable=true;
+        if(!scope.ready||scope.error)built=false;
+      }
+      if(built)return;
+      pending=true;
+      const next=reachable(from,p.s,begin,end);
+      if(Math.abs(next-from)<Math.abs(limit-from))limit=next;
+    };
+    if(firstFrame)demand(START,END,!!scene.environment,environment,segment);
+    for(const {bounds,slug,scope,day,dark,region} of spans){
+      if(p.s<bounds.begin||p.s>bounds.end)continue;
+      const passes=port?bounds.passes.port:bounds.passes.arena;
+      const ready=installed.has(slug);
+      for(const [lo,hi] of [passes.eye,passes.mirror]){
+        if(lo!=null&&hi!=null)demand(lo-3,hi+3,ready&&metalPages.has(slug),scope,night?dark:day,region);
+      }
+      const [lo,hi]=passes.shadow;
+      if(lo!=null&&hi!=null)demand(lo-3,hi+3,ready);
     }
-    const unavailable=!!((remote&&refinements?.failed)||scopes.some(scope=>scope.error));
-    const pendingGeometry=builds.required(sought)||transfers.required(sought);
-    const complete=!pendingGeometry&&!unavailable&&(!remote||full)&&!scopes.some(scope=>!scope.ready);
-    if(!complete && firstFrame){
-      if(unavailable)throw Error("Initial material unavailable");
-      if(pendingGeometry)wake();
-      uploadPrepared();
-      return;
+    for(const part of districts){
+      // The roof and outer shell are already present. The enclosed bowl
+      // only participates when its original visibility test can pass.
+      if(part.group==="arena"&&!updateQuarters.seesBowl(p.s,p.x,p.z))continue;
+      demand(part.begin,part.end,part.built,part.scope);
     }
-    // Commit complete sectors only. During a missed prediction retain the
-    // previous camera and its targets, with live weather and immediate reversal.
-    blocked=!complete;
-    if(blocked){
-      if(pendingGeometry)wake();
-      if(!displayed)return;
-      p=displayed;
+    demand(252,END,eastReady);
+    demand(150,END,signageStarted,signage);
+    demand(418,END,eastReady,airport);
+    demand(475,END,!!updateFinale,ending);
+    demand(106,226,installed.has("sip"),beverage);
+    awaitingGeometry=pending;
+    if(pending){
+      if(firstFrame){
+        if(unavailable)throw Error("Initial material unavailable");
+        uploadPrepared();
+        if(transfers.required(sought)||builds.rank(sought,velocity,true,false))wake();
+        return;
+      }
+      scheduleAhead(sought,velocity);
+      return {waitingForSector:true,unavailable,
+        frontier:!jump&&Math.abs(limit-from)>.001?limit:undefined};
     }
     const requested=p;
     if(!timings.sharedAssets)timings.sharedAssets=interval(start);
@@ -480,10 +543,10 @@ export function createWalk(
     const elapsed=now-lastFrame;
     const delta = p.s - previousS;
     const moving = Number.isFinite(delta) && delta !== 0;
-    velocity =
-      moving && elapsed < 110 && Math.abs(delta) < 14
-        ? 0.64 * velocity + (0.36 * delta * 1000) / Math.max(8, elapsed)
-        : 0;
+    if(moving){
+      const rate=Math.max(-220,Math.min(220,delta*1000/Math.max(8,elapsed)));
+      velocity=Math.abs(delta)>20?0:rate*velocity<0||elapsed>110?rate:.56*velocity+.44*rate;
+    }else if(now-lastMotion>180)velocity=0;
     
     // Full native resting resolution throughout the gesture. Pressure only
     // schedules optional uploads, never changes the canvas or geometry.
@@ -547,7 +610,7 @@ export function createWalk(
     updateQuarters(p.s,night,lens,prepared);
     updateFinale?.(p.s);
     cache.begin();
-    for (const store of stores) store.maps.update(p.s, velocity, night, now);
+    for (const store of stores) store.maps.update(p.s,velocity,night,now,store.shop.bayMat);
     if (!prepared) {
       uploadPrepared();
       // Only the active material scopes can delay this frame.
@@ -641,7 +704,8 @@ export function createWalk(
       refinements?.flush(!cache.pendingUpload && slack && performance.now()-renderStart<2, moving ? 1 : 2);
     }
     const doors: DoorPlacement[] = [];
-    cache.flush(moving || !!portal || submitted.length>0);
+    cache.flush();
+    view.setFromProjectionMatrix(clip.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse));
     const fx = Math.sin(p.yaw),
       fz = -Math.cos(p.yaw);
     // The light stays at each entrance as the viewer passes. Fade only
@@ -661,13 +725,13 @@ export function createWalk(
       sun.position.copy(sun.target.position).add(sunOffset);
       renderer.shadowMap.needsUpdate = true;
     }
-    for (const { index, at, shop, sign } of stores) {
+    for (const { slug, at, shop, sign } of stores) {
       const gap = at - p.s;
       const visible=gap > (at >= 505 ? -21 : -12) && gap < (at >= 240 ? 185 : 104);
-      if(shop.group.visible!==visible)renderer.shadowMap.needsUpdate=true;
+      if(shop.group.visible!==visible && Math.abs(gap)<70)renderer.shadowMap.needsUpdate=true;
       shop.group.visible=visible;
 
-      if (gap < 1 || gap > 26 || p.s < -0.5) {
+      if (!visible || gap < 1 || gap > 26 || p.s < -0.5) {
         continue;
       }
       const pos = shop.anchor;
@@ -675,48 +739,33 @@ export function createWalk(
       if (a.z < 0 || a.z > 1 || Math.abs(a.x) > 1.05 || Math.abs(a.y) > 1) {
         continue;
       }
-      b.set(-3.7, 2.3, pos.z).applyMatrix4(shop.group.matrixWorld).project(lens);
-      c.set(3.7, 2.3, pos.z).applyMatrix4(shop.group.matrixWorld).project(lens);
-      d.set(0, 0.07, pos.z).applyMatrix4(shop.group.matrixWorld).project(lens);
-      const x = (a.x + 1) * w * 0.5,
-        y = (1 - a.y) * h * 0.5;
-      const scale = ((d.y - a.y) * h * -0.5) / pos.y;
-      if (scale <= 0) {
-        continue;
+      const x=(a.x+1)*w*.5,y=(1-a.y)*h*.5;
+      const depth=a.copy(pos).applyMatrix4(shop.group.matrixWorld).applyMatrix4(lens.matrixWorldInverse).z;
+      const {halfWidth,sill,lintel:rim}=shop.aperture;
+      const corners=[a,b,c,d];
+      let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity,valid=true;
+      for(let j=0;j<4;j++){
+        const v=corners[j].set(j===0||j===3?-halfWidth:halfWidth,j<2?rim:sill,pos.z)
+          .applyMatrix4(shop.group.matrixWorld).project(lens);
+        if(v.z<0||v.z>=1){valid=false;break}
+        v.x=(v.x+1)*w*.5;v.y=(1-v.y)*h*.5;
+        left=Math.min(left,v.x);right=Math.max(right,v.x);
+        top=Math.min(top,v.y);bottom=Math.max(bottom,v.y);
       }
-      const bw = Math.max(46, Math.min(w, Math.abs(b.x - c.x) * w * 0.5));
-      const rise = shop.logoHeight * 0.5 + 0.15;
-      const bh = Math.max(46, scale * (pos.y + rise));
-      const top = y - rise * scale;
-      const box =
-        "left:0;top:0;transform:translate3d(" +
-        (x - bw * 0.5) +
-        "px," +
-        top +
-        "px,0);width:" +
-        bw +
-        "px;height:" +
-        bh +
-        "px;z-index:" +
-        Math.round(34 - gap);
-      const pw = Math.min(bw, Math.max(15, (sign.scale.x * bw) / 7.4));
-      const ph = scale * sign.scale.y;
-      const plaque =
-        "left:" +
-        (bw - pw) / 2 +
-        "px;top:" +
-        (y - top - ph / 2) +
-        "px;width:" +
-        pw +
-        "px;height:" +
-        ph +
-        "px";
-      const door: DoorPlacement = { index, box, plaque };
+      const bw=right-left,bh=bottom-top;
+      if(!valid||bw<1||bh<1||depth>=0)continue;
+      const clip=corners.map(v=>(v.x-left).toFixed(2)+"px "+(v.y-top).toFixed(2)+"px").join(",");
+      const box="left:0;top:0;transform:translate3d("+left+"px,"+top+"px,0);width:"+bw+
+        "px;height:"+bh+"px;clip-path:polygon("+clip+");z-index:"+Math.max(1,Math.round(4000+depth*50));
+      const scale=bh/(rim-sill);
+      const pw=Math.min(bw,sign.scale.x*bw/(halfWidth*2)),ph=scale*sign.scale.y;
+      const plaque="left:"+(x-left-pw*.5)+"px;top:"+(y-top-ph*.5)+"px;width:"+pw+"px;height:"+ph+"px";
+      const door: DoorPlacement={slug,box,plaque};
       if (shop.can) {
         a.copy(shop.can.position).applyMatrix4(shop.group.matrixWorld).project(lens);
         door.tin =
           "left:" +
-          (((a.x + 1) * w) / 2 - x + bw / 2 - scale * 0.76) +
+          (((a.x + 1) * w) / 2 - left - scale * 0.76) +
           "px;top:" +
           (((1 - a.y) * h) / 2 - top - scale * 1.14) +
           "px;width:" +
@@ -742,7 +791,7 @@ export function createWalk(
       if (sync) {
         submitted.push({ sync, at: performance.now() });
         gl.flush();
-      } else track = false;
+      } else throw Error("Unable to submit GPU fence");
     }
     if(firstFrame)milestone?.("submitted");
     const statsAt=performance.now();
@@ -759,11 +808,10 @@ export function createWalk(
       if(track&&submitted.length){firstPaint={result,frame:{p:requested,w,h,night,dpr:devicePixelRatio,reduced,weather,lightning,portal}};wake();return;}
       throw Error("First GPU frame did not complete");
     }
-    if(!blocked)displayed=requested;
     scheduleAhead(sought,velocity);
-    return { doors, pose:p, framing:framed.framing,stats, ready: gpuReady,held:blocked,unavailable };
+    return { doors, pose:p, framing:framed.framing,stats, ready: gpuReady };
   }
-  let background=0, linking=false;
+  let background=0, linking=false, awaitingGeometry=false;
   function scheduleAhead(s:number,speed:number){
     if(background || stopped)return;
     if(!builds.rank(s,speed,false,false)&&(!programs.length||linking||!parallelShaders)&&!startupTextures.size)return;
@@ -785,15 +833,16 @@ export function createWalk(
       }
       if(next){
         builds.prepare(next);
-        transfers.run(wanted,velocity,false,true);
-        wake();
+        const more=transfers.run(wanted,velocity,false,true);
+        if(awaitingGeometry||more)wake();
+        else scheduleAhead(wanted,velocity);
       }else if(!linking && programs.length && parallelShaders){
         const sector=programSet(programs.shift()!,false);
         linking=true;
         void renderer.compileAsync(sector,lens,scene)
           .then(()=>{if(!stopped && epoch===context && performance.now()-lastMotion>100)return stone.compile(lens,sector)})
           .catch(()=>{/* Visible meshes still compile on demand. */})
-          .finally(()=>{if(context===epoch){linking=false;wake()}});
+          .finally(()=>{if(context===epoch){linking=false;scheduleAhead(wanted,velocity)}});
       }else if(performance.now()-lastMotion>85)uploadPrepared();
     },0);
   }
@@ -804,9 +853,10 @@ export function createWalk(
     controller.abort();
     cancelStartupAssets();
     self.clearTimeout(background);
-    for(const scope of [environment,segment,...zones,optional,distant,airport,signage,ending,beverage])scope.manager.abort();
+    for(const scope of [environment,segment,...zones,...baseScopes,optional,distant,airport,signage,ending,beverage])scope.manager.abort();
     builds.clear();transfers.clear();programs.length=0;metalPages.clear();
     for (const { sync } of submitted) gl.deleteSync(sync);
+    for(const span of spans)span.release();
     cache.dispose();
     stone.dispose();
     surfaceWeather.dispose();
@@ -843,7 +893,6 @@ export function createWalk(
     width=height=0;
     indexTextures(scene);
     submitted.length=0;
-    allowOverlap=false;
     firstPaint=undefined;
     gateChecked=false;
     gpuReady=false;
@@ -854,7 +903,22 @@ export function createWalk(
     stone.invalidate();
     wake();
   }
-  return { render, destroy, restore, resume(){
+  // Do not publish hit targets, a pose, or an acknowledgement for an
+  // in-flight drawing. Context replacement invalidates outstanding probes.
+  function submit(frame:WalkFrame,done:(reply:WalkReply)=>void,failed:(cause:unknown)=>void){
+    const reply=render(frame)??{}, context=epoch;
+    if(!reply.pose||!submitted.length){done(reply);return}
+    function probe(){
+      if(stopped||context!==epoch||gl.isContextLost())return;
+      try {
+        if(!canDraw(false,performance.now())){self.setTimeout(probe,2);return}
+        displayed=frame.p;
+        done(reply);
+      }catch(cause){failed(cause)}
+    }
+    self.setTimeout(probe,0);
+  }
+  return { submit, destroy, restore, resume(){
     for(const slot of submitted)slot.at=performance.now();
   } };
 }

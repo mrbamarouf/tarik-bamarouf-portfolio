@@ -10,7 +10,7 @@ export function ProjectDirectory({
   back,
 }: {
   position: number | null;
-  open: (order: number) => void;
+  open: (slug: string) => void;
   back: () => void;
 }) {
   const { language, isArabic: ar } = useLanguage();
@@ -51,7 +51,7 @@ export function ProjectDirectory({
               key={item.slug}
               data-entry={item.slug}
               aria-current={item.order === position ? "true" : undefined}
-              onClick={() => open(item.order)}
+              onClick={() => open(item.slug)}
             >
               <span>{String(item.order + 1).padStart(2, "0")}</span>
               <i data-panel={item.panel}>

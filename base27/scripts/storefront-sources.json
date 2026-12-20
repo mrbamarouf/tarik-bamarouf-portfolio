@@ -1,0 +1,249 @@
+{
+  "opal-stones": {
+    "day": "/district/i0.webp",
+    "night": "/district/i0-night.webp",
+    "projection": [
+      "dining",
+      836,
+      1254,
+      5.7,
+      2.85
+    ]
+  },
+  "circle-section": {
+    "day": "/district/i1.webp",
+    "night": "/district/i1-night.webp",
+    "projection": [
+      "dining",
+      0,
+      418,
+      5.6,
+      2.55
+    ]
+  },
+  "first-advance": {
+    "day": "/district/i2.webp",
+    "night": "/district/i2-night.webp",
+    "projection": [
+      "counsel",
+      0,
+      418,
+      6.65,
+      2.68
+    ]
+  },
+  "tarta-de-amor": {
+    "day": "/district/i3.webp",
+    "night": "/district/i3-night.webp",
+    "projection": [
+      "dining",
+      418,
+      836,
+      6.2,
+      2.32
+    ]
+  },
+  "ex-events-exhibitions": {
+    "day": "/district/i4.webp",
+    "night": "/district/i4-night.webp",
+    "projection": [
+      "auditorium",
+      0,
+      941,
+      7.1,
+      2.45
+    ]
+  },
+  "sip": {
+    "day": "/district/i5.webp",
+    "night": "/district/i5-night.webp",
+    "projection": [
+      "coast",
+      0,
+      418,
+      7.2,
+      2.7
+    ]
+  },
+  "norx-paints": {
+    "day": "/district/i6.webp",
+    "night": "/district/i6-night.webp",
+    "projection": [
+      "retail",
+      0,
+      418,
+      6.25,
+      2.27
+    ]
+  },
+  "lily-home-spa": {
+    "day": "/district/i7.webp",
+    "night": "/district/i7-night.webp",
+    "projection": [
+      "retail",
+      418,
+      836,
+      7.4,
+      2.72
+    ]
+  },
+  "jorof": {
+    "day": "/district/i8.webp",
+    "night": "/district/i8-night.webp",
+    "projection": [
+      "coast",
+      418,
+      836,
+      6.7,
+      2.53
+    ]
+  },
+  "pakman": {
+    "day": "/district/i9.webp",
+    "night": "/district/i9-night.webp",
+    "projection": [
+      "atelier",
+      836,
+      1254,
+      6.3,
+      2.9
+    ]
+  },
+  "pikmon-store": {
+    "day": "/district/i10.webp",
+    "night": "/district/i10-night.webp",
+    "projection": [
+      "retail",
+      836,
+      1254,
+      6.1,
+      3.08
+    ]
+  },
+  "mahn-platform": {
+    "day": "/district/i11.webp",
+    "night": "/district/i11-night.webp",
+    "projection": [
+      "systems",
+      0,
+      416,
+      6.9,
+      2.13
+    ]
+  },
+  "osama-bin-mahfouz-law-firm": {
+    "day": "/district/i12.webp",
+    "night": "/district/i12-night.webp",
+    "projection": [
+      "counsel",
+      418,
+      836,
+      6.8,
+      2.77
+    ]
+  },
+  "bamarouf-studio": {
+    "day": "/district/i13.webp",
+    "night": "/district/i13-night.webp",
+    "projection": [
+      "corporate",
+      0,
+      424,
+      6.3,
+      2.35
+    ]
+  },
+  "khalid-bamarouf": {
+    "day": "/district/i14.webp",
+    "night": "/district/i14-night.webp",
+    "projection": [
+      "systems",
+      835,
+      1254,
+      6.56,
+      2.4
+    ]
+  },
+  "noor-bamarouf": {
+    "day": "/district/i15.webp",
+    "night": "/district/i15-night.webp",
+    "projection": [
+      "atelier",
+      418,
+      836,
+      6.3,
+      2.4
+    ]
+  },
+  "double-act": {
+    "day": "/district/i16.webp",
+    "night": "/district/i16-night.webp",
+    "projection": [
+      "corporate",
+      427,
+      846,
+      6.72,
+      2.62
+    ]
+  },
+  "giraffe-travel-tourism": {
+    "day": "/district/i17.webp",
+    "night": "/district/i17-night.webp",
+    "projection": [
+      "coast",
+      836,
+      1254,
+      6.4,
+      2.23
+    ]
+  },
+  "sultan-maarouf-law-office": {
+    "day": "/district/i18.webp",
+    "night": "/district/i18-night.webp",
+    "projection": [
+      "counsel",
+      836,
+      1254,
+      6.44,
+      2.61
+    ]
+  },
+  "bama-smart-solution": {
+    "day": "/district/i19.webp",
+    "night": "/district/i19-night.webp",
+    "projection": [
+      "systems",
+      416,
+      835,
+      5.81,
+      2.35
+    ]
+  },
+  "mohammed-bawazir-trading": {
+    "day": "/district/i20.webp",
+    "night": "/district/i20-night.webp",
+    "projection": [
+      "corporate",
+      850,
+      1254,
+      6.1,
+      2.64
+    ]
+  },
+  "couture-experience": {
+    "day": "/district/i21.webp",
+    "night": "/district/i21-night.webp",
+    "projection": [
+      "atelier",
+      0,
+      418,
+      6.6,
+      2.5
+    ]
+  },
+  "kayan-tuwaiq": {
+    "day": "/district/i22.webp",
+    "night": "/district/i22-night.webp",
+    "projection": null
+  }
+}

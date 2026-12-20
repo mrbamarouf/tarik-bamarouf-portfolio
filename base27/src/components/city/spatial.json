@@ -212,17 +212,11 @@
       ]
     },
     {
-      "url": "/walk/baked/masonry-6fa5399bb608d1cc.bin",
+      "url": "/walk/baked/masonry-ab25190aaf4def46.bin",
       "entries": [
         [
           "/walk/v3/finish/stone_wall_03-Diffuse.webp",
           224438,
-          "image/webp",
-          true
-        ],
-        [
-          "/walk/baked/rooms-ca2336871206.webp",
-          92444,
           "image/webp",
           true
         ],

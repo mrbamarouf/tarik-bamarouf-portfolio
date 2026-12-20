@@ -12,7 +12,7 @@ export function kayanStudy(language: string) {
   ].map(([file,arabic,english])=>({ image: '/kayan/'+file+'.webp', title:ar?arabic:english, caption:'' }));
   const industry = ar?'النقل والخدمات اللوجستية':'Transport & logistics';
   return {slug:'kayan-tuwaiq',name:ar?'كيان طويق':'Kayan Tuwaiq',image:gallery[0].image,
-    url:'https://kayan-tuwaiq-4.vercel.app/'+(ar?'ar':'en'),category:industry,
+    category:industry,
     intro:ar?'صممت موقع كيان طويق ليختار العميل نوع النقل المناسب لشحنته، ويستكشف المركبات ومناطق التغطية قبل طلب الخدمة.':'I designed a bilingual experience for Kayan Tuwaiq that connects cargo needs to the right vehicle, service and coverage area.',
     details:{industry,services:ar?'تجربة المستخدم، تصميم الواجهات وتطوير الموقع بالعربية والإنجليزية':'UX, interface design and bilingual website development'},gallery};
 }

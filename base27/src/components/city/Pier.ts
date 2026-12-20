@@ -1,3 +1,4 @@
+import {markerMap,deckMap} from './bayTextures';
 import * as T from 'three';
 import type { DistrictKit } from './DistrictKit';
 
@@ -313,23 +314,7 @@ function marker(d:DistrictKit){
   d.box(...locate(0,2.612,0),4.42,1.69,.204,bronze,'metal',angle);
   d.box(...locate(0,2.612,.115),4.354,1.63,.053,steel,'metal',angle);
   d.box(...locate(0,3.451,.12),4.254,.027,.046,0xffdb94,'warm',angle);
-  const canvas=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(1200,440):document.createElement('canvas');
-  canvas.width=1200;canvas.height=440;
-  const g=canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
-  if(!g)return;
-  g.fillStyle='#0d2128';g.fillRect(0,0,1200,440);
-  g.strokeStyle='#d6ae76';g.lineCap='round';g.lineWidth=14;
-  // Anchor and bent turn arrow.
-  g.beginPath();g.arc(999,122,34,0,Math.PI*2);g.moveTo(999,156);g.lineTo(999,333);
-  g.moveTo(935,193);g.lineTo(1063,193);g.moveTo(879,251);g.quadraticCurveTo(999,412,1119,251);
-  g.moveTo(879,289);g.lineTo(879,250);g.lineTo(917,253);g.moveTo(1081,253);g.lineTo(1119,250);g.lineTo(1119,289);g.stroke();
-  g.beginPath();g.moveTo(227,293);g.lineTo(227,234);g.quadraticCurveTo(227,189,181,189);g.lineTo(71,189);
-  g.moveTo(127,133);g.lineTo(71,189);g.lineTo(127,245);g.stroke();
-  g.fillStyle='#fff0ca';g.font='bold 198px "Noto Sans Arabic", "Geeza Pro", Arial, sans-serif';
-  g.direction='rtl';g.textAlign='center';g.fillText('الميناء',551,248,514);
-  g.direction='ltr';g.fillStyle='#ddb783';g.font='500 46px Arial,sans-serif';g.fillText('P  O  R  T',555,351);
-  const texture=new T.CanvasTexture(canvas as any);
-  texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+  const texture=markerMap();
   const panel=new T.Mesh(new T.PlaneGeometry(4.31,1.588),new T.MeshBasicMaterial({map:texture,toneMapped:false}));
   panel.position.set(...locate(0,2.612,.149));panel.rotation.y=angle;d.root.add(panel);
 }
@@ -337,65 +322,7 @@ function marker(d:DistrictKit){
 // Limestone, drainage and teak occupy one UV strip. The grain and tool
 // marks are baked once, so there are no repeated ribs or per-frame updates.
 function promenade(d:DistrictKit,mid:number,span:number){
-  const make=(w:number,h:number)=>{
-    const c=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(w,h):document.createElement('canvas');
-    c.width=w;c.height=h;return c;
-  };
-  const map=make(1024,768),c=map.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
-  if(!c){d.box(0,.042,mid,9.56,.032,span,0xbda98f);return}
-  let seed=9983;
-  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>8)/16777216;
-  // Reuse the same fine aggregate stamp for the grain and the stone's
-  // larger mineral patches, sampling a different area for each slab.
-  const stamp=make(160,128),ink=stamp.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-  const speckle=ink.createImageData(160,128);
-  for(let i=0;i<speckle.data.length;i+=4){
-    const gr=rand(),v=gr<.58?21:255;
-    speckle.data[i]=speckle.data[i+1]=speckle.data[i+2]=v;
-    speckle.data[i+3]=gr<.02?98:rand()*32;
-  }
-  ink.putImageData(speckle,0,0);
-  c.fillStyle='#4e453b';c.fillRect(0,0,1024,768);
-  const limestone=['#baae9c','#b6ab9b','#c0b09c','#b8a991','#baad9a','#b5a694','#b0a596'];
-  for(let row=0;row<12;row++){
-    const y=row*64;
-    for(let x=208-(row%2)*76;x<816;x+=152){
-      const left=Math.max(x,208),w=Math.min(816,x+152)-left-1.5;
-      c.fillStyle=limestone[Math.floor(rand()*limestone.length)];
-      c.fillRect(left+1,y+1,w,62.5);
-      c.globalAlpha=.55;c.drawImage(stamp,rand()*120,rand()*92,24,11,left+1,y+1,w,62);
-      c.globalAlpha=.81;c.drawImage(stamp,rand()*8,rand()*64,w,63,left+1,y+1,w,62);
-      c.globalAlpha=1;
-      c.fillStyle='#ffedc794';c.fillRect(left+1,y+1,w,1.3);c.fillRect(left+1,y+1,1,62);
-      c.fillStyle='#37291d4a';c.fillRect(left+w,y+1,1,62);c.fillRect(left+1,y+62,w,1.5);
-    }
-  }
-  for(let s=0;s<2;s++){
-    c.save();if(s){c.translate(1024,0);c.scale(-1,1)}
-    // Recessed drain between the linear luminaires and the walking lane.
-    c.fillStyle='#625e54';c.fillRect(195,0,13,768);
-    c.fillStyle='#292624';
-    for(let j=0;j<192;j++)c.fillRect(197,j*4,8,2.2);
-    c.fillStyle='#c89654';c.fillRect(206,0,1.5,768);
-    c.fillStyle='#281e18';c.fillRect(0,0,173,768);
-    const wood=['#9f653e','#985e39','#ab7149','#a56742','#af7755','#915638'];
-    for(let j=0;j<32;j++){
-      const y=j*24;
-      c.fillStyle=wood[Math.floor(rand()*wood.length)];c.fillRect(0,y+1,173,22.7);
-      c.drawImage(stamp,rand()*124,rand()*96,24,23,0,y+1,173,22.5);
-      c.fillStyle='#ffe2b25c';c.fillRect(0,y+1,173,1);
-      c.fillStyle='#170b0470';c.fillRect(0,y+22,173,1.5);
-      for(const x of [12,159])for(const dy of [6,17]){
-        c.fillStyle='#351e13';c.fillRect(x,y+dy,2.5,2.5);
-        c.fillStyle='#bfaa8a';c.fillRect(x+.4,y+dy,1.5,1.4);
-      }
-    }
-    const shade=c.createLinearGradient(0,0,262,0);
-    for(const [t,col] of [[0,'#1e1813ad'],[.15,'#38291e17'],[.51,'#32221600'],[.665,'#2a191467'],[.77,'#33281f55'],[1,'#32221600']] as const)shade.addColorStop(t,col);
-    c.fillStyle=shade;c.fillRect(0,0,262,768);c.restore();
-  }
-  const tex=new T.CanvasTexture(map as any);
-  tex.wrapT=T.RepeatWrapping;tex.repeat.y=8;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+  const tex=deckMap();
   const deck=new T.Mesh(new T.PlaneGeometry(9.56,span),new T.MeshStandardMaterial({map:tex,roughness:.78,metalness:.025}));
   deck.rotation.x=-Math.PI/2;deck.position.set(0,.058,mid);deck.receiveShadow=true;
   d.root.add(deck);

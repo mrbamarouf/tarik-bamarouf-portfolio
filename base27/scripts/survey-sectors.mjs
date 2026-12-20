@@ -1,8 +1,29 @@
+import { createHash } from "node:crypto";
+import {compileKits} from "./bake-districts.mjs";
 // Survey the same path and solid meshes as the live worker. No GL context,
 // texture transfers or image decoding are needed to measure the bounds.
 import { createServer } from "vite";
 import { writeFileSync, readFileSync } from "node:fs";
 import * as T from "three";
+// Source photos are compiled offline with Pillow. Verify their immutable
+// output before bundling, including in environments without native codecs.
+const brands=JSON.parse(readFileSync("src/components/city/brandAssets.json","utf8"));
+const sources=JSON.parse(readFileSync("scripts/storefront-sources.json","utf8"));
+const inventory=JSON.parse(readFileSync("PORTFOLIO_2027_INVENTORY.json","utf8"));
+if(Object.keys(brands).length!==inventory.projects.length)throw Error("Incomplete brand manifest");
+for(const {slug,walk,sign} of inventory.projects){
+  const asset=brands[slug],source=sources[slug];
+  if(!asset||asset.slug!==slug||asset.sign!=="/"+sign||asset.at!==walk.at||asset.side!==walk.side||
+    asset.day!==source.day||asset.night!==source.night||
+    (source.projection&&asset.height!==source.projection[2]-source.projection[1]))
+    throw Error("Run scripts/bake-exposures.py for "+slug);
+  for(const path of [asset.front,asset.frontMip,asset.dayMip,asset.nightMip]){
+    if(!path.startsWith("/walk/baked/"))continue;
+    const sum=createHash("sha256").update(readFileSync("public"+path)).digest("hex").slice(0,16);
+    if(!path.endsWith("-"+sum+".webp")||!path.startsWith("/walk/baked/"+slug+"-"))
+      throw Error("Invalid display texture: "+path);
+  }
+}
 const server = await createServer({
   configFile: false,
   resolve: { alias: { "@": process.cwd() + "/src" } },
@@ -12,6 +33,7 @@ const server = await createServer({
 const load = (name) => server.ssrLoadModule("/src/components/city/" + name + ".ts");
 try {
   const { plots, START, END, zoneAt,point } = await load("road3");
+  await compileKits(load);
   // Bake the exact Frenet samples used by road vertices and shoreline trim.
   const samples=Array.from({length:Math.floor(END+90)+1},(_,i)=>{
     const s=i-35,p=point(s),a=point(s-.1),b=point(s+.1);

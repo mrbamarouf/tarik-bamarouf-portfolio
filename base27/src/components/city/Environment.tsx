@@ -1,3 +1,4 @@
+import { artwork } from "./exposures5";
 import { useEffect, useRef, useState } from "react";
 import { startTide } from "./tide";
 import "./environment.css";
@@ -255,13 +256,13 @@ export function Environment({
 }: {
   page: string;
   night: boolean;
-  room?: number;
+  room?: string;
 }) {
   const place = places[page] ?? "pavilion";
   const url =
     room === undefined
       ? "/studio/" + place + (night ? "-night" : "-day") + ".webp"
-      : "/district/i" + room + (night ? "-night" : "") + ".webp";
+      : artwork(room)[night ? "night" : "day"];
   const [scene, set] = useState({ current: url, last: "" });
   const currentUrl = scene.current;
   useEffect(() => {

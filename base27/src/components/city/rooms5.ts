@@ -1,5 +1,5 @@
 import * as T from "three";
-import { rooms } from "./exposures5";
+import { artwork } from "./exposures5";
 
 // Project the rectilinear exposure into a real, open-fronted room. A ray
 // reaches the floor, ceiling, side or rear wall. Each texel is used
@@ -11,9 +11,8 @@ export function dressRoom(
   sea: boolean,
   night: { value: number },
 ) {
-  const [name, start, end, lens, depth] = rooms[id] ?? ["", 0, 1254, 6, 2.4];
-  const venue = name === "auditorium";
-  const pixels = venue ? 941 : 1254;
+  const {lens,depth,height:pixels}=artwork(id);
+  const venue=id==="ex-events-exhibitions";
   const focal = lens * 1.38;
   const half = 4.01,
     base = 0.144,
@@ -29,8 +28,8 @@ export function dressRoom(
     projector: number[] = [],
     indices: number[] = [];
   const ratio = venue ? 1 : Math.min(1, (2 * half) / rise / 2.9);
-  const mid = venue ? 0.5 : 1 - ((start + end) * 0.5) / pixels;
-  const span = venue ? 0.715 : (end - start - 14) / pixels;
+  const mid = .5;
+  const span = venue ? .715 : (pixels - 14) / pixels;
   const back = depth * 0.78;
   for (const z of [0, 0.48, back]) {
     const scale = 1 + z / focal;

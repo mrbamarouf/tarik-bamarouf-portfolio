@@ -67,7 +67,7 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
       : ar
         ? "العودة إلى المدينة"
         : "Back to the city";
-  const url = study.url && study.url !== "#" ? study.url : undefined;
+
   useLayoutEffect(() => {
     if (import.meta.env.DEV)
       (
@@ -277,11 +277,6 @@ export function Showroom({ tenant, visit, night, hash, layer, save, back, home }
         <p>{galleryCaption(study, language)}</p>
         <h3>{ar ? "الأعمال المنفذة" : "Scope of work"}</h3>
         <p>{study.details.services}</p>
-        {url && (
-          <a href={url} target="_blank" rel="noreferrer">
-            {ar ? "زيارة الموقع" : "Visit website"}
-          </a>
-        )}
         <a href={getWhatsappHref(language, study.name)} target="_blank" rel="noreferrer">
           {ar ? "ناقش مشروعك معي" : "Discuss your project"}
         </a>
