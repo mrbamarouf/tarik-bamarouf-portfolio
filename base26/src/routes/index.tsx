@@ -428,8 +428,12 @@ function Index() {
         ready = true;
         sync();
       });
-    }, {rootMargin:"280px 0px"});
-    prepare.observe(viewport);
+    }, {rootMargin:"0px"});
+    // The translated belt sits just below the opening fold. Do not let
+    // its eager images join load or compete with the hero and first fonts.
+    const watchBelt = () => { if (!disposed) prepare.observe(viewport); };
+    if (document.readyState === "complete") watchBelt();
+    else window.addEventListener("load", watchBelt, {once:true});
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       sync();
@@ -438,6 +442,7 @@ function Index() {
     document.addEventListener("visibilitychange", sync);
     return () => {
       disposed = true;
+      window.removeEventListener("load", watchBelt);
       prepare.disconnect();
       observer.disconnect();
       document.removeEventListener("visibilitychange", sync);
