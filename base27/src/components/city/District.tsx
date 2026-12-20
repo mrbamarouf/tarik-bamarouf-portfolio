@@ -293,6 +293,8 @@ export function District({
         // A watchdog retry can supersede the only reply with timings.
         // Diagnostics must never prevent presentation or release of the input slot.
         try {
+          // Keep recent re-entry measurements without growing the timeline indefinitely.
+          if (performance.getEntriesByName?.("city:ready").length >= 32) performance.clearMeasures("city:ready");
           performance.measure("city:ready", { start: started });
           for (const [name, { at, duration }] of Object.entries(timings ?? {})) {
             performance.clearMeasures("city:" + name);

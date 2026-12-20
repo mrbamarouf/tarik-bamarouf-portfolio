@@ -383,6 +383,8 @@ export function HouseWalk(props: Props) {
 
         if (document.activeElement === document.body) scroll.focus({ preventScroll: true });
         try {
+          // Keep recent re-entry measurements without growing the timeline indefinitely.
+          if (performance.getEntriesByName?.("house:ready").length >= 32) performance.clearMeasures("house:ready");
           performance.measure("house:ready", { start: started });
         } catch { /* Restricted User Timing must never block plaza-painted. */ }
         if(state.current.opening && !state.current.room)
