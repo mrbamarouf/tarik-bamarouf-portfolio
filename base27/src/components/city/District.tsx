@@ -1,3 +1,4 @@
+import { waitForNetwork } from "./networkRecovery";
 import { PendingAction } from "./PendingAction";
 import { coldStall, reduced, retireRenderer } from "./rendererPolicy";
 import { framePacing } from "./framePacing";
@@ -517,6 +518,8 @@ export function District({
     );
     async function connect(){
       const supported=eligible && await workerGraphics();
+      const reconnect = waitForNetwork();
+      if (reconnect) await reconnect;
       if(disposed)return;
       if(supported){
       try {

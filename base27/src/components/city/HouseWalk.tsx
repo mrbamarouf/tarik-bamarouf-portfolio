@@ -37,6 +37,7 @@ import { HouseContent } from "./HouseContent";
 import "./house.css";
 
 import { StorefrontHint, useStorefrontPointer } from "./Storefront";
+import { waitForNetwork } from "./networkRecovery";
 import { PendingAction } from "./PendingAction";
 import { coldStall, reduced, retireRenderer } from "./rendererPolicy";
 const destinationLabels = {
@@ -557,6 +558,8 @@ export function HouseWalk(props: Props) {
     );
     async function connect(){
       const supported=eligible && await workerGraphics();
+      const reconnect = waitForNetwork();
+      if (reconnect) await reconnect;
       if(disposed)return;
       if(supported){
       try {

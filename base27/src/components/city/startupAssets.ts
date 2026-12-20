@@ -1,3 +1,4 @@
+import { waitForNetwork } from "./networkRecovery";
 import pack from "./startupPack.json";
 import spatial from "./spatial.json";
 import hallPack from "./hallPack.json";
@@ -57,9 +58,20 @@ export async function readAsset<T>(url: string, read: (response: Response) => Pr
 }
 
 export async function retryAsset<T>(url:string,read:(response:Response)=>Promise<T>,signal?:AbortSignal):Promise<T> {
+  const reconnect = waitForNetwork();
+  if (reconnect) await reconnect;
   try { return await readAsset(url,read,signal); }
   catch(cause) {
     if(signal?.aborted)throw cause;
+    if (!reconnect) {
+      const back = waitForNetwork();
+      if (back) await back;
+      else if (cause instanceof TypeError) {
+        // A failing fetch can precede navigator.onLine changing. Avoid
+        // spending the one retry in the same short radio handover.
+        await new Promise(resolve => setTimeout(resolve, 400));
+      }
+    }
     const fallback=(spatial.alternates as Record<string,string>)[url];
     return readAsset(fallback ?? url,read,signal,!fallback);
   }

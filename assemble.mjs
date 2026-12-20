@@ -67,7 +67,20 @@ const warm=`function warm(w,url,index){
  port.onmessage=()=>stop.abort();
  (async()=>{
   try{
-   const response=await fetch(url,{signal:stop.signal,priority:"low"});
+   const read=()=>fetch(url,{signal:stop.signal,priority:"low"});
+   let response;
+   try{response=await read()}catch(e){
+     // A network change can reach the document before a new worker.
+     // Keep the pack intact rather than retrying all its members at once.
+     if(navigator.onLine!==false||stop.signal.aborted)throw e;
+     await new Promise(resolve=>{
+       const done=()=>{clearTimeout(expiry);removeEventListener("online",done);stop.signal.removeEventListener("abort",done);resolve()};
+       const expiry=setTimeout(done,3500);
+       addEventListener("online",done);stop.signal.addEventListener("abort",done)
+     });
+     if(navigator.onLine===false||stop.signal.aborted)throw e;
+     response=await read()
+   }
    if(!response.ok||!response.body)return;
    const reader=response.body.getReader();
    for(;;){const {value,done}=await reader.read();if(done)break;reset();port.postMessage(value,[value.buffer])}
@@ -133,7 +146,6 @@ const earlyWorker=`<script>(async()=>{try{
  w.onerror=release;
  if(location.hash==="#city"){
   warm(w,${JSON.stringify(cityPack)});
-  window.__completeOpening?.(w)
  }
  setTimeout(release,15000)
 }catch{}})()</script>`;

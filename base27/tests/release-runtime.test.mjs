@@ -35,3 +35,25 @@ for(const n of [3,16])test("deferred partial uploads preserve each pending scala
  a.clearUpdateRanges();invalidateSpan(a,17,18);
  assert.deepEqual(a.updateRanges,[{start:17*n,count:n}]);
 });
+
+import { waitForNetwork } from "../src/components/city/networkRecovery.ts";
+test("a transient outage shares a recovery window and leaves no listener", t => {
+ const target = new EventTarget();
+ const nav = Object.getOwnPropertyDescriptor(globalThis,"navigator");
+ const original = [globalThis.addEventListener,globalThis.removeEventListener];
+ t.after(()=>{
+   Object.defineProperty(globalThis,"navigator",nav);
+   [globalThis.addEventListener,globalThis.removeEventListener]=original;
+ });
+ Object.defineProperty(globalThis,"navigator",{configurable:true,value:{onLine:true}});
+ globalThis.addEventListener=target.addEventListener.bind(target);
+ globalThis.removeEventListener=target.removeEventListener.bind(target);
+ assert.equal(waitForNetwork(),undefined);
+ navigator.onLine=false;
+ const a=waitForNetwork();
+ assert(a instanceof Promise);
+ assert.equal(waitForNetwork(),a);
+ navigator.onLine=true;
+ target.dispatchEvent(new Event("online"));
+ return a.then(()=>assert.equal(waitForNetwork(),undefined));
+});
