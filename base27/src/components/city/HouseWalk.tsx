@@ -57,6 +57,8 @@ type Props = {
   initialRoom?: HouseRoom;
   cityJourney: boolean;
   cityReady: boolean;
+  cityFailed: boolean;
+  retryCity: () => void;
   openWork: () => void;
   startCity: () => void;
   finishCity: () => void;
@@ -969,10 +971,11 @@ export function HouseWalk(props: Props) {
             ) : (
               <div className="house-transition" role="status">
                 {cityJourney && position >= 19.94 && !cityReady
-                  ? ar
+                  ? props.cityFailed ? (ar ? "تعذّر تشغيل المدينة" : "The city could not start") : ar
                     ? "جارٍ تجهيز المدينة"
                     : "Preparing the city"
                   : ""}
+                {cityJourney && position >= 19.94 && props.cityFailed && <button onClick={props.retryCity}>{ar?"إعادة تشغيل المدينة":"Retry the city"}</button>}
                 {cityJourney && position >= 19.94 && !cityReady && <PendingAction
                   label={ar ? "عرض الأعمال الآن" : "View projects now"}
                   choose={() => { cancelCity(); props.openWork(); }} />}

@@ -27,7 +27,7 @@ export function PendingAction({ root, label, choose }: {
     e.stopPropagation();
     if (!root?.current?.querySelector("canvas[data-fitted]")) choose();
   }} style={root ? {
-    position: "absolute", top: "calc(50% + 28px)", pointerEvents: "auto", minHeight: 44,
+    position: "absolute", top: "calc(50% + 46px)", pointerEvents: "auto", minHeight: 44,
     padding: "9px 18px", border: "1px solid #f0c68a78", borderRadius: 28, background: "#152020f2",
     color: "#fff2db", fontSize: 14, whiteSpace: "nowrap", lineHeight: 1.4
   } : undefined}>{label}</button>;

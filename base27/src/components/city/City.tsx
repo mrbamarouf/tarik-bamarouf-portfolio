@@ -69,6 +69,8 @@ export function City() {
     [night, light] = useState(() => nightFor("auto")),
     [cityJourney, prepareCity] = useState(false),
     [classicJourney, prepareClassic] = useState(false),
+    [cityFailed, setCityFailed] = useState(false),
+    [cityAttempt, retryCity] = useState(0),
     [cityReady, cityPrepared] = useState(false),
     [plazaRequest, requestPlaza] = useState(0);
   const houseLive=useRef(0);
@@ -183,7 +185,7 @@ export function City() {
     });
     history.flush();
   }
-  const startCity=useCallback(()=>{window.dispatchEvent(new Event("city-approach"));show(false);prepareClassic(false);prepareCity(true);},[]);
+  const startCity=useCallback(()=>{setCityFailed(false);window.dispatchEvent(new Event("city-approach"));show(false);prepareClassic(false);prepareCity(true);},[]);
   useEffect(()=>{
     if(!ready||!showHouse||opening||housePage||!classicJourney)return;
     const link=document.createElement("link");
@@ -207,7 +209,10 @@ export function City() {
   useLayoutEffect(()=>{
     if(!cityJourney||!showHouse||!ready)return;
     const el=shell.current!;
-    const check=()=>cityPrepared(Boolean(el.querySelector('.walk:not(.house-walk) canvas[data-fitted="true"][data-aligned], .walk.accessible-city:not(.house-fallback)')));
+    const check=()=>{
+      cityPrepared(Boolean(el.querySelector('.walk:not(.house-walk) canvas[data-fitted="true"][data-aligned]')));
+      setCityFailed(Boolean(el.querySelector('.walk.accessible-city:not(.house-fallback)')));
+    };
     const observer=new MutationObserver(check);observer.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:["data-fitted","data-aligned"]});check();return()=>observer.disconnect();
   },[cityJourney,showHouse,ready,housePage]);
   function layer(name: string) {
@@ -332,7 +337,7 @@ export function City() {
         <Suspense fallback={null}><District
           throughGate={showHouse} active={home || cityJourney}
           tracing={opening && !drawn}
-          key={anchor.startsWith("door-") ? anchor : "walk"}
+          key={anchor.startsWith("door-") ? anchor : "walk"+cityAttempt}
           language={language}
           night={night}
           visit={showHouse?{}:visit}
@@ -343,7 +348,7 @@ export function City() {
       )}
       {ready&&showHouse&&<HouseWalk openWork={() => go("/work")}
         night={night} opening={opening} active={true} room={housePage} initialRoom={housePage}
-        cityJourney={cityJourney} classicJourney={classicJourney} startClassic={startClassic} finishClassic={finishClassic} cityReady={cityReady} startCity={startCity} finishCity={finishCity} cancelCity={cancelCity}
+        cityJourney={cityJourney} classicJourney={classicJourney} startClassic={startClassic} finishClassic={finishClassic} cityReady={cityReady} cityFailed={cityFailed} retryCity={()=>{setCityFailed(false);retryCity(n=>n+1)}} startCity={startCity} finishCity={finishCity} cancelCity={cancelCity}
         goRoom={room=>go(roomPaths[room])} leaveRoom={()=>{history.replace(publicUrl("/"),{});history.flush();}} arrival={returnArrival} dismiss={dismiss} live={houseLive} plazaRequest={plazaRequest}
       />}
       {home || housePage ? null : work ? (

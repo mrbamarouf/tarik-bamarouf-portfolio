@@ -54,7 +54,7 @@ type Timings = Record<string, { at: number; duration: number }>;
 type RenderStats = { refinedTextures?: number; geometries:number; textures:number; programs:number; calls:number; triangles:number; pixels:number };
 type PaintedView = { weather?: WeatherState; stats?: RenderStats; doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
 export type WalkResult = PaintedView & { ready: true };
-export type WalkReply = Partial<WalkResult> & { serial?:number; generation?:number; context?: "lost" | "restored"; progress?: boolean; wake?: boolean; initialized?: boolean; error?: string };
+export type WalkReply = Partial<WalkResult> & { serial?:number; generation?:number; context?: "lost" | "restored"; phase?: "link" | "reflection" | "draw" | "submitted"; progress?: boolean; wake?: boolean; initialized?: boolean; error?: string };
 
 export function createWalk(
   canvas: HTMLCanvasElement | OffscreenCanvas,
@@ -64,6 +64,7 @@ export function createWalk(
   brands: DirectoryBrand[],
   initialDistance = START,
   progress?:()=>void,
+  milestone?:(phase:NonNullable<WalkReply["phase"]>)=>void,
 ) {
   const start = performance.now();
   const timings: Timings = {};
@@ -286,17 +287,21 @@ export function createWalk(
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const submitted: { sync: WebGLSync; at: number }[] = [];
   let track = typeof gl.fenceSync === "function";
+  // Keep a second slot only for a GPU that has recently kept up.
+  // A slow context must drain before another expensive pass is submitted.
+  let allowOverlap = false;
   function canDraw(moving: boolean, now: number) {
     while (submitted.length) {
       const { sync, at } = submitted[0];
       const state = gl.clientWaitSync(sync, 0, 0);
-      if(firstPaint && state===gl.TIMEOUT_EXPIRED && now-at>4500)throw Error("First GPU frame did not complete");
-      if (state === gl.TIMEOUT_EXPIRED && (firstPaint || now - at < 2400))
-        return submitted.length < (moving ? 2 : 1);
-      if (state===gl.TIMEOUT_EXPIRED && now-at>=2400 && !firstPaint) {
-        if(gl.isContextLost() || now-at>4500) throw Error("GPU stopped completing frames");
-        return false;
+      const age=now-at;
+      if (state===gl.TIMEOUT_EXPIRED) {
+        if(gl.isContextLost()) throw Error("City graphics context lost");
+        if(age>10000) throw Error(firstPaint ? "First GPU frame did not complete" : "GPU stopped completing frames");
+        if(age>34) allowOverlap=false;
+        return !firstPaint && moving && allowOverlap && submitted.length===1;
       }
+      allowOverlap=age<=34 && state!==gl.WAIT_FAILED;
       if (state === gl.WAIT_FAILED) {
         if (gl.isContextLost()) throw Error("City graphics context lost");
         // A failed wait is not evidence of completion. Only synchronise on
@@ -511,6 +516,7 @@ export function createWalk(
           batches.cull(args[0],args[2]);
         };
         progress?.();
+        milestone?.("link");
         const compileStart = performance.now();
         if (!parallelShaders) {
           prepared = true;
@@ -526,7 +532,7 @@ export function createWalk(
         // not change targets until its first compile has finished.
         const sector=programSet(scene,true);
         void renderer.compileAsync(sector,lens,scene).then(async () => {
-          if (stopped || prepared || !opening || lit) return;
+          if (stopped || prepared || !opening) return;
           progress?.();
           const mirrorStart=performance.now();
           await stone.compile(lens,sector);
@@ -658,9 +664,11 @@ export function createWalk(
     }
     // Build both variants (offscreen reflection and canvas) before accepting input.
     renderer.info.reset();
+    if(firstFrame)milestone?.("reflection");
     const captureStart=firstFrame?performance.now():0;
     if (!(p as any).inGallery && !(p.s>264 && p.s<289 && p.eye<4.95 && Math.cos(p.yaw-.663225115)<.63 && Math.sin(p.yaw-.663225115)<-.8)) stone.update(lens, night, moving,weather.wet);
     if(firstFrame)timings.firstReflection=interval(captureStart);
+    if(firstFrame)milestone?.("draw");
     renderer.render(scene, lens);
     sweepCanvases();
     if (gl.isContextLost()) return;
@@ -671,6 +679,7 @@ export function createWalk(
         gl.flush();
       } else track = false;
     }
+    if(firstFrame)milestone?.("submitted");
     const statsAt=performance.now();
     let stats:RenderStats|undefined;
     if(statsAt-lastStatsAt>=1000){
@@ -751,6 +760,7 @@ export function createWalk(
     // Three restores the GL backend before this callback. Reuse CPU scene
     // objects and decoded images. Sync objects belong to the lost context.
     submitted.length=0;
+    allowOverlap=false;
     firstPaint=undefined;
     gpuReady=false;
     track=typeof gl.fenceSync==="function";

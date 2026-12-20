@@ -24,7 +24,7 @@ self.onmessage = ({ data }: MessageEvent<Start | WalkFrame | Warm>) => {
     } else if ("canvas" in data) {
       const { canvas, sites, touch, brands, initialDistance } = data;
       if(initialDistance===START)warmStartupAssets(progress);
-      engine = createWalk(canvas, sites, touch, () => reply({ wake: true }), brands, initialDistance, progress);
+      engine = createWalk(canvas, sites, touch, () => reply({ wake: true }), brands, initialDistance, progress, phase => reply({phase,generation}));
       canvas.addEventListener("webglcontextlost", event=>{
         event.preventDefault();lost=true;
         reply({context:"lost",generation:++generation});

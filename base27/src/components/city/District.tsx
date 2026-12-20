@@ -96,6 +96,7 @@ export function District({
   const failures=useRef(0);
 
   const [fallback, fallbackToList] = useState(false);
+  const [failed, setFailed] = useState(false);
   const ar = language === "ar";
   useLayoutEffect(() => {
     // Restore the last frame the visitor actually saw. An inert scroller can
@@ -107,7 +108,7 @@ export function District({
     else cancelThunder();
   }, [night, active, tracing, live]);
   useLayoutEffect(() => {
-    if (fallback) return;
+    if (fallback || failed) return;
     const scroll = road.current!;
     const stage = scroll.querySelector<HTMLElement>(".viewport")!;
     const canvas = stage.querySelector("canvas")!;
@@ -184,6 +185,7 @@ export function District({
       disposed = false,
       focus = initial.current.focus;
     let recovering=false, initialized=false;
+    let phase: WalkReply["phase"];
     let pendingMs=0, activeTime=0, lastCheck=performance.now();
     let w = 0,
       h = 0;
@@ -216,17 +218,18 @@ export function District({
       if(fitted)initial.current={...initial.current,...live.current};
       retireRenderer(worker);
       worker=undefined;
-      if (!fitted && coldStall(error)) { fallbackToList(true); return; }
+      if (!fitted && coldStall(error)) { setFailed(true); return; }
       if (fitted && activeTime - firstVisible > 30000) failures.current = 0;
       if(++failures.current<=(fitted?3:2)){
         const main=attempt.main||!initialized||failures.current>1;
         setAttempt(previous=>({id:previous.id+1,main}));
-      }else fallbackToList(true);
+      }else setFailed(true);
     }
     let retryContext=0,serial=0,resent=false;
     let firstVisible = Infinity;
     let generation=0, suspended=false, hasPresented=false;
     function invalidateContext() {
+      phase=undefined;
       suspended=true;
       pending=undefined;
       queued=resent=false;
@@ -277,7 +280,7 @@ export function District({
       // A delayed main-thread timer is not proof of a dead worker. Count
       // only visible polling intervals and reset on actual worker progress.
       pendingMs = worker && (!initialized || pending) ? pendingMs + step : 0;
-      if(worker && initialized && pending && pendingMs>500 && !resent){
+      if(worker && initialized && pending && pendingMs>500 && !resent && (hasPresented || !phase || phase==="submitted")){
         // Resubmit one current pose after a missing reply. A late reply to
         // the old frame must never release the new frame's input slot.
         const elapsed=pendingMs;
@@ -285,7 +288,11 @@ export function District({
         moved();
         pendingMs=elapsed;
       }
-      if(worker && pendingMs>(hasPresented ? 4500 : 7500)){
+      // A cold shader link or first shadow pass can synchronously occupy the
+      // worker. Only an explicit pipeline milestone earns a longer budget.
+      // A silent bootstrap still expires at 7.5s, and the 30s cap always wins.
+      const budget=hasPresented ? (activeTime-firstVisible<15000 ? 10000 : 4500) : phase ? 15000 : 7500;
+      if(worker && pendingMs>budget){
         fail(new Error(initialized?"Worker frame acknowledgement timed out":"Worker initialization timed out"));return;
       }
       if(!canvas.dataset.fitted&&(silentMs>(attempt.main?12500:15000)||activeTime>30000))
@@ -547,6 +554,14 @@ export function District({
             return;
           }
           if (data.error) {fail(data.error);return;}
+          if(data.phase){
+            if(!hasPresented && !suspended && data.generation===generation && phase!==data.phase){
+              phase=data.phase;
+              pendingMs=0;
+              progress();
+            }
+            return;
+          }
           if(data.progress){pendingMs=0;progress();return;}
           if(data.initialized){initialized=true;pendingMs=0;queue();return;}
           if (data.wake) {
@@ -606,13 +621,25 @@ export function District({
       if(engine)engine.destroy();
       else if(attempt.main||!initialized)cancelStartupAssets();
     };
-  }, [live, fallback, attempt]);
+  }, [live, fallback, failed, attempt]);
+  if (failed && !fallback) return (
+    <div className="walk accessible-city" data-city-failed="" dir={ar?"rtl":"ltr"} inert={!active||throughGate}>
+      <p role="alert" style={{textAlign:"center",marginTop:"22dvh"}}>{ar?"تعذّر تشغيل المدينة":"The city could not start"}</p>
+      <button className="retry-city" onClick={()=>{
+        failures.current=0;
+        setAttempt(previous=>({id:previous.id+1,main:false}));
+        setFailed(false);
+      }}>{ar?"إعادة تشغيل المدينة":"Retry the city"}</button>
+      <button className="retry-city" onClick={()=>fallbackToList(true)}>{ar?"عرض الأعمال":"View projects"}</button>
+    </div>
+  );
   if (fallback)
     return (
       <div className="walk accessible-city" dir={ar ? "rtl" : "ltr"} inert={!active}>
         <button className="retry-city" onClick={()=>{
           failures.current=0;
           setAttempt(previous=>({id:previous.id+1,main:false}));
+          setFailed(false);
           fallbackToList(false);
         }}>{ar?"إعادة تشغيل المدينة":"Retry the city"}</button>
         <section aria-label={ar ? "الأعمال" : "Work"}>
