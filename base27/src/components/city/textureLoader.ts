@@ -87,12 +87,26 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
   // compressed source once per detail manager, not three decoded RGBA sheets.
   // Also coalesce concurrent requests when a user reverses rapidly.
   const sources=new Map<string,Promise<Blob>>();
+  // Keep only the current and neighbouring compressed sheets. Pending reads
+  // still coalesce, and a decoding consumer owns its Blob independently.
+  const resident = new Set<string>();
+  function retain(url: string) {
+    resident.delete(url);
+    resident.add(url);
+    if (resident.size > 3) {
+      const oldest = resident.values().next().value!;
+      resident.delete(oldest);
+      sources.delete(oldest);
+    }
+  }
   function roomSource(url:string,signal:AbortSignal) {
     const existing=sources.get(url);
-    if(existing)return existing;
+    if(existing){if(resident.has(url)) retain(url);return existing;}
     const job=retryAsset(url,r=>r.blob(),signal);
     sources.set(url,job);
-    void job.catch(()=>{if(sources.get(url)===job)sources.delete(url)});
+    void job.then(() => {
+      if (!signal.aborted && sources.get(url) === job) retain(url);
+    }, () => { if (sources.get(url) === job) sources.delete(url); });
     return job;
   }
   return {
@@ -115,6 +129,7 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
         const close=(image:unknown)=>{if(typeof ImageBitmap!=="undefined"&&image instanceof ImageBitmap)image.close()};
         async function decode(response: Response|Blob, measure = true):Promise<Decoded> {
           const blob = response instanceof Blob ? response : await response.blob();
+          if(signal.aborted || disposed) throw new DOMException("Aborted","AbortError");
           const fetched = performance.now();
           let image:Decoded|undefined;
           if(typeof createImageBitmap==="function"){
@@ -126,16 +141,20 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
                 // Native-resolution subimage, including bleed. WebKit without
                 // the cropping overload can still use the complete source.
                 const decodeFull=()=>createImageBitmap(blob,options);
-                const decoding=band
-                  ? createImageBitmap(blob,0,band.top,1254,band.height,options).catch(decodeFull)
-                  : decodeFull();
+                const decoding=Promise.resolve().then(async () => {
+                  if (band) {
+                    try { return await createImageBitmap(blob,0,band.top,1254,band.height,options); }
+                    catch (cause) { if (signal.aborted || disposed || expired) throw cause; }
+                  }
+                  return decodeFull();
+                });
                 decoding.then(bitmap=>{
                   clearTimeout(timeout);
                   if(expired||signal.aborted){bitmap.close();if(!expired)reject(new DOMException("Aborted","AbortError"));}
                   else resolve(bitmap);
                 },cause=>{clearTimeout(timeout);reject(cause)});
               });
-            }catch(cause){if(typeof document==="undefined")throw cause;}
+            }catch(cause){if(signal.aborted || disposed || typeof document==="undefined")throw cause;}
           }
           if(!image){
             const source=URL.createObjectURL(blob);
@@ -149,8 +168,10 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
             }finally{URL.revokeObjectURL(source);}
           }
           if (measureStartup && measure) {
-            performance.measure("city:asset-transfer", {start:transfer,end:fetched});
-            performance.measure("city:asset-decode", {start:fetched,end:performance.now()});
+            try {
+              performance.measure("city:asset-transfer", {start:transfer,end:fetched});
+              performance.measure("city:asset-decode", {start:fetched,end:performance.now()});
+            } catch { /* Timing is optional, never retry a successful decode. */ }
           }
           return image;
         }
@@ -161,7 +182,7 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
             const source=roomSource(url,signal);
             try{return {image:await decode(await source),preview:false}}
             catch(error){
-              if(sources.get(url)===source)sources.delete(url);
+              if(sources.get(url)===source){sources.delete(url);resident.delete(url);}
               if(signal.aborted)throw error;
               const image=await retryAsset(url,r=>decode(r),signal);
               return {image,preview:false};

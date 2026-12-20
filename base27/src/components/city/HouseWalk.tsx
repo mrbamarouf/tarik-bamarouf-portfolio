@@ -382,7 +382,9 @@ export function HouseWalk(props: Props) {
         setLoaded(true);
 
         if (document.activeElement === document.body) scroll.focus({ preventScroll: true });
-        performance.measure("house:ready", { start: started });
+        try {
+          performance.measure("house:ready", { start: started });
+        } catch { /* Restricted User Timing must never block plaza-painted. */ }
         if(state.current.opening && !state.current.room)
           window.dispatchEvent(new Event("plaza-painted"));
         // Repaint after the compositing boundary; a stationary first scene

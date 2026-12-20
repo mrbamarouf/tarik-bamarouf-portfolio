@@ -14,7 +14,7 @@ import { houseRoom, type HouseRoom } from "./houseRoute";
 import { crossing, remember } from "./crossing";
 import { roomSetting } from "./roomSetting";
 import { imagesOf, localized } from "./collection";
-import { prepareGallery, useGalleryIntent } from "./galleryFlow";
+import { prepareGallery } from "./galleryFlow";
 import { Showroom } from "./Showroom";
 import { initialMode, saveMode, nightFor, type LightMode } from "./sun";
 import { bySlug, type Visit } from "./route";
@@ -205,7 +205,7 @@ export function City() {
     prepareCity(false);cityPrepared(false);houseLive.current=0;
   },[base,history]);
   useLayoutEffect(()=>{
-    if(!showHouse||!ready)return;
+    if(!cityJourney||!showHouse||!ready)return;
     const el=shell.current!;
     const check=()=>cityPrepared(Boolean(el.querySelector('.walk:not(.house-walk) canvas[data-fitted="true"][data-aligned], .walk.accessible-city:not(.house-fallback)')));
     const observer=new MutationObserver(check);observer.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:["data-fitted","data-aligned"]});check();return()=>observer.disconnect();
@@ -269,8 +269,23 @@ export function City() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  useGalleryIntent(shell);
   const enter = (slug: string) => {
+    // The same committed visit handles keyboard, tap and pointer. A drag
+    // that happens to start over a storefront must not decode its gallery.
+    const tenant = bySlug(slug);
+    if (tenant) {
+      const scene = roomSetting(tenant.entry, night);
+      const image = new Image();
+      image.decoding = "async";
+      image.src = matchMedia("(orientation: portrait), (max-width: 670px)").matches
+        ? scene.portrait
+        : scene.landscape;
+      image.decode?.().catch(() => {});
+      // Match the viewer's responsive source selection. Load only on real
+      // intent so a pass along the street never downloads every gallery.
+      const hero=imagesOf(localized(tenant.entry,language))[0];
+      if(hero)prepareGallery(hero.image);
+    }
     remember(
       shell.current?.querySelector(
         '[data-door="' + slug + '"] ' + (slug === "sip" ? ".tin" : ".plaque img"),
@@ -297,24 +312,6 @@ export function City() {
         }
       }}
       onTouchStartCapture={opening ? dismiss : undefined}
-      onPointerDownCapture={(e) => {
-        if (opening || !e.isPrimary) return;
-        const target = (e.target as Element).closest<HTMLElement>("[data-card],[data-door]");
-        if (!target) return;
-        const tenant = bySlug(target.dataset.door || target.dataset.card || "");
-        if (!tenant) return;
-        const scene = roomSetting(tenant.entry, night);
-        const image = new Image();
-        image.decoding = "async";
-        image.src = matchMedia("(orientation: portrait), (max-width: 670px)").matches
-          ? scene.portrait
-          : scene.landscape;
-        image.decode().catch(() => {});
-        // Match the viewer's responsive source selection. Load only on real
-        // intent so a pass along the street never downloads every gallery.
-        const hero=imagesOf(localized(tenant.entry,language))[0];
-        if(hero)prepareGallery(hero.image);
-      }}
       onClickCapture={(e) => {
         if (opening) {
           dismiss();

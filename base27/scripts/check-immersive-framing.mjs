@@ -22,7 +22,13 @@ test("measure solid instanced geometry; transparent light and ground decal never
   const shot=frameStorefronts(camera(203,w,h),[bounds],w,h);
   assert.equal(shot.framing.slug,"sip");
   const b=shot.framing.bounds;
-  assert(b.left>=w*.05&&b.right<=w*.95&&b.top>=h*.1&&b.bottom<=h*.9);
+  if(w<h) assert(b.left>=w*.05&&b.right<=w*.95&&b.top>=h*.1&&b.bottom<=h*.9);
+  else {
+    // Landscape turns the head while retaining the original position and fixed lens.
+    const base=camera(203,w,h);
+    for(const k of ["x","z","eye","focal"]) assert.equal(shot.pose[k],base[k]);
+    assert(b.left<w/2 && b.right>w/2 && b.top<h/2 && b.bottom>h/2);
+  }
   const poses=[202,203,204].map(s=>frameStorefronts(camera(s,w,h),[bounds],w,h).pose);
   assert(Math.abs(poses[2].yaw-poses[0].yaw)<.4);
   assert.deepEqual(frameStorefronts(camera(203,w,h),[bounds],w,h),shot);

@@ -157,7 +157,7 @@ export function createHouse(
       }
       gl.deleteSync(fence);
       fence = null;
-      if (signal === gl.WAIT_FAILED) throw Error("House GPU did not complete the first frame");
+      if (signal === gl.WAIT_FAILED || gl.isContextLost()) throw Error("House GPU did not complete the first frame");
     }
     const result = held;
     held = undefined;
@@ -194,15 +194,19 @@ export function createHouse(
     const houseJourney = destination === "house";
     const sheltered = houseJourney && s >= 35;
     const pose = houseCamera(s, w, h, destination, frame.visit, frame.plaza, frame.shortcut, frame.desktop);
-    if (width !== w || height !== h) {
+    const resized = width !== w || height !== h;
+    if (resized) {
       width = w;
       height = h;
       const pixel = Math.min(frame.dpr || 1, 2.5, Math.sqrt((w < h ? 1.8e6 : 3.6e6) / (w * h)));
       renderer.setDrawingBufferSize(w, h, pixel);
       camera.aspect = w / h;
     }
-    camera.fov = (2 * Math.atan(h / (2 * pose.focal)) * 180) / Math.PI;
-    camera.updateProjectionMatrix();
+    const fov = (2 * Math.atan(h / (2 * pose.focal)) * 180) / Math.PI;
+    if (resized || fov !== camera.fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
     camera.position.set(pose.x, pose.eye, pose.z);
     camera.rotation.set(pose.pitch, -pose.yaw, 0, "YXZ");
     camera.updateMatrixWorld();
@@ -352,6 +356,9 @@ export function createHouse(
           return {};
         }
       }
+      // A failed fence allocation is not proof of a painted frame.
+      gl.finish();
+      if (gl.isContextLost()) throw Error("House context lost on first draw");
       first = false;
       response.time = performance.now() - start;
     }

@@ -98,6 +98,7 @@ export function residency(
     pinned?: boolean;
   };
   const pages = new Map<string, Page>();
+  let horizon = 0;
   let lastUpload = 0;
   let busy = 0,
     stopped = false,
@@ -203,7 +204,7 @@ export function residency(
         const gap = at - s;
         // Do not oscillate the prefetch radius as a page crosses the soft
         // memory ceiling. A predicted address must also fit the reverse buffer.
-        const predicted = Math.min(62, Math.max(-48, velocity * streamHorizon()));
+        const predicted = Math.min(62, Math.max(-48, velocity * horizon));
         const cost = Math.min(Math.abs(gap - 6), Math.abs(gap - predicted - 6) + 13);
         const markUrl = limited ? stock.compact : stock.face;
         // The longest shop visibility range is 185 m ahead and 21 m back.
@@ -248,6 +249,7 @@ export function residency(
     address,
     begin() {
       frame++;
+      horizon = streamHorizon();
       for (const p of pages.values()) p.priority = Infinity;
     },
     get pendingUpload(){return queue.length>0;},
@@ -275,11 +277,16 @@ export function residency(
         wake();
       }
       if (bytes > allowance) {
-        for (const p of [...pages.values()].sort((a, b) => a.last - b.last)) {
-          if (bytes <= allowance) break;
-          if (!p.bytes || frame - p.last < 16 || p.loading) continue;
-          // Never evict a bound full-resolution sign just to meet the budget.
-          if(p.logo && p.pinned)continue;
+        // Usually the excess is pinned visible signage. Do not allocate
+        // and sort the entire address book on every camera frame.
+        while (bytes > allowance) {
+          let p: Page | undefined;
+          for (const candidate of pages.values()) {
+            if (!candidate.bytes || frame - candidate.last < 16 || candidate.loading ||
+                (candidate.logo && candidate.pinned)) continue;
+            if (!p || candidate.last < p.last) p = candidate;
+          }
+          if (!p) break;
           p.texture?.dispose();
           p.texture = undefined;
           p.start = undefined;

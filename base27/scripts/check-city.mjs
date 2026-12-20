@@ -1,3 +1,4 @@
+import { storefrontSurvey } from "./storefront-survey.mjs";
 // node --test scripts/check-city.mjs
 import { gunzipSync } from "node:zlib";
 import { after, test } from "node:test";
@@ -27,11 +28,22 @@ const { tenants, plots, camera, project, START, END, zoneAt, facade, interior } 
   await server.ssrLoadModule("/src/components/city/route.ts");
 const { motifs } = await server.ssrLoadModule("/src/components/city/motifs.ts");
 after(() => server.close());
+const { kayanStudy } = await server.ssrLoadModule("/src/components/city/kayanData.ts");
+const { isStorefront, operators, venues } = await server.ssrLoadModule("/src/components/city/Blocks.ts");
+const { districts } = await server.ssrLoadModule("/src/components/city/road3.ts");
+const { roomSetting } = await server.ssrLoadModule("/src/components/city/roomSetting.ts");
+const port = kayanStudy("en").slug;
+// The three legacy photo plates and atlas predate the independent pier.
+const onPlates = entrances.filter(e => e.slug !== port);
+function file(url) {
+  const name = decodeURIComponent(url.split("?")[0]).slice(1);
+  return name.startsWith("src/") ? name : "public/" + name;
+}
 
 test("every project has a unique accessible door and the original ordered files in both languages", () => {
   assert.deepEqual(
     entrances.map((e) => e.slug).sort(),
-    portfolioProjects.map((e) => e.slug).sort(),
+    [...portfolioProjects.map((e) => e.slug), port].sort(),
   );
   assert.equal(new Set(stops.map((s) => s.x + "," + s.z)).size, entrances.length);
   assert.equal(new Set(entrances.map((e) => e.order)).size, entrances.length);
@@ -42,7 +54,7 @@ test("every project has a unique accessible door and the original ordered files 
     if (!gallery.includes(entry.study.image)) gallery.unshift(entry.study.image);
     for (const src of [entry.logo, ...gallery]) {
       assert(
-        src.startsWith("data:") || existsSync(resolve("." + decodeURI(src.split("?")[0]))),
+        src.startsWith("data:") || existsSync(resolve(file(src))),
         src,
       );
     }
@@ -68,7 +80,7 @@ test("production image deduplication retains the full localized chapter list", (
           .update(
             url.startsWith("data:")
               ? url
-              : readFileSync(resolve("." + decodeURI(url.split("?")[0]))),
+              : readFileSync(resolve(file(url))),
           )
           .digest("hex");
       const bundled = {
@@ -154,7 +166,9 @@ test("every district view, room, editorial scene and light exposure has its own 
   const names = ["sea-day", "sea-night", "bay-day", "bay-night", "coast-day", "coast-night"];
   for (const [i, entry] of entrances.entries()) {
     assert.equal(entry.order, i);
-    names.push("e" + i + "-day", "e" + i + "-night", "i" + i, "i" + i + "-night");
+    if (entry.slug === port) names.push("../kayan/hero", "../kayan/hero-mobile");
+    else names.push("e" + i + "-day", "e" + i + "-night");
+    names.push("i" + i, "i" + i + "-night");
   }
   for (let i = 0; i < 12; i++) names.push("p" + i);
   const hashes = new Set();
@@ -169,7 +183,7 @@ test("every district view, room, editorial scene and light exposure has its own 
 
 test("the work index and day/night backgrounds use distinct WebPs and the approved signature", () => {
   const sources = [
-    ...entrances.map(({ slug }) => "bands/" + slug),
+    ...entrances.map(({ slug }) => slug === port ? "../../public/kayan/hero" : "bands/" + slug),
     ...["atelier", "pavilion", "showroom", "terrace"].flatMap((place) =>
       ["day", "night"].map((mode) => "../../public/studio/" + place + "-" + mode),
     ),
@@ -265,7 +279,7 @@ test("the release inventory matches every bilingual route, original mark and ord
       record.website,
       entry.study.url && entry.study.url !== "#" ? entry.study.url : null,
     );
-    const path = (url) => decodeURIComponent(url.split("?")[0]).slice(1);
+    const path = file;
     assert.equal(record.logo, path(entry.logo));
     assert.deepEqual(record.crop, entry.crop);
     assert.deepEqual(
@@ -294,10 +308,10 @@ test("all three camera surveys have separated hit areas and a corresponding door
   const { sites, plates, footprint, fascia, signSrc } = await server.ssrLoadModule(
     "/src/components/city/plots.ts",
   );
-  assert.deepEqual(Object.keys(sites).sort(), entrances.map((e) => e.slug).sort());
+  assert.deepEqual(Object.keys(sites).sort(), onPlates.map((e) => e.slug).sort());
   for (const [cameraIndex, camera] of Object.keys(plates).entries()) {
     const stops = [];
-    for (const e of entrances) {
+    for (const e of onPlates) {
       const plot = sites[e.slug][cameraIndex];
       const b = footprint(plot, camera);
       assert(b.x > b.w / 2 && b.x + b.w / 2 < 1 && b.y > b.h / 2 && b.y + b.h / 2 < 1, e.slug);
@@ -314,7 +328,8 @@ test("all three camera surveys have separated hit areas and a corresponding door
   }
 });
 
-test("three districts share one reversible, continuous path independent of tenancy", (testCase) => {
+test("all eight districts share one reversible, continuous path independent of tenancy", async (testCase) => {
+  const frame = await storefrontSurvey(server);
   for (const [w, h] of [
     [280, 653],
     [320, 568],
@@ -349,10 +364,10 @@ test("three districts share one reversible, continuous path independent of tenan
     testCase.diagnostic(
       `${w}×${h} peak step: ${maxDistance.toFixed(6)} m, ${maxYaw.toFixed(6)} rad`,
     );
-    assert.deepEqual([...new Set(walk.map((p) => p.zone))], ["al-balad", "waterfront", "towers"]);
+    assert.deepEqual([...new Set(walk.map((p) => p.zone))], districts.map(d => d.key));
     walk.reverse().forEach((p, i) => assert.deepEqual(camera((END * 10 - i) / 10, w, h), p));
-    for (const t of tenants) {
-      const p = camera(t.at - 9, w, h),
+    for (const t of tenants.filter(isStorefront)) {
+      const p = frame(t,w,h),
         q = project(p, t.at, t.side);
       // The entrance at eye height must be ahead and inside the pitched camera's frustum.
       const depth = q.depth * Math.cos(p.pitch);
@@ -363,13 +378,16 @@ test("three districts share one reversible, continuous path independent of tenan
   }
 });
 test("storefronts, reversible motifs, reserved spaces and brand interiors", () => {
-  assert.equal(plots.length - tenants.length, 3);
+  assert.deepEqual(plots.filter(p => !p.slug).map(p => p.at), [190, 436]);
+  assert.equal(plots.length - tenants.filter(isStorefront).length, 2);
   assert.deepEqual(tenants.map((t) => t.slug).sort(), entrances.map((e) => e.slug).sort());
-  assert.equal(new Set(tenants.map((t) => t.motif)).size, 22);
+  assert.equal(new Set(tenants.map((t) => t.motif)).size, 23);
   for (const t of tenants) {
-    assert(motifs[t.motif]);
+    if (isStorefront(t)) assert(motifs[t.motif],t.slug);
+    else assert([...operators, ...venues].some(item => item.slug === t.slug));
     assert.equal(t.zone, zoneAt(t.at));
-    for (const path of [facade(t.face), interior(t.entry, false), interior(t.entry, true)])
+    const front = isStorefront(t) ? facade(t.face) : t.zone === "port" ? "/kayan/logo.webp" : "/walk/v5/auditorium.webp";
+    for (const path of [front, interior(t.entry, false), interior(t.entry, true)])
       assert(existsSync(resolve("public" + path)), path);
   }
 });
@@ -395,6 +413,18 @@ test("the auditorium is an independent stop and every tenant has a distinct full
   const { rooms, exposure } = await server.ssrLoadModule("/src/components/city/exposures5.ts");
   const views = new Set();
   for (const t of tenants) {
+    for (const night of [false,true]) {
+      const room = roomSetting(t.entry, night);
+      for (const asset of [room.landscape,room.portrait]) {
+        const bytes = readFileSync("public" + asset);
+        assert.equal(bytes.toString("ascii",8,12), "WEBP", asset);
+      }
+    }
+    if (t.slug === port) {
+      assert.equal(t.zone,"port");
+      views.add(roomSetting(t.entry,false).portrait);
+      continue;
+    }
     const shot = exposure(t.entry);
     assert.ok(shot?.visible > 380, t.slug);
     assert.ok(shot.width >= 1200, t.slug);
@@ -413,7 +443,10 @@ test("the auditorium is an independent stop and every tenant has a distinct full
 
 test("the first rendered street has both exposures, signage and complete metal geometry for each door", () => {
   const plan = JSON.parse(readFileSync("src/components/city/streetMaps.json", "utf8"));
-  assert.deepEqual(Object.keys(plan.bays).sort(), entrances.map((e) => e.slug).sort());
+  const directory = JSON.parse(readFileSync("src/components/city/directoryMarks.json"));
+  assert.deepEqual(Object.keys(directory.marks).sort(), entrances.map(e => e.slug).sort());
+  assert.equal(readFileSync("public"+directory.url).toString("ascii",8,12),"WEBP");
+  assert.deepEqual(Object.keys(plan.bays).sort(), onPlates.map((e) => e.slug).sort());
   const checked = new Map();
   function asset(url) {
     if (!checked.has(url)) {

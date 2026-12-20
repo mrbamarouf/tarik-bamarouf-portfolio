@@ -552,12 +552,14 @@ export function createWalk(
     }
     const renderStart = performance.now();
     if(firstFrame){
-      const entries=performance.getEntriesByName("city:asset-decode");
-      const transfers=performance.getEntriesByName("city:asset-transfer");
-      const total=(list:PerformanceEntry[])=>list.reduce((sum,e)=>sum+e.duration,0);
-      if(entries.length)timings.decodeTotal={at:performance.timeOrigin+start,duration:total(entries)};
-      if(transfers.length)timings.transferTotal={at:performance.timeOrigin+start,duration:total(transfers)};
-      performance.clearMeasures("city:asset-decode");performance.clearMeasures("city:asset-transfer");
+      try {
+        const entries=performance.getEntriesByName("city:asset-decode");
+        const transfers=performance.getEntriesByName("city:asset-transfer");
+        const total=(list:PerformanceEntry[])=>list.reduce((sum,e)=>sum+e.duration,0);
+        if(entries.length)timings.decodeTotal={at:performance.timeOrigin+start,duration:total(entries)};
+        if(transfers.length)timings.transferTotal={at:performance.timeOrigin+start,duration:total(transfers)};
+        performance.clearMeasures("city:asset-decode");performance.clearMeasures("city:asset-transfer");
+      } catch { /* Optional diagnostics in restricted webviews. */ }
       startupTextures.clear();
     }
     // Through the plaza gate the whole street occupies a small aperture.

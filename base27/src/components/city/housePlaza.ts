@@ -1,4 +1,5 @@
 import * as T from "three";
+import heroURL from "../../assets/cinematic-hero.webp";
 import type { Kit } from "./houseKit";
 import type { Craft } from "./houseCraft";
 import { landing, doorX, gateX } from "./houseRoute";
@@ -9,7 +10,7 @@ export function plaza(group: T.Group, k: Kit, f: Craft) {
   const wall = -21.56,
     pi = Math.PI;
   box(0, -0.14, -58, 150, 0.28, 158, "paving");
-  const hero = k.image("/walk/house/exhibition.webp");
+  const hero = k.image(heroURL);
   k.material("classic", {
     map: hero,
     emissiveMap: hero,

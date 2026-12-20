@@ -38,10 +38,11 @@ function surveyMap() {
     ys = all.map((p) => p.y);
   const left = Math.min(...xs),
     top = Math.min(...ys);
+  const spanX = Math.max(...xs) - left, spanY = Math.max(...ys) - top;
   function fit(p: (typeof all)[number]) {
     return {
-      x: 30 + ((p.x - left) * 388) / (Math.max(...xs) - left),
-      y: 27 + ((p.y - top) * 69) / (Math.max(...ys) - top),
+      x: 30 + ((p.x - left) * 388) / spanX,
+      y: 27 + ((p.y - top) * 69) / spanY,
     };
   }
   const positions = paths.map((line) => line.map(fit));

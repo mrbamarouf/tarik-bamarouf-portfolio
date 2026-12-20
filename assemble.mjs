@@ -36,6 +36,13 @@ if(!workerFile)throw Error("Missing city worker");
 const workerURL='/assets/'+workerFile;
 const plazaWorker=readdirSync(target+'/assets').find(f=>/^house[.]worker-[\w-]+[.]js$/.test(f));
 if(!plazaWorker)throw Error("Missing plaza worker");
+if (!readFileSync('base26/src/assets/cinematic-hero.webp').equals(readFileSync('base27/src/assets/cinematic-hero.webp')) ||
+    !readFileSync('base27/src/assets/cinematic-hero.webp').equals(readFileSync(target+'/walk/house/exhibition.webp')))
+  throw Error('The gallery poster no longer matches the classic hero');
+for (const file of readdirSync("base26/src/assets/projects/kayan-tuwaiq").filter(file => file.endsWith(".webp"))) {
+  if (!readFileSync("base26/src/assets/projects/kayan-tuwaiq/"+file).equals(readFileSync(target+"/kayan/"+file)))
+    throw Error("Kayan shared image does not match: "+file);
+}
 // Overlap the exterior pack with worker startup. Transfer chunks, not copies.
 const plazaPack=json('base27/src/components/city/housePack.json').url;
 // Run the capability test in parallel with hydration. A blocked worker or
@@ -144,7 +151,12 @@ const classicType=readdirSync(target+'/assets')
 for(const name of ['played','classic','city','arrival-played']){
  const page=target+'/_'+name+'.html';
  const arrival=name==='city'||name==='arrival-played';
- const html=arrival?read(page).replace('</script>','</script>'+earlyPlaza+earlyWorker):read(page).replace('<head>','<head>'+classicType);
+ // Embedded-browser detection and worker warmup have no dependency on CSS.
+ const source=read(page);
+ const check=source.match(/<script id="tb-check">[\s\S]*?<\/script>/)?.[0];
+ if(!check||!source.includes('<link rel="stylesheet"'))throw Error('Missing bootstrap anchor: '+name);
+ const html=source.replace(check,'').replace('<link rel="stylesheet"',()=>check+(arrival?earlyPlaza+earlyWorker:'')+'<link rel="stylesheet"')
+   .replace('</head>',()=>(arrival?'':classicType)+'</head>');
  writeFileSync(page,html.replace('</head>',preloadArabic+(name==='arrival-played'?returnTransition:sharedTransition)+(arrival?classicHints+recoveryScript:'')+'</head>'));
 }
 for(const dep of Object.keys(json('package.json').dependencies)){

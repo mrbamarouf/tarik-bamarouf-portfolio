@@ -1,3 +1,4 @@
+import { storefrontSurvey } from "./storefront-survey.mjs";
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { createServer } from "vite";
@@ -57,7 +58,8 @@ test("all original project image bytes and bilingual gallery sequences agree wit
   assert.equal(inventory.sourceImages,185);
 });
 
-test("walking path is continuous and project fronts are framed at each device aspect", () => {
+test("walking path is continuous and project fronts are framed at each device aspect", async () => {
+  const frame=await storefrontSurvey(server);
   for(const [w,h] of [[344,882],[390,844],[768,1024],[884,720],[1440,900],[1920,1080]]) {
     let previous=camera(START,w,h);
     for(let s=START+.1;s<=END;s+=.1){
@@ -67,7 +69,7 @@ test("walking path is continuous and project fronts are framed at each device as
       previous=p;
     }
     for(const t of tenants.filter(isStorefront)){
-      const p=camera(t.at-9,w,h),q=project(p,t.at,t.side);
+      const p=frame(t,w,h),q=project(p,t.at,t.side);
       assert.ok(q.depth>0,t.slug);
       assert.ok(Math.abs(q.x*p.focal/q.depth)<w*.49,t.slug);
     }

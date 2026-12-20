@@ -295,6 +295,7 @@ export function District({
         try {
           performance.measure("city:ready", { start: started });
           for (const [name, { at, duration }] of Object.entries(timings ?? {})) {
+            performance.clearMeasures("city:" + name);
             performance.measure("city:" + name, {
               start: Math.max(0, at - performance.timeOrigin),
               duration,

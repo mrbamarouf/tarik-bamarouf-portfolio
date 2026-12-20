@@ -1,5 +1,5 @@
 {
-  "url": "/walk/baked/house-7c196bca43ea92ed.bin",
+  "url": "/walk/baked/house-ca17ddd63e39adb3.bin",
   "entries": [
     [
       "/walk/house/joinery.webp",
@@ -42,6 +42,54 @@
       50426,
       "image/webp",
       true
+    ],
+    [
+      "/walk/house/wood_table_001-Diffuse.webp",
+      75282,
+      "image/webp",
+      false
+    ],
+    [
+      "/walk/house/marble_01-Diffuse.webp",
+      35856,
+      "image/webp",
+      false
+    ],
+    [
+      "/walk/house/plastered_wall_02-Diffuse.webp",
+      5996,
+      "image/webp",
+      false
+    ],
+    [
+      "/walk/house/stone_wall_03-nor_gl.webp",
+      61712,
+      "image/webp",
+      false
+    ],
+    [
+      "/walk/house/plastered_wall_02-nor_gl.webp",
+      13148,
+      "image/webp",
+      false
+    ],
+    [
+      "/walk/house/lattice.webp",
+      23960,
+      "image/webp",
+      false
+    ],
+    [
+      "/walk/house/grass.webp",
+      64276,
+      "image/webp",
+      false
+    ],
+    [
+      "/walk/house/pavement_02-nor_gl.webp",
+      4270,
+      "image/webp",
+      false
     ]
   ]
 }

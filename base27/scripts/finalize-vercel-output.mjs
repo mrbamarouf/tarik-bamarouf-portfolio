@@ -45,7 +45,7 @@ const headerRoutes = [
   buildVersionHeadersRoute,
   { src: "/walk/baked/(.*)", headers: { "cache-control": "public, max-age=31536000, immutable" } },
   {
-    src: "/(district|materials|walk/(?:v[0-9]+|house))/(.*)",
+    src: "/(district|kayan|materials|walk/(?:v[0-9]+|house))/(.*)",
     headers: {
       "cache-control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
     },

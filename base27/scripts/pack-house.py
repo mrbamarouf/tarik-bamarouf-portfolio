@@ -37,6 +37,14 @@ with tempfile.TemporaryDirectory() as work:
         data.extend(payload)
 # The stained glass belongs to the hall, not the initial exterior.
 boundary = len(data) - entries[-1][1]
+# Original always-visible exterior maps. Stream them in the same response
+# as the arrival mip levels without transforming or recompressing them.
+for name in ['wood_table_001-Diffuse', 'marble_01-Diffuse', 'plastered_wall_02-Diffuse', 'stone_wall_03-nor_gl', 'plastered_wall_02-nor_gl', 'lattice', 'grass', 'pavement_02-nor_gl']:
+    source = f"/walk/house/{name}.webp"
+    payload = (base / "public" / source[1:]).read_bytes()
+    entries.insert(-1, [source, len(payload), "image/webp", False])
+    data[boundary:boundary] = payload
+    boundary += len(payload)
 for name, images, body in [('house', entries[:-1], data[:boundary]),
                            ('hall', entries[-1:], data[boundary:])]:
     digest = hashlib.sha256(body).hexdigest()[:16]

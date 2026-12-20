@@ -20,7 +20,7 @@ export function CityWeather({ active }: { active: boolean }) {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let context: CanvasRenderingContext2D | null = null;
     let frame = 0,
-      previous = 0,
+      previous = 0, nextDraw = 0,
       lastWeather = "",
       pose: Pose | undefined;
     let weather: WeatherState | undefined;
@@ -30,7 +30,8 @@ export function CityWeather({ active }: { active: boolean }) {
     let density = 0,
       initialized = false;
     const compact = stage.clientWidth < 700;
-    const particles: Particle[] = Array.from({ length: compact ? 770 : 1280 }, () => ({
+    let particles: Particle[] | undefined;
+    const field = () => Array.from({ length: compact ? 770 : 1280 }, () => ({
       x: (Math.random() - 0.5) * span,
       z: (Math.random() - 0.5) * span,
       y: Math.random() * 16 - 1,
@@ -58,7 +59,9 @@ export function CityWeather({ active }: { active: boolean }) {
         return;
       }
       frame = requestAnimationFrame(draw);
-      if (previous && time - previous < 33) return;
+      if (previous && time + 1 < nextDraw) return;
+      // Keep the 30 Hz phase across slightly early display callbacks.
+      nextDraw = (previous && time - nextDraw < 33 ? nextDraw : time) + 1000 / 30;
       const dt = previous ? Math.min(0.08, (time - previous) / 1000) : 0.033;
       previous = time;
       readWeather();
@@ -98,6 +101,7 @@ export function CityWeather({ active }: { active: boolean }) {
         sp = Math.sin(pitch);
       // Position the field above ground even when the stadium camera flies
       // over the bowl. The same field wraps around the camera in all zones.
+      particles ??= field();
       const count = Math.ceil(particles.length * Math.min(1, density * 1.28));
       for (let i = 0; i < count; i++) {
         const p = particles[i];

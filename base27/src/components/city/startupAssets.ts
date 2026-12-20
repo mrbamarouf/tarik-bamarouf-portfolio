@@ -1,7 +1,12 @@
 import pack from "./startupPack.json";
 import spatial from "./spatial.json";
 import hallPack from "./hallPack.json";
-import housePack from "./housePack.json";
+import exterior from "./housePack.json";
+import heroURL from "../../assets/cinematic-hero.webp";
+// The entrance poster and the classic hero have identical full-size bytes.
+// Use its fingerprinted URL for refinement, while retaining the packed mip.
+const housePack = { ...exterior, entries: exterior.entries.map(([url,...rest]) =>
+  [url === "/walk/house/exhibition.webp" ? heroURL : url, ...rest]) };
 type Pack = typeof pack;
 
 const pending = new Map<string, Promise<Response | undefined>>();

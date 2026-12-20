@@ -1,4 +1,4 @@
-import kayanFrame0 from "@/assets/projects/kayan-tuwaiq/hero.webp";
+const kayanFrame0 = "/kayan/hero.webp";
 import coutureExperienceHero from "@/assets/projects/couture-experience/01-hero-couture-experience.webp";
 import tartaHero from "@/assets/projects/tarta-de-amor/01-hero.webp";
 import mihnHero from "@/assets/projects/mihn/01-hero-home.webp";

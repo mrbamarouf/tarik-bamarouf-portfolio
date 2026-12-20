@@ -1,11 +1,11 @@
-import kayanFrame0 from "@/assets/projects/kayan-tuwaiq/hero.webp";
-import kayanFrame1 from "@/assets/projects/kayan-tuwaiq/services.webp";
-import kayanFrame2 from "@/assets/projects/kayan-tuwaiq/fleet.webp";
-import kayanFrame3 from "@/assets/projects/kayan-tuwaiq/coverage.webp";
-import kayanFrame4 from "@/assets/projects/kayan-tuwaiq/hero-mobile.webp";
-import kayanFrame5 from "@/assets/projects/kayan-tuwaiq/services-mobile.webp";
-import kayanFrame6 from "@/assets/projects/kayan-tuwaiq/fleet-mobile.webp";
-import kayanFrame7 from "@/assets/projects/kayan-tuwaiq/coverage-mobile.webp";
+const kayanFrame0 = "/kayan/hero.webp";
+const kayanFrame1 = "/kayan/services.webp";
+const kayanFrame2 = "/kayan/fleet.webp";
+const kayanFrame3 = "/kayan/coverage.webp";
+const kayanFrame4 = "/kayan/hero-mobile.webp";
+const kayanFrame5 = "/kayan/services-mobile.webp";
+const kayanFrame6 = "/kayan/fleet-mobile.webp";
+const kayanFrame7 = "/kayan/coverage-mobile.webp";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import type { CSSProperties, ImgHTMLAttributes } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -229,7 +229,7 @@ type ProjectData = {
 };
 
 const SITE_URL = "https://tarikbamarouf.com";
-const PROJECT_EARLY_GALLERY_IMAGE_COUNT = 1;
+
 const LEGACY_PROJECT_SLUGS: Record<string, string> = {
   "maison-elan": "couture-experience",
 };
@@ -2157,10 +2157,15 @@ export const Route = createFileRoute("/work/$slug")({
     const heroImage = p ? getProjectImageMetadata(p.image) : undefined;
     const links = p
       ? [
+          ...(p.slug === "kayan-tuwaiq" ? [{
+            rel: "preload", as: "image", href: kayanFrame4,
+            media: "(orientation: portrait)", fetchPriority: "high" as const,
+          }] : []),
           {
             rel: "preload",
             as: "image",
             href: p.image,
+            ...(p.slug === "kayan-tuwaiq" ? {media: "(orientation: landscape)"} : {}),
             fetchPriority: "high" as const,
             ...(heroImage?.srcSet
               ? {
@@ -2433,7 +2438,7 @@ function ProjectDetail() {
                         src={g.image}
                         alt={g.title}
                         className={`absolute inset-0 w-full h-full ${imageFitClass}`}
-                        loading={i < PROJECT_EARLY_GALLERY_IMAGE_COUNT ? "eager" : "lazy"}
+                        loading="lazy"
                         fetchPriority="low"
                         decoding="async"
                         sizes={PROJECT_GALLERY_IMAGE_SIZES}

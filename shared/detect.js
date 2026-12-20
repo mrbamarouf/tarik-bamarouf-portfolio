@@ -62,6 +62,7 @@
   const show = () => {
     const script = document.createElement("script");
     const context = { app, ios, sample, seen, resume };
+    script.fetchPriority = "high";
     script.src = "@@CHOICE@@";
     const recover = () => {
       document.documentElement.removeAttribute("data-browser-choice");
@@ -84,6 +85,5 @@
     };
     document.head.append(script);
   };
-  if (document.body) show();
-  else document.addEventListener("DOMContentLoaded", show, { once: true });
+  show();
 })();

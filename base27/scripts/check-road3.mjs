@@ -1,12 +1,20 @@
-// Run with node --experimental-strip-types --test scripts/check-road3.mjs on Node 22.6+.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-const modulePath = ["candidate/", "../", "./"]
-  .map((prefix) => new URL(prefix + "src/components/city/road3.ts", import.meta.url))
-  .find((url) => existsSync(url));
-assert.ok(modulePath, "road3.ts not found inside the project or patch package");
-const { START, END, streetLength, districts, plots, zoneAt, point } = await import(modulePath.href);
+import { resolve } from "node:path";
+
+import { createServer } from "vite";
+
+// Resolve the application's actual TS modules and image imports without an HTTP listener.
+const server = await createServer({
+  configFile: false,
+  resolve: { alias: { "@": resolve("src") } },
+  server: { middlewareMode: true, hmr: false, watch: null },
+  optimizeDeps: { noDiscovery: true },
+});
+const { START, END, streetLength, districts, plots, zoneAt, point } =
+  await server.ssrLoadModule("/src/components/city/road3.ts");
+const { stops } = await server.ssrLoadModule("/src/components/city/Blocks.ts");
+await server.close();
 const tenants = plots.filter((p) => p.slug);
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 function frame(s) {
@@ -22,70 +30,35 @@ function front(plot, setback) {
 }
 
 test("district cuts, approach room, originals and reserved lots", () => {
-  assert.deepEqual([START, ...districts.map((d) => d.at), END], [0, 0, 128, 253, 343]);
-  assert.deepEqual(
-    districts.map((d) => d.key),
-    ["al-balad", "waterfront", "towers"],
-  );
-  assert.deepEqual(
-    districts.map((d) => tenants.filter((t) => zoneAt(t.at) === d.key).length),
-    [7, 6, 9],
-  );
-  assert.equal(plots.length, 25);
-  assert.equal(new Set(tenants.map((t) => t.slug)).size, 22);
-  assert.deepEqual(
-    tenants.map((t) => t.slug),
-    [
-      "circle-section",
-      "tarta-de-amor",
-      "opal-stones",
-      "couture-experience",
-      "noor-bamarouf",
-      "pakman",
-      "norx-paints",
-      "sip",
-      "jorof",
-      "lily-home-spa",
-      "giraffe-travel-tourism",
-      "pikmon-store",
-      "ex-events-exhibitions",
-      "first-advance",
-      "osama-bin-mahfouz-law-firm",
-      "sultan-maarouf-law-office",
-      "mahn-platform",
-      "bama-smart-solution",
-      "khalid-bamarouf",
-      "bamarouf-studio",
-      "double-act",
-      "mohammed-bawazir-trading",
-    ],
-  );
-  districts.forEach((d, i) => {
-    assert.equal(zoneAt(d.at), d.key);
-    if (i) assert.equal(zoneAt(d.at - 1e-3), districts[i - 1].key);
-    const local = plots.filter((p) => zoneAt(p.at) === d.key);
-    assert.equal(local.filter((p) => !p.slug).length, 1);
-    assert.ok(local.every((p) => p.at >= d.at && p.at < (districts[i + 1]?.at ?? streetLength)));
+  assert.deepEqual([START, ...districts.map(d => d.at), END], [-31,0,128,239,295,385,505,595,647,695]);
+  assert.deepEqual(districts.map(d => d.key), ["al-balad","waterfront","port","events","towers","industrial","aviation","legal"]);
+  assert.deepEqual(districts.map(d => tenants.filter(t=>zoneAt(t.at)===d.key).length), [5,3,0,0,7,3,1,2]);
+  assert.deepEqual(stops.map(t=>[t.slug,t.zone]), [["kayan-tuwaiq","port"],["ex-events-exhibitions","events"]]);
+  assert.deepEqual(tenants.map(t=>t.slug), [
+    "opal-stones","couture-experience","lily-home-spa","noor-bamarouf","pikmon-store",
+    "circle-section","tarta-de-amor","sip","first-advance","mohammed-bawazir-trading",
+    "bama-smart-solution","mahn-platform","khalid-bamarouf","double-act","bamarouf-studio",
+    "jorof","pakman","norx-paints","giraffe-travel-tourism","sultan-maarouf-law-office","osama-bin-mahfouz-law-firm"
+  ]);
+  assert.deepEqual(plots.filter(t=>!t.slug).map(t=>t.at),[190,436]);
+  assert.equal(new Set([...tenants,...stops].map(t=>t.slug)).size,23);
+  districts.forEach((d,i) => {
+    assert.equal(zoneAt(d.at),d.key);
+    if(i)assert.equal(zoneAt(d.at-1e-3),districts[i-1].key);
+    for (const t of tenants.filter(t=>zoneAt(t.at)===d.key)) {
+      assert.equal(zoneAt(t.at-9),d.key);
+      assert(t.at < (districts[i+1]?.at ?? streetLength));
+      assert.equal(t.level,0);
+      if(d.key==="waterfront")assert.equal(t.side,1);
+    }
   });
-  const left = plots.filter((p) => p.side < 0);
-  assert.equal(left[left.findIndex((p) => p.slug === "opal-stones") + 1].slug, null);
-  assert.ok(
-    plots
-      .filter((p) => zoneAt(p.at) === "waterfront")
-      .every((p) => (p.slug && p.slug !== "ex-events-exhibitions" ? p.side === 1 : p.side === -1)),
-  );
-  assert.ok(plots.every((p) => p.level === 0));
-  assert.ok(tenants.every((p) => p.at >= START + 9 && p.at - 9 < END - 1.5));
-  const ex = tenants.find((p) => p.slug === "ex-events-exhibitions");
-  assert.equal(zoneAt(ex.at), "waterfront");
-  assert.equal(zoneAt(ex.at + 1), "towers");
-  assert.ok(tenants.at(-1).at - END > 0 && tenants.at(-1).at - END <= 4);
+  assert.equal(END-tenants.at(-1).at,10);
 });
 
 test("arc length, velocity continuity, smooth turns and extension beyond each end", (t) => {
   let sum = 0,
     maxSpeedError = 0,
-    maxBend = 0;
+    maxBend = 0, peakAt = 0;
   const step = 0.05;
   for (let i = START / step; i < (END + 30) / step; i++) {
     const s = i * step,
@@ -95,13 +68,19 @@ test("arc length, velocity continuity, smooth turns and extension beyond each en
     const delta = distance(a, b);
     if (i >= 0 && i < END / step) sum += delta;
     maxSpeedError = Math.max(maxSpeedError, Math.abs(delta / step - 1));
-    maxBend = Math.max(maxBend, distance(frame(s), frame(s + step)) / step);
+    const bend = distance(frame(s), frame(s + step)) / step;
+    if (bend > maxBend) { maxBend = bend; peakAt = s; }
+    if (s < 492 || s >= 510) assert(bend < .025, "Unexpected curvature at " + s);
   }
   t.diagnostic(
     JSON.stringify({ measuredMetres: sum, maxSpeedError, maxBendRadiansPerMetre: maxBend }),
   );
   assert.ok(Math.abs(sum - END) < 0.001);
-  assert.ok(maxSpeedError < 1e-5 && maxBend < 0.025);
+  assert.ok(maxSpeedError < 1e-5);
+  // The 29°→11° turn from 492 to 510 m uses smoothstep (peak derivative 1.5).
+  // Check its location and magnitude, allowing for 1 m Hermite interpolation.
+  assert.ok(Math.abs(peakAt - 501) < 1);
+  assert.ok(Math.abs(maxBend - 1.5 * Math.PI / 180) < .00006);
   assert.ok(frame(0).z < -0.999 && frame(130).x < -0.4 && frame(252).x > 0.5);
   for (let i = 0; i <= END; i++) {
     const a = point(i - 1e-4),
