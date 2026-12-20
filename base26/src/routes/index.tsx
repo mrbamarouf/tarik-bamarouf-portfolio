@@ -400,15 +400,15 @@ function Index() {
     let visible = false;
     let ready = false;
     let disposed = false;
-    let preparing=false, paused=document.hidden;
+    let preparing=false, beltPaused=document.hidden;
     const sync = () => {
-      if (!disposed) viewport.dataset.running = String(ready && visible && !paused && !document.hidden);
+      if (!disposed) viewport.dataset.running = String(ready && visible && !beltPaused && !document.hidden);
     };
     // A continuous belt must not depend on lazy-loading a logo only after
     // it has entered the translated viewport. Decode the compact marks once.
     const images = Array.from(viewport.querySelectorAll<HTMLImageElement>(".client-marquee__row:first-child img"));
     const pumpLogos = () => {
-      if(disposed || paused || ready || preparing || !visible)return;
+      if(disposed || beltPaused || ready || preparing || !visible)return;
       preparing=true;
       const copies = viewport.querySelectorAll<HTMLImageElement>(".client-marquee__row:last-child img");
       // Bind the two rows to identical requests in the same task. Only
@@ -424,7 +424,7 @@ function Index() {
       });
       let cursor = 0;
       async function nextLogo() {
-        while (!paused && !disposed && cursor < images.length) {
+        while (!beltPaused && !disposed && cursor < images.length) {
           const i = cursor++;
           const img = images[i];
           try { await img.decode(); } catch { /* failed artwork must not stall the belt */ }
@@ -432,7 +432,7 @@ function Index() {
       }
       void Promise.all(Array.from({length:4},nextLogo)).then(() => {
         preparing=false;
-        ready = !paused && !disposed;
+        ready = !beltPaused && !disposed;
         sync();
       });
     }
@@ -446,8 +446,8 @@ function Index() {
     const watchBelt = () => { if (!disposed) prepare.observe(viewport); };
     if (document.readyState === "complete") watchBelt();
     else window.addEventListener("load", watchBelt, {once:true});
-    const pause = () => { paused = true; sync(); };
-    const resume = () => { paused = document.hidden; pumpLogos(); sync(); };
+    const pause = () => { beltPaused = true; sync(); };
+    const resume = () => { beltPaused = document.hidden; pumpLogos(); sync(); };
     window.addEventListener("pagehide", pause);
     window.addEventListener("pageshow", resume);
     document.addEventListener("visibilitychange", resume);
