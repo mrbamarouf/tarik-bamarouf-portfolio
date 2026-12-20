@@ -211,9 +211,10 @@ const Logo = memo(function Logo({ site, src }: { site: Tenant; src: string }) {
 
 // Coalesce with the browser mask request. A broken image must not leave
 // twenty-three accessible buttons with invisible identities.
-function useMask(src: string) {
+function useMask(src: string, visible:boolean) {
   const [url, setUrl] = useState(src);
   useEffect(() => {
+    if(!visible)return;
     const probe = new Image();
     const fallback = () => setUrl((spatial.alternates as Record<string,string>)[src]);
     const timeout = window.setTimeout(fallback, 3600);
@@ -224,13 +225,26 @@ function useMask(src: string) {
       clearTimeout(timeout);
       probe.onload = probe.onerror = null;
     };
-  }, [src]);
+  }, [src,visible]);
   return url;
 }
 
 function Face({ ar, choose, busy }: { ar: boolean; choose?: (t: Tenant) => void; busy?: boolean }) {
   const rows = useRef<HTMLDivElement>(null);
-  const market = useMask(spatial.coverage.market), skyline = useMask(spatial.coverage.skyline);
+  const [visible, setVisible] = useState(Boolean(choose));
+  useLayoutEffect(() => {
+    // A hidden physical panel exists from mount. Do not start a probe
+    // for a CSS mask until the panel actually enters the scene.
+    const panel = rows.current?.closest<HTMLElement>(".cd-panel");
+    if (visible || !panel) return;
+    const reveal = () => { if(!panel.hidden) setVisible(true) };
+    const observer = new MutationObserver(reveal);
+    observer.observe(panel, {attributes:true,attributeFilter:["hidden"]});
+    reveal();
+    return () => observer.disconnect();
+  }, [visible]);
+  const market = useMask(spatial.coverage.market, visible);
+  const skyline = useMask(spatial.coverage.skyline, visible);
   const [highlight, select] = useState<Zone>();
   function focus(zone: Zone) {
     select(zone);
