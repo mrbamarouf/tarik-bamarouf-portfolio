@@ -2317,7 +2317,7 @@ function ProjectDetail() {
           alt={project.name}
           loading="eager"
           fetchPriority="high"
-          decoding="sync"
+          decoding="async"
           sizes={PROJECT_HERO_IMAGE_SIZES}
           className={`absolute inset-0 w-full h-full ${heroFitClass}`}
         /></picture>

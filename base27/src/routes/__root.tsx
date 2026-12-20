@@ -285,45 +285,28 @@ function ProductionReliabilityGuards() {
   }, []);
 
   useEffect(() => {
-    if (import.meta.env.DEV || !APP_BUILD_VERSION || APP_BUILD_VERSION === "dev") return undefined;
-
+    if (import.meta.env.DEV || APP_BUILD_VERSION === "dev") return;
+    // A new release is not a broken session. Only check the version if an
+    // actual dynamic import failed; never interrupt an active walk for a poll.
     const controller = new AbortController();
-    let cancelled = false;
-
-    fetch(`${APP_BUILD_VERSION_ENDPOINT}?t=${Date.now()}`, {
-      cache: "no-store",
-      headers: { accept: "application/json" },
-      signal: controller.signal,
-    })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload: { version?: unknown; commit?: unknown } | null) => {
-        if (cancelled || !payload) return;
-
-        const deployedVersion =
-          typeof payload.version === "string"
-            ? payload.version
-            : typeof payload.commit === "string"
-              ? payload.commit
-              : "";
-
-        if (!deployedVersion || deployedVersion === APP_BUILD_VERSION) {
-          window.sessionStorage.removeItem(APP_SHELL_REFRESH_KEY);
-          return;
-        }
-
-        const refreshMarker = `${APP_BUILD_VERSION}->${deployedVersion}`;
-        if (window.sessionStorage.getItem(APP_SHELL_REFRESH_KEY) === refreshMarker) return;
-
-        window.sessionStorage.setItem(APP_SHELL_REFRESH_KEY, refreshMarker);
-        window.location.reload();
-      })
-      .catch(() => {
-        // Version checks are defensive only; a failed request should not affect visitors.
-      });
-
+    async function recoverChunk() {
+      try {
+        const response = await fetch(APP_BUILD_VERSION_ENDPOINT, {
+          cache:"no-store", signal:controller.signal,
+        });
+        if(!response.ok) return;
+        const {version,commit}=await response.json();
+        const deployed=version || commit;
+        if(controller.signal.aborted || typeof deployed!=="string" || !deployed || deployed===APP_BUILD_VERSION)return;
+        if(sessionStorage.getItem(APP_SHELL_REFRESH_KEY)===deployed)return;
+        sessionStorage.setItem(APP_SHELL_REFRESH_KEY,deployed);
+        location.reload();
+      } catch { /* The normal route fallback stays available offline. */ }
+    }
+    window.addEventListener("vite:preloadError",recoverChunk,{once:true});
     return () => {
-      cancelled = true;
       controller.abort();
+      window.removeEventListener("vite:preloadError",recoverChunk);
     };
   }, []);
 

@@ -1,8 +1,9 @@
+import contours from "./contours.json";
 import {instanceVisibility} from "./instanceVisibility";
 import {streetKiosk} from "./streetKiosk";
 import * as T from "three";
 import { decodeRelief } from "./decodeRelief";
-import {startupAsset,cancelStartupAssets,warmStartupAssets} from "./startupAssets";
+import {streamHorizon,startupAsset,cancelStartupAssets,warmStartupAssets} from "./startupAssets";
 import { textureLoader, textureUpgrades } from "./textureLoader";
 import { START, END } from "./road3";
 import {createBrandDirectories,type DirectoryBrand} from "./brandDirectories";
@@ -112,25 +113,44 @@ export function createWalk(
   const cache = residency(renderer, finishes, limited || touch, () => wake());
   const directories=createBrandDirectories(finishes,brands,()=>wake());
   const controller = new AbortController();
-  finishes.itemStart(plans.metal);
-  async function metal() {
+  const opening = initialDistance === START;
+  let contoursReady = false, remainingStarted = false;
+  type Region = typeof contours.gate;
+  async function metal(part: Region, required: boolean, subset?: string[]): Promise<void> {
+    const {url,slugs} = part;
+    if (required) finishes.itemStart(url);
+    const offsets = new Map<string,number>();
+    let expected=0;
+    const bays=slugs.map(slug=>{
+      const {count}=plans.bays[slug as keyof typeof plans.bays];
+      const offset=expected;
+      expected+=count*20;
+      offsets.set(slug,offset);
+      return {count,offset};
+    });
     try {
-      const packed = await startupAsset(plans.metal, async response=>{
+      const packed = await startupAsset(url, async response=>{
         const bytes = gunzipSync(new Uint8Array(await response.arrayBuffer()));
-        const expected = Object.values(plans.bays).reduce((sum, bay) => sum + bay.count * 20, 0);
         if(bytes.length!==expected)throw Error("Incomplete relief");
         return bytes;
       },controller.signal);
-      const data = decodeRelief(packed, Object.values(plans.bays));
       if (stopped) return;
+      const data = decodeRelief(packed, bays);
       for (const store of stores) {
-        store.relief(data);
+        const at=offsets.get(sites[store.index].entry.slug);
+        if(at===undefined || (subset && !subset.includes(sites[store.index].entry.slug)))continue;
+        store.relief(data,at);
         store.shop.group.updateMatrixWorld(true);
       }
+      if(required) contoursReady=true;
+      wake();
     } catch {
-      if (!stopped) finishes.itemError(plans.metal);
+      // The immutable original is an independent backup for either chunk.
+      if (!stopped && url!==plans.metal) {
+        await metal({url:plans.metal,slugs:Object.keys(plans.bays)},required,slugs);
+      } else if (!stopped && required) finishes.itemError(url);
     } finally {
-      finishes.itemEnd(plans.metal);
+      if(required) finishes.itemEnd(url);
     }
   }
   let stopped = false;
@@ -143,7 +163,7 @@ export function createWalk(
     scene.environment = tex;
     wake();
   });
-  void metal();
+  void metal(opening ? contours.gate : {url:plans.metal,slugs:Object.keys(plans.bays)},true);
   // Shared materials, marks and relief are the initial scene barrier.
   // Unique far-away assets are transferred only as their region approaches.
   const regionalJobs: {at:number;load:()=>void}[]=[];
@@ -156,7 +176,7 @@ export function createWalk(
       const job=regionalJobs[i];
       // A generous horizon keeps these small assets ready before the model
       // is in view; direct deep links start their own region immediately.
-      const lead=Math.min(65,Math.abs(velocity)*1.25);
+      const lead=Math.min(100,Math.abs(velocity)*(.8+streamHorizon()));
       const approaching=(job.at-s)*velocity>0;
       if(Math.abs(job.at-s)>155+(approaching?lead:0))continue;
       regionalJobs.splice(i,1);
@@ -244,6 +264,10 @@ export function createWalk(
       if(firstPaint && state===gl.TIMEOUT_EXPIRED && now-at>4500)throw Error("First GPU frame did not complete");
       if (state === gl.TIMEOUT_EXPIRED && (firstPaint || now - at < 2400))
         return submitted.length < (moving ? 2 : 1);
+      if (state===gl.TIMEOUT_EXPIRED && now-at>=2400 && !firstPaint) {
+        if(gl.isContextLost() || now-at>4500) throw Error("GPU stopped completing frames");
+        return false;
+      }
       if (state === gl.WAIT_FAILED) {
         if (gl.isContextLost()) throw Error("City graphics context lost");
         track = false;
@@ -412,7 +436,10 @@ export function createWalk(
       // so the first swipe doesn't have to upload the storefront from scratch.
       if(lit)cache.flush(false, true);
       uploadPrepared();
-      if (lit && !compiling) {
+      // The lamp environment and metal establish the last shader variants.
+      // Remaining bitmap bytes do not affect shader keys. The first draw
+      // still waits for every shared finish and the nearby regional jobs.
+      if (contoursReady && scene.environment && !compiling) {
         compiling = true;
         // The geometry is rigid. Freeze its transforms once. Only warm
         // off-screen materials when the driver can compile in parallel.
@@ -438,9 +465,19 @@ export function createWalk(
           return;
         }
         shaderDeadline=self.setTimeout(()=>{
-          if(!prepared&&!stopped){missingFinish="Shader compilation timed out";wake();}
+          // A late parallel-link notification is not a failed context.
+          // Reuse the programs already submitted; the first fence verifies draw.
+          if(!prepared&&!stopped){prepared=true;progress?.();wake();}
         },5000);
-        void renderer.compileAsync(scene, lens).then(
+        // Sequential promises: Three polls material.currentProgram, so do
+        // not change targets until its first compile has finished.
+        void renderer.compileAsync(scene, lens).then(async () => {
+          if (stopped || prepared || !opening || lit) return;
+          progress?.();
+          const mirrorStart=performance.now();
+          await stone.compile(lens);
+          timings.mirrorLink=interval(mirrorStart);
+        }).then(
           () => {
             self.clearTimeout(shaderDeadline);
             if(stopped)return;
@@ -451,7 +488,7 @@ export function createWalk(
           },
           () => {
             self.clearTimeout(shaderDeadline);
-            if(stopped)return;
+            if(stopped||prepared)return;
             missingFinish = "Shader compilation failed";
             wake();
           },
@@ -472,9 +509,18 @@ export function createWalk(
     // Through the plaza gate the whole street occupies a small aperture.
     // Fetch close-up mip levels when the visitor approaches it, so the
     // background city cannot saturate the connection for either other route.
-    if (!firstFrame && now-lastMotion>=100 && (!portal || (portal.x > 5 && portal.z < -5))) refinements?.flush();
+    if (!firstFrame && (!portal || (portal.x > 5 && portal.z < -5))) {
+      if(opening && !remainingStarted){
+        remainingStarted=true;
+        void metal(contours.city,false);
+      }
+      // Network and decoding can work ahead while the camera moves.
+      // Keep replacements off the critical frame when the GPU is busy.
+      const slack = now-lastMotion>=100 || (moving && pressure<1 && submitted.length===0 && elapsed<19);
+      refinements?.flush(slack && performance.now()-renderStart<2, moving ? 1 : 2);
+    }
     const doors: DoorPlacement[] = [];
-    cache.flush(moving && pressure > 4);
+    cache.flush(moving && (pressure > 4 || submitted.length>0));
     const fx = Math.sin(p.yaw),
       fz = -Math.cos(p.yaw);
     // The light stays at each entrance as the viewer passes. Fade only
@@ -559,7 +605,9 @@ export function createWalk(
       doors.push(door);
     }
     // Build both variants (offscreen reflection and canvas) before accepting input.
+    const captureStart=firstFrame?performance.now():0;
     if (!(p as any).inGallery && !(p.s>264 && p.s<289 && p.eye<4.95 && Math.cos(p.yaw-.663225115)<.63 && Math.sin(p.yaw-.663225115)<-.8)) stone.update(lens, night, moving,weather.wet);
+    if(firstFrame)timings.firstReflection=interval(captureStart);
     renderer.render(scene, lens);
     if (track && !gl.isContextLost()) {
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);

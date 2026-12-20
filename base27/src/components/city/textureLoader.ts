@@ -11,9 +11,9 @@ export function textureUpgrades(manager: T.LoadingManager, wake: () => void) {
   const queue: Upgrade[] = [];
   const ready: (() => void)[] = [];
   upgrades.set(manager, queue);
-  let loading = 0, completed = 0, stopped = false;
-  function pump() {
-    while (!stopped && loading + ready.length < 2 && queue.length) {
+  let loading = 0, completed = 0, stopped = false, nextUpload=0;
+  function pump(limit: number) {
+    while (!stopped && loading + ready.length < limit && queue.length) {
       const job = queue.shift()!;
       loading++;
       void job().then(apply => {
@@ -28,10 +28,15 @@ export function textureUpgrades(manager: T.LoadingManager, wake: () => void) {
     }
   }
   return {
-    flush() {
-      if (ready.length) { ready.shift()!(); completed++; }
-      pump();
-      if (ready.length) wake();
+    flush(mayUpload=true, limit=2) {
+      const now=performance.now();
+      if (mayUpload && ready.length && (limit>1 || now>=nextUpload)) {
+        ready.shift()!();
+        completed++;
+        nextUpload=now+(limit===1?180:0);
+      }
+      pump(limit);
+      if (mayUpload && limit>1 && ready.length) wake();
     },
     get pending(){return loading+ready.length+queue.length>0},
     get completed() { return completed; },

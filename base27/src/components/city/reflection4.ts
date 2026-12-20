@@ -178,5 +178,16 @@ export function polish(
     pavement.customProgramCacheKey = previousKey;
     pavement.needsUpdate = true;
   }
-  return { update, dispose };
+  // Offscreen targets use linear output, so their program keys differ
+  // from the display. Link the second variant while bytes are still in flight.
+  function compile(camera:T.Camera) {
+    const previous=renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(target);
+      return renderer.compileAsync(scene,camera);
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+  }
+  return { update, dispose, compile };
 }

@@ -1,3 +1,4 @@
+import { framePacing } from "./framePacing";
 import { workerGraphics, publishPose, setData } from "./graphicsSupport";
 import { CityDirectory } from "./CityDirectory";
 import { directoryStop, frameDirectory, placeScreen, resumeStreet } from "./kioskPose";
@@ -332,11 +333,18 @@ export function District({
       }
     }
     let lengthFor=trip;
-    function render() {
+    const pace=framePacing();
+    let submittedScroll=NaN;
+    let latestInput=false;
+    function render(now = performance.now()) {
       id = 0;
       if (disposed || recovering || !status.current.active || document.hidden || !w || !h) return;
       if(worker&&pending){queued=true;return}
-      const s = Math.min(END, Math.max(START, toRoad(scroll.scrollTop / stride)));
+      const moving=scroll.scrollTop!==submittedScroll;
+      if(canvas.dataset.fitted && !pace.allow(now,moving)){queue();return;}
+      submittedScroll=scroll.scrollTop;
+      latestInput=false;
+      const s = Math.min(END, Math.max(START, toRoad(submittedScroll / stride)));
       const p = camera(s, w, h); survey(p,w,h);
       if (!preview.current) frameDirectory(p, w, h, START);
       // Entering or reversing out of the optional pier changes only
@@ -369,6 +377,7 @@ export function District({
           engine ??= boot(canvas, sites, touch, queue, brands, initial.current.distance ?? START,progress);
           initialized=true;
           const result = engine.render(frame);
+          pace.acknowledge(performance.now(),!!result?.pose);
           if (result) present(result, frame);
         } catch (error) {
           fail(error);
@@ -408,9 +417,9 @@ export function District({
     // second refresh interval when the previous worker frame just finished.
     function moved(){
       if(!worker || !initialized){queue();return}
-      if(pending){queued=true;return}
+      if(pending){latestInput=true;queued=true;return}
       if(id)cancelAnimationFrame(id);
-      render();
+      render(Number(document.timeline?.currentTime)||performance.now());
     }
     scroll.addEventListener("scroll", moved, { passive: true });
     function visibilityChanged(){
@@ -449,11 +458,15 @@ export function District({
             return;
           }
           pendingMs=0;
-          if (pending) present(data, pending);
+          if (pending) {
+            pace.acknowledge(performance.now(),!!data.pose);
+            present(data, pending);
+          }
           pending = undefined;
           if (queued) {
             queued = false;
-            queue();
+            if(latestInput) moved();
+            else queue();
           }
         };
         const offscreen = canvas.transferControlToOffscreen();

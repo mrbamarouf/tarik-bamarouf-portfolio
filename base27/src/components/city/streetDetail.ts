@@ -1,5 +1,6 @@
 import * as T from "three";
 import { textureLoader } from "./textureLoader";
+import {streamHorizon} from "./startupAssets";
 import plans from "./streetMaps.json";
 
 type Surface = T.MeshBasicMaterial | T.MeshStandardMaterial;
@@ -168,7 +169,8 @@ export function residency(
         // Prioritise the current camera after a jump. Short, continuous sweeps
         // can look further ahead without starving the closest address.
         const gap = at - s;
-        const predicted = Math.min(48, Math.max(-34, velocity * 0.44));
+        const spare = bytes < allowance*.78;
+        const predicted = Math.min(spare?72:48, Math.max(spare?-58:-34, velocity * streamHorizon()));
         const cost = Math.min(Math.abs(gap - 6), Math.abs(gap - predicted - 6) + 13);
         const markUrl = limited ? stock.compact : stock.face;
         // The longest shop visibility range is 185 m ahead and 21 m back.
@@ -183,7 +185,7 @@ export function residency(
         request(
           front,
           markUrl,
-          cost < 48 ? cost : Infinity,
+          cost < (spare ? 60 : 48) ? cost : Infinity,
           now,
           true,
         );
@@ -217,10 +219,17 @@ export function residency(
     flush(busyMotion = false, arriving = false) {
       // One detail mip chain per frame. Evict interior textures independently
       // of the full sign masters and the permanent common atlas.
+      // A fast reversal can invalidate a queued upload before it reaches GL.
+      queue.sort((a,b)=>a.priority-b.priority);
+      while(queue.length && queue[0].priority===Infinity && frame-queue[0].last>3){
+        const stale=queue.shift()!;
+        stale.texture?.dispose();
+        stale.loading=false;
+        stale.texture=undefined;
+      }
       if (queue.length && (!busyMotion || performance.now() - lastUpload >= 125)) {
         lastUpload = performance.now();
-        queue.sort((a, b) => b.priority - a.priority);
-        const page = queue.pop()!,
+        const page = queue.shift()!,
           t = page.texture!;
         const img = t.image as HTMLImageElement | ImageBitmap;
         renderer.initTexture(t);

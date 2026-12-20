@@ -409,14 +409,26 @@ function Index() {
     const prepare = new IntersectionObserver(([entry]) => {
       if(!entry.isIntersecting)return;
       prepare.disconnect();
-      for(const img of viewport.querySelectorAll<HTMLImageElement>("img[data-mark]")){
-        img.src=img.dataset.mark!;
+      const copies = viewport.querySelectorAll<HTMLImageElement>(".client-marquee__row:last-child img");
+      let cursor = 0;
+      async function nextLogo() {
+        while (!disposed && cursor < images.length) {
+          const i = cursor++;
+          const img = images[i];
+          img.decoding = "async";
+          img.src = img.dataset.mark!;
+          try { await img.decode(); } catch { /* failed artwork must not stall the belt */ }
+          if (!disposed && copies[i]) {
+            copies[i].decoding = "async";
+            copies[i].src = img.src;
+          }
+        }
       }
-      void Promise.allSettled(images.map((img) => img.decode())).then(() => {
+      void Promise.all(Array.from({length:4},nextLogo)).then(() => {
         ready = true;
         sync();
       });
-    }, {rootMargin:"0px"});
+    }, {rootMargin:"280px 0px"});
     prepare.observe(viewport);
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;

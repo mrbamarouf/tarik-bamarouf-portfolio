@@ -6,6 +6,16 @@ type Pack = typeof pack;
 const pending = new Map<string, Promise<Response | undefined>>();
 const packs = new Map<string, AbortController>();
 const started = new Set<string>();
+let bytesPerMs=0;
+// Only use sustained transfers; cache hits and small responses are not
+// representative of the throughput available on the next district.
+export function streamHorizon(){
+  return bytesPerMs ? Math.min(1.9,Math.max(.44,850/bytesPerMs)) : .65;
+}
+function sample(size:number,start:number){
+  const ms=performance.now()-start;
+  if(size>48000 && ms>100) bytesPerMs=bytesPerMs ? .75*bytesPerMs+.25*size/ms:size/ms;
+}
 
 // Bound the whole response, including its body. A resolved fetch only means
 // headers arrived; the connection can still stop delivering texture data.
@@ -14,12 +24,26 @@ export async function readAsset<T>(url: string, read: (response: Response) => Pr
   const controller = new AbortController();
   const abort=()=>controller.abort();
   signal?.addEventListener("abort",abort,{once:true});
-  const timer=setTimeout(abort, 9000);
+  let timer=setTimeout(abort, 9000);
+  const bound=setTimeout(abort, 28000);
+  const started=performance.now();
   try {
     const response=await fetch(url,{signal:controller.signal,cache:refresh?"reload":"default"});
     if(!response.ok)throw Error(`City asset ${response.status}: ${url}`);
-    return await read(response);
+    if(!response.body || !globalThis.TransformStream) return await read(response);
+    let size=0;
+    const body=response.body.pipeThrough(new TransformStream<Uint8Array,Uint8Array>({
+      transform(bytes,out){
+        clearTimeout(timer);
+        timer=setTimeout(abort,6000);
+        size+=bytes.length;
+        out.enqueue(bytes);
+      },
+      flush(){sample(size,started);}
+    }));
+    return await read(new Response(body,{headers:response.headers}));
   } finally {
+    clearTimeout(bound);
     clearTimeout(timer);
     signal?.removeEventListener("abort",abort);
   }
@@ -59,6 +83,8 @@ function warmPack(pack:Pack,received?:()=>void,source?:MessagePort) {
   const publish = new Map<string, (response?: Response) => void>();
   for (const url of entries.keys()) pending.set(url, new Promise(resolve => publish.set(url, resolve)));
   let timer:ReturnType<typeof setTimeout>|undefined;
+  const start=performance.now();
+  let size=0;
   const progress=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),4000);};
   controller.signal.addEventListener("abort",()=>{for(const resolve of publish.values())resolve();publish.clear();},{once:true});
   progress();
@@ -66,7 +92,33 @@ function warmPack(pack:Pack,received?:()=>void,source?:MessagePort) {
     try {
       const res = source ? plazaStream(source,controller.signal) : await fetch(pack.url,{signal:controller.signal});
       if (!res.ok || !res.body) throw Error("City asset pack unavailable");
-      const reader = res.body.getReader();
+      let reader = res.body.getReader();
+      let resumed=false;
+      async function nextChunk(){
+        try {
+          const next=await reader.read();
+          if (!next.done) return next.value;
+        } catch (cause) {
+          if (controller.signal.aborted) throw cause;
+        }
+        // Recover a broken prefix once, at the exact byte boundary. Never
+        // reinterpret a proxy's 200 response as the missing suffix.
+        if (!size || resumed) throw Error("Incomplete asset pack");
+        resumed=true;
+        const response = await fetch(pack.url,{
+          headers:{Range:"bytes="+size+"-"},signal:controller.signal, cache:"no-store"
+        });
+        if (response.status!==206 || !response.body ||
+            !response.headers.get("content-range")?.startsWith("bytes "+size+"-")) {
+          void response.body?.cancel().catch(()=>undefined);
+          throw Error("Range unavailable");
+        }
+        reader.releaseLock();
+        reader=response.body.getReader();
+        const next=await reader.read();
+        if(next.done)throw Error("Empty asset range");
+        return next.value;
+      }
       let chunk: Uint8Array = new Uint8Array(0), offset = 0;
       try {
         for (const [url, { length, type, preview }] of entries) {
@@ -74,9 +126,11 @@ function warmPack(pack:Pack,received?:()=>void,source?:MessagePort) {
           let written = 0;
           while (written < length) {
             if (offset === chunk.length) {
-              const next = await reader.read();
-              if (next.done) throw Error("Incomplete city asset pack");
-              progress();received?.();chunk = next.value;offset = 0;
+              chunk = await nextChunk();
+              size+=chunk.length;
+              progress();
+              received?.();
+              offset = 0;
             }
             const count = Math.min(chunk.length - offset, length - written);
             bytes.set(chunk.subarray(offset, offset + count), written);
@@ -85,6 +139,7 @@ function warmPack(pack:Pack,received?:()=>void,source?:MessagePort) {
           publish.get(url)?.(new Response(bytes, { headers: { "content-type": type, "x-city-preview": preview ? "1" : "0" } }));
           publish.delete(url);
         }
+        sample(size,start);
       } finally {
         void reader.cancel().catch(() => undefined);
         reader.releaseLock();
@@ -104,9 +159,9 @@ function cancelPack(pack:Pack){
   for(const [url] of pack.entries)pending.delete(String(url));
   started.delete(pack.url);
 }
-export const warmStartupAssets=(progress?:()=>void)=>warmPack(pack,progress);
+export const warmStartupAssets=(progress?:()=>void,source?:MessagePort)=>warmPack(pack,progress,source);
 export const cancelStartupAssets=()=>cancelPack(pack);
-export const warmHouseAssets=(source?:MessagePort)=>warmPack(housePack,undefined,source);
+export const warmHouseAssets=(source?:MessagePort,progress?:()=>void)=>warmPack(housePack,progress,source);
 export const warmHallAssets=()=>warmPack(hallPack);
 export const cancelHouseAssets=()=>{cancelPack(housePack);cancelPack(hallPack)};
 

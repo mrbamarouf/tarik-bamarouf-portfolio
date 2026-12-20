@@ -108,6 +108,9 @@ export function HouseWalk(props: Props) {
   const [stop, park] = useState(0);
   const [walking, walk] = useState(false);
   const sweep = useRef(0);
+  const steering = useRef<number | null>(null);
+  const drag = useRef({id:-1, consumed:false});
+  const paintPose = useRef(() => {});
   const shortcut = useRef<[number, number] | undefined>(undefined);
   const wheel = useRef({ time: -Infinity, distance: 0, consumed: false });
   const { pointer, handlers, dragged } = useStorefrontPointer();
@@ -122,20 +125,27 @@ export function HouseWalk(props: Props) {
   const lastPlazaRequest = useRef(props.plazaRequest);
   // Crosswalk travel is independent of the distance along each entry spur.
   // Keep the parked crosswalk coordinate during a spur for the reverse trip.
-  function approach(index: number) {
+  function approach(index: number, initiated=performance.now()) {
+    steering.current = index;
     cancelAnimationFrame(anim.current);
     if(index===3) window.dispatchEvent(new Event("city-approach"));
     if (index === 1) window.dispatchEvent(new Event("classic-approach"));
     const from = sweep.current;
-    const start = performance.now();
+    // Include the time a coalesced input already spent in the browser.
+    const now=performance.now();
+    const start=clamp(initiated,now-22,now);
     const duration = reduced() ? 0 : Math.max(700, Math.abs(index - from) * 1460);
     walk(true);
     function tick(now: number) {
       const f = duration ? clamp((now - start) / duration) : 1;
-      sweep.current = from + (index - from) * smooth(f);
-      invalidate.current();
+      // The route spline already eases at its ends. Move into its
+      // first tangent on the first drag frame, without changing the path.
+      const t = f + 1.55 * f * (1 - f) ** 4;
+      sweep.current = from + (index - from) * t;
+      paintPose.current();
       if (f < 1) anim.current = requestAnimationFrame(tick);
       else {
+        steering.current = null;
         park(index);
         walk(false);
       }
@@ -144,6 +154,7 @@ export function HouseWalk(props: Props) {
   }
   function seek(s: number, done?: () => void, direct = false) {
     cancelAnimationFrame(anim.current);
+    steering.current = null;
     setOpen(undefined);
     destination.current = s;
     const scroll = road.current;
@@ -310,7 +321,7 @@ export function HouseWalk(props: Props) {
       ready = false,
       lastReply = performance.now(),
       lastTick = lastReply,
-      activeMs = 0;
+      activeMs = 0, idleMs = 0;
     let w = 0,
       h = 0,
       flash = 0,
@@ -350,6 +361,7 @@ export function HouseWalk(props: Props) {
         travelMode.current = "house";
       }
       shortcut.current = undefined;
+      steering.current = null;
       sweep.current = Math.round(sweep.current);
       park(sweep.current);
       walk(false);
@@ -464,6 +476,13 @@ export function HouseWalk(props: Props) {
     }
     const started = performance.now();
     invalidate.current = queue;
+    // Animation ticks already run on rAF. Avoid a second rAF just to
+    // submit a pose. Only the latest pose can be pending.
+    paintPose.current = () => {
+      if (!worker) return queue();
+      if (raf) cancelAnimationFrame(raf);
+      draw();
+    };
     const resize = new ResizeObserver(() => {
       if (w === stage.clientWidth && h === stage.clientHeight) return;
       w = stage.clientWidth;
@@ -487,11 +506,12 @@ export function HouseWalk(props: Props) {
     const weatherTimer = window.setInterval(() => {
       if (document.hidden || !state.current.active) return;
       const now = performance.now();
+      idleMs += Math.min(now - lastTick, 250);
       activeMs += Math.min(now - lastTick, 250);
       lastTick = now;
       if (
         !failing &&
-        ((worker && pending && now - lastReply > 5500) || (!ready && activeMs > 16000))
+        ((worker && pending && now - lastReply > 5500) || (!ready && (idleMs > 12000 || activeMs > 30000)))
       ) {
         fail("House preparation timed out");
         return;
@@ -541,6 +561,7 @@ export function HouseWalk(props: Props) {
             fail(data.error);
             return;
           }
+          if (data.progress) {idleMs=0;return;}
           if (data.courtyardLoaded) return;
           if (data.initialized || data.wake) {
             queue();
@@ -608,12 +629,19 @@ export function HouseWalk(props: Props) {
       ? destinationLabels[t as keyof typeof destinationLabels][ar ? 0 : 1]
       : roomLabels[t as HouseRoom][ar ? 0 : 1];
   const rooms = ar ? "غرف الدار" : "House rooms";
-  function step(direction: number) {
-    if (!loaded || walking || branch.current || room || journey || !direction) return;
+  function step(direction: number, initiated?:number) {
+    if (!loaded || branch.current || room || journey || !direction) return;
+    const targetStop = steering.current;
+    if (targetStop !== null) {
+      if ((targetStop - sweep.current) * direction < 0)
+        approach(clamp(targetStop + direction, 0, plazaStops.length));
+      return;
+    }
+    if (walking) return;
     dismiss();
     if (atPlaza) {
       const target = clamp(stop + direction, 0, plazaStops.length);
-      if (target !== stop) approach(target);
+      if (target !== stop) approach(target,initiated);
       return;
     }
     const target = nextStop(position, direction);
@@ -678,11 +706,30 @@ export function HouseWalk(props: Props) {
       tabIndex={0}
       aria-label={ar ? "جولة في دار طارق" : "Walk through Tarik’s House"}
       {...handlers}
+      onPointerDownCapture={e=>{
+        handlers.onPointerDownCapture(e);
+        drag.current = {id:e.isPrimary ? e.pointerId : -1, consumed:false};
+      }}
+      onPointerCancelCapture={()=>{
+        drag.current.id = -1;
+        handlers.onPointerCancelCapture();
+      }}
       onPointerMoveCapture={(e)=>{
         handlers.onPointerMoveCapture(e);
         if (e.pointerType==="mouse" && e.isPrimary && e.buttons===1 && pointer.current.cancel &&
             !room && !branch.current && !e.currentTarget.hasPointerCapture(e.pointerId)){
           e.currentTarget.setPointerCapture(e.pointerId);
+        }
+        const gestureState = drag.current;
+        if (gestureState.id !== e.pointerId || gestureState.consumed || !e.isPrimary ||
+            !e.buttons || room || branch.current || journey || !loaded ||
+            (e.target as Element).closest(".house-reader")) return;
+        const dx=e.clientX-pointer.current.x, dy=e.clientY-pointer.current.y;
+        // Resolve vertical intent before release. Leave taps, diagonals and
+        // the direct left/right shortcuts to their existing handlers.
+        if (Math.abs(dy) >= 14 && Math.abs(dy) > Math.abs(dx)*1.35) {
+          gestureState.consumed=true;
+          step(-Math.sign(dy),e.timeStamp);
         }
       }}
       onDragStart={e=>{if(!room)e.preventDefault()}}
@@ -704,10 +751,12 @@ export function HouseWalk(props: Props) {
           if (burst.distance < 0) cancelCity();
           return;
         }
-        step(Math.sign(burst.distance));
+        step(Math.sign(burst.distance),e.timeStamp);
       }}
       onPointerUpCapture={(e) => {
         if (!e.isPrimary || (e.target as Element).closest(".house-reader")) return;
+        if (drag.current.id !== e.pointerId || drag.current.consumed) return;
+        drag.current.id = -1;
         const a = pointer.current;
         if(e.pointerType==="mouse") {
           if(e.button!==0 || !a.cancel || !e.currentTarget.hasPointerCapture(e.pointerId)) return;

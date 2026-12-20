@@ -1,21 +1,9 @@
 {
-  "url": "/walk/baked/startup-ece972c01c3f5e7f.bin",
+  "url": "/walk/baked/startup-fe2d3b83ff60cc26.bin",
   "entries": [
     [
-      "/walk/baked/marks-7a867dcbb48a.webp",
-      528596,
-      "image/webp",
-      false
-    ],
-    [
-      "/walk/baked/directory-marks-2d8c677b6632.webp",
-      233550,
-      "image/webp",
-      false
-    ],
-    [
-      "/walk/baked/relief-45c4a7c68573.bin",
-      277709,
+      "/walk/baked/contours-4627194b99562260.bin",
+      43381,
       "application/octet-stream",
       false
     ],
@@ -23,6 +11,12 @@
       "/walk/baked/lighting-24b10dc1f609.bin",
       420865,
       "application/octet-stream",
+      false
+    ],
+    [
+      "/walk/baked/marks-7a867dcbb48a.webp",
+      528596,
+      "image/webp",
       false
     ],
     [

@@ -38,6 +38,7 @@ export type HouseTarget =
   | "classic-building"
   | HouseRoom;
 export type HouseReply = {
+  progress?: boolean;
   initialized?: boolean;
   courtyardLoaded?: boolean;
   wake?: boolean;
@@ -149,6 +150,7 @@ export function createHouse(
     if (fence) {
       const signal = gl.clientWaitSync(fence, 0, 0);
       if (signal === gl.TIMEOUT_EXPIRED) {
+        if(performance.now()-sent>4500)throw Error("Plaza first frame stalled");
         wake();
         return {};
       }
@@ -177,7 +179,11 @@ export function createHouse(
     if (prior) return prior;
     if(submitted){
       const state=gl.clientWaitSync(submitted,0,0);
-      if(state===gl.TIMEOUT_EXPIRED && performance.now()-sent<2000){wake();return {}}
+      if(state===gl.TIMEOUT_EXPIRED) {
+        if(performance.now()-sent>4500)throw Error("Plaza GPU queue stopped");
+        wake();
+        return {};
+      }
       gl.deleteSync(submitted);submitted=null;
       if(gl.isContextLost())throw Error("House GPU context lost");
     }
@@ -236,14 +242,11 @@ export function createHouse(
           prepared = true;
           wake();
         };
-        retry = self.setTimeout(() => {
-          if (!prepared) {
-            broken = "Shader preparation timed out";
-            wake();
-          }
-        }, 6500) as unknown as number;
+        // Fall through to a verified first draw on a late driver notice.
+        retry = self.setTimeout(finish, 6500) as unknown as number;
         if (renderer.extensions.has("KHR_parallel_shader_compile"))
           void renderer.compileAsync(scene, camera).then(finish, () => {
+            if(stopped||prepared)return;
             broken = "Shader compilation failed";
             wake();
           });
@@ -255,7 +258,10 @@ export function createHouse(
     // Keep the first presentation independent of the optional full-resolution
     // downloads. Prioritise thresholds and doors while approaching the house.
     const plaza=houseJourney && !frame.visit && s===0 && !frame.cityReady;
-    if (!first && plaza) streetDetail.flush();
+    if (!first && plaza) {
+      const stationary=lastPlaza?.plaza===frame.plaza;
+      streetDetail.flush(stationary, stationary?2:1);
+    }
     if (!first && roomsReady) {
       // Mip refinements are optional when the visitor is still choosing.
       // Do not compete with the entrance pack on the critical route.
@@ -337,6 +343,7 @@ export function createHouse(
       if (typeof gl.fenceSync === "function") {
         fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         if (fence) {
+          sent=performance.now();
           gl.flush();
           held = { frame: { ...frame }, reply: response };
           wake();

@@ -1,0 +1,34 @@
+{
+  "gate": {
+    "url": "/walk/baked/contours-4627194b99562260.bin",
+    "slugs": [
+      "opal-stones",
+      "lily-home-spa",
+      "pikmon-store",
+      "noor-bamarouf",
+      "couture-experience"
+    ]
+  },
+  "city": {
+    "url": "/walk/baked/contours-447b0531d0379914.bin",
+    "slugs": [
+      "circle-section",
+      "first-advance",
+      "tarta-de-amor",
+      "ex-events-exhibitions",
+      "sip",
+      "norx-paints",
+      "jorof",
+      "pakman",
+      "mahn-platform",
+      "osama-bin-mahfouz-law-firm",
+      "bamarouf-studio",
+      "khalid-bamarouf",
+      "double-act",
+      "giraffe-travel-tourism",
+      "sultan-maarouf-law-office",
+      "bama-smart-solution",
+      "mohammed-bawazir-trading"
+    ]
+  }
+}

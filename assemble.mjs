@@ -44,7 +44,26 @@ const probe=createRequire(new URL('./base27/package.json',import.meta.url))('esb
  stdin:{contents:'import {workerGraphics} from "./base27/src/components/city/graphicsSupport.ts"; if(!window.__tbWelcome&&!document.hidden)workerGraphics()',resolveDir:process.cwd()},
  bundle:true,write:false,minify:true,format:'iife',target:'es2020'
 }).outputFiles[0].text;
+// Start streaming while the module worker downloads. A missed message or
+// stalled body releases the consumer to the existing per-resource fallback.
+const warm=`function warm(w,url){
+ if(typeof MessageChannel!=="function"){w.postMessage({warm:true});return}
+ const c=new MessageChannel(),port=c.port1,stop=new AbortController();
+ w.postMessage({warm:true,source:c.port2},[c.port2]);
+ let timer;const reset=()=>{clearTimeout(timer);timer=setTimeout(()=>stop.abort(),8000)};reset();
+ port.onmessage=()=>stop.abort();
+ (async()=>{
+  try{
+   const response=await fetch(url,{signal:stop.signal,priority:"low"});
+   if(!response.ok||!response.body)return;
+   const reader=response.body.getReader();
+   for(;;){const {value,done}=await reader.read();if(done)break;reset();port.postMessage(value,[value.buffer])}
+  }catch{}finally{clearTimeout(timer);port.postMessage(null);port.close()}
+ })();
+}`;
+const cityPack=json('base27/src/components/city/startupPack.json').url;
 const earlyPlaza=`<script>${probe}(async()=>{try{
+ ${warm}
  if(window.__tbWelcome||location.hash||typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
  if(!await window.__tbGraphics)return;
  const w=new Worker("/assets/${plazaWorker}",{type:"module"});
@@ -56,28 +75,14 @@ const earlyPlaza=`<script>${probe}(async()=>{try{
   if(window.__walkWorker||document.hidden||navigator.connection?.saveData)return;
   try{
     const city=new Worker("${workerURL}",{type:"module"});
-    window.__walkWorker=city;city.postMessage({warm:true});
+    window.__walkWorker=city;warm(city,${JSON.stringify(cityPack)});
     const release=()=>{if(window.__walkWorker===city){delete window.__walkWorker;city.terminate()}};
     city.onerror=release;setTimeout(release,15000)
   }catch{}
  },{once:true});
- if(typeof MessageChannel!=="function"){w.postMessage({warm:true});return}
- const c=new MessageChannel(),port=c.port1,stop=new AbortController();
- w.postMessage({warm:true,source:c.port2},[c.port2]);
- const timer=setTimeout(()=>stop.abort(),12000);
- port.onmessage=()=>stop.abort();
- (async()=>{
-  try{
-   const response=await fetch(${JSON.stringify(plazaPack)},{signal:stop.signal,priority:"low"});
-   if(!response.ok||!response.body)return;
-   const reader=response.body.getReader();
-   for(;;){const {value,done}=await reader.read();if(done)break;port.postMessage(value,[value.buffer])}
-  }catch{}finally{clearTimeout(timer);port.postMessage(null);port.close()}
- })();
+ warm(w,${JSON.stringify(plazaPack)});
 }catch{}})()</script>`;
-// Let the worker own its request, deadline and recovery. Transferable stream
-// bridges can stall when Safari suspends the document or the sender's queue.
-const earlyWorker='<script>(async()=>{try{if(window.__tbWelcome||!await window.__tbGraphics)return;if(location.hash!=="#city"&&!location.hash.startsWith("#door-"))return;if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};if(!location.hash||location.hash==="#city")w.postMessage({warm:true});setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},15000)}catch{}})()</script>';
+const earlyWorker='<script>(async()=>{try{'+warm+';if(window.__tbWelcome||!await window.__tbGraphics)return;if(location.hash!=="#city"&&!location.hash.startsWith("#door-"))return;if(typeof Worker==="undefined"||typeof createImageBitmap!=="function"||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;const w=new Worker('+JSON.stringify(workerURL)+',{type:"module"});window.__walkWorker=w;w.onerror=()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}};if(!location.hash||location.hash==="#city")warm(w,'+JSON.stringify(cityPack)+');setTimeout(()=>{if(window.__walkWorker===w){delete window.__walkWorker;w.terminate()}},15000)}catch{}})()</script>';
 
 // A failed app module can leave the server-rendered signature on screen
 // before any React watchdog exists. Retain access to the existing work page.
@@ -155,7 +160,7 @@ const extra=['/2026',...slugs.map(path=>'/2027'+(path==='/'?'':path))];
 writeFileSync(target+'/sitemap.xml',sitemap.replace('</urlset>',extra.map(path=>'  <url><loc>'+home+path+'</loc></url>').join('\n')+'\n</urlset>'));
 const original=json('base27/'+dir+'/config.json');
 const headers=original.routes.slice(0,original.routes.findIndex(r=>r.handle==='filesystem'));
-const entryHeaders={'cache-control':'public, max-age=120, must-revalidate','content-type':'text/html; charset=utf-8'};
+const entryHeaders={'cache-control':'public, max-age=0, must-revalidate','content-type':'text/html; charset=utf-8'};
 const conf={version:3,routes:[
  {src:'^/$',has:[{type:'query',key:'tb-intro',value:'played'}],dest:'/_arrival-played.html',headers:entryHeaders},
  {src:'^/$',dest:'/_city.html',headers:{...entryHeaders,'cache-control':'public, max-age=0, must-revalidate'}},

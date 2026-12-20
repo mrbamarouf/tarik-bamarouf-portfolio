@@ -29,7 +29,7 @@ export function makeSign(
   sign.position.copy(shop.anchor);
   sign.position.z -= 0.048;
   shop.group.add(sign);
-  const { ratio, uScale, vScale, bold, depth, count, offset } = stock;
+  const { ratio, uScale, vScale, bold, depth, count } = stock;
   const gilded = entry.slug === "giraffe-travel-tourism" || entry.slug === "lily-home-spa";
   const width = Math.min(shop.logoWidth, shop.logoHeight * ratio);
   const height = width / ratio;
@@ -45,7 +45,7 @@ export function makeSign(
 
   // The contour and its rolled metal lip are already triangulated. Reuse
   // views of the same backing store without expanding or retracing pixels.
-  function relief(buffer: ArrayBuffer) {
+  function relief(buffer: ArrayBuffer, offset = stock.offset) {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute(
       "position",
