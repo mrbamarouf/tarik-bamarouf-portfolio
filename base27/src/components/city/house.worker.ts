@@ -13,8 +13,9 @@ function progress() {
 }
 self.onmessage = ({
   data,
-}: MessageEvent<{ canvas: OffscreenCanvas } | { warm: true;source?:MessagePort } | HouseFrame>) => {
+}: MessageEvent<{ canvas: OffscreenCanvas } | { warm: true;source?:MessagePort } | {resume:true} | HouseFrame>) => {
   try {
+    if ("resume" in data){engine?.resume();return}
     if ("warm" in data) {
       warmHouseAssets(data.source,progress);
       return;

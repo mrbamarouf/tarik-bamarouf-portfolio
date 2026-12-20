@@ -255,6 +255,7 @@ export function HouseWalk(props: Props) {
     else visit();
   }
   function houseEntry() {
+    window.dispatchEvent(new Event("city-away"));
     seek(ATRIUM);
     dismiss();
   }
@@ -296,7 +297,7 @@ export function HouseWalk(props: Props) {
     }
   }, [props.plazaRequest]);
   useLayoutEffect(() => {
-    if (loaded && (room || branch.current)) actions.current.visit(room);
+    if (loaded && (room || branch.current) && (!room || open!==room)) actions.current.visit(room);
   }, [room, loaded]);
   useLayoutEffect(() => {
     if (journey && loaded) {
@@ -376,7 +377,7 @@ export function HouseWalk(props: Props) {
       park(Math.round(sweep.current));
       walk(false);
       setLoaded(false);
-      if (attempt === 0 && (ready || !coldStall(e))) retry(1);
+      if (attempt === 0 && (lastShown || !coldStall(e))) retry(1);
       else {
         setFailed(true);
       }
@@ -538,7 +539,9 @@ export function HouseWalk(props: Props) {
     canvas.addEventListener("webglcontextrestored", restored);
     const visibility = () => {
       idleMs=0;lastReply = lastTick = performance.now();
-      if (!document.hidden) queue();
+      if (!document.hidden) {
+        engine?.resume();worker?.postMessage({resume:true});queue();
+      }
     };
     window.addEventListener("online",visibility);
     document.addEventListener("visibilitychange", visibility);
@@ -853,7 +856,9 @@ export function HouseWalk(props: Props) {
         };
         if (key in dir) {
           e.preventDefault();
-          if (e.repeat || !loaded) return;
+          // A held key advances again only on a settled stop. Reversals
+          // from a fresh keydown retarget the interpolated pose immediately.
+          if (!loaded || (e.repeat && (walking || steering.current!==null || hallway.current!==undefined))) return;
           if (overview && !walking && ["ArrowLeft", "ArrowRight", "a", "d"].includes(key))
             pick(dir[key] < 0 ? "classic-sign" : "city-sign");
           else step(dir[key]);

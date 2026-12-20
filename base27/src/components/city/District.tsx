@@ -255,6 +255,10 @@ export function District({
     }
     function resumeContext() {
       suspended=false;
+      if(initial.current.distance!=null && !preview.current){
+        restoreTrip(initial.current.distance,initial.current.districtPath);
+        scroll.scrollTo({top:fromRoad(initial.current.distance)*stride,behavior:"instant"});
+      }
       started=lastCheck=performance.now();
       activeTime=silentMs=0;
       queue();
@@ -318,7 +322,7 @@ export function District({
       held=!!retained;
       if(notified!==!!unavailable){notified=!!unavailable;notifyUnavailable(notified)}
       if(!held){unpainted=0;waiting=false}
-      const aligned = Boolean(frame.portal && preview.current && portal.current?.s===20 &&
+      const aligned = Boolean(frame.atGate && frame.portal && preview.current && portal.current?.s===20 &&
         (["x","z","yaw","pitch","eye","focal"] as const).every(key=>
           Math.abs(frame.portal![key]-portal.current![key])<.00001));
       if (canvas.hasAttribute("data-aligned") !== aligned)
@@ -449,7 +453,7 @@ export function District({
       }
       if(lastNight!==status.current.night || Date.now()>=nextWeather){weather=weatherNow(status.current.night);lastNight=status.current.night;nextWeather=Date.now()+5000;}
       const frame: WalkFrame = {
-        generation,retry:retryRequested,
+        generation,retry:retryRequested,atGate:preview.current&&portal.current?.s===20,
         portal:preview.current?houseCamera(20,w,h,"city"):undefined,
         p,
         w,
@@ -530,7 +534,9 @@ export function District({
     scroll.addEventListener("scroll", moved, { passive: true });
     function visibilityChanged(){
       lastCheck=performance.now();pendingMs=silentMs=unpainted=0;
-      if(!document.hidden)queue();
+      if(!document.hidden){
+        engine?.resume();worker?.postMessage({resume:true});queue();
+      }
     }
     window.addEventListener("online",resumeSector);
     window.addEventListener("online",visibilityChanged);

@@ -38,7 +38,7 @@ export type WalkSite = Omit<Tenant, "entry"> & {
 };
 import {gateX,gateExit,type HousePose} from './houseRoute';
 export type WalkFrame = {
-  generation?:number; retry?:boolean;
+  generation?:number; retry?:boolean; atGate?:boolean;
   serial?:number;
   portal?:HousePose;
   p: ReturnType<typeof camera>;
@@ -304,10 +304,7 @@ export function createWalk(
       allowOverlap=age<=34 && state!==gl.WAIT_FAILED;
       if (state === gl.WAIT_FAILED) {
         if (gl.isContextLost()) throw Error("City graphics context lost");
-        // A failed wait is not evidence of completion. Only synchronise on
-        // the first frame of a context without a working fence.
-        if (firstPaint) gl.finish();
-        track = false;
+        throw Error("First GPU frame did not complete");
       }
       gl.deleteSync(sync);
       submitted.shift();
@@ -361,7 +358,7 @@ export function createWalk(
     d = new T.Vector3();
   const attempted=new Set<string>();
   let displayed:WalkFrame["p"]|undefined, wanted=initialDistance;
-  let blocked=false;
+  let blocked=false, gateChecked=false;
   function recover(scope:ReturnType<typeof resourceScope>){
     for(const url of scope.failed){
       if(attempted.has(url))continue;
@@ -379,10 +376,14 @@ export function createWalk(
     dpr: devicePixelRatio,
     reduced,
     weather,
-    lightning,portal,retry,
+    lightning,portal,retry,atGate,
   }: WalkFrame): WalkResult | undefined {
     if (stopped || !w || !h || gl.isContextLost()) return;
-    if(gpuReady && portal && (width!==w||height!==h||prevLight!==night||nativeDpr!==devicePixelRatio))
+    // A speculative approach can finish before the visitor arrives.
+    // Drain all submissions once at the threshold; this reply must itself
+    // carry proof of completion, even on a warm context.
+    if(!portal||!atGate)gateChecked=false;
+    if(gpuReady && portal && ((atGate && !gateChecked)||width!==w||height!==h||prevLight!==night||nativeDpr!==devicePixelRatio))
       gpuReady=false;
     if(firstPaint){
       if(!canDraw(false,performance.now())){wake();return;}
@@ -394,6 +395,7 @@ export function createWalk(
         actual.portal?.focal===portal?.focal && actual.lightning===lightning &&
         actual.night===night && actual.weather.kind===weather.kind &&
         Math.abs(actual.weather.wet-weather.wet)<.005) {
+        gateChecked=!!portal && !!atGate;
         gpuReady=true;displayed=actual.p;
         timings.prepare=interval(start);
         if (refinements) wake();
@@ -755,11 +757,7 @@ export function createWalk(
       timings.prepare = interval(start);
       const result={ doors, timings, pose:p, framing:framed.framing,stats,weather };
       if(track&&submitted.length){firstPaint={result,frame:{p:requested,w,h,night,dpr:devicePixelRatio,reduced,weather,lightning,portal}};wake();return;}
-      gl.finish();
-      if(gl.isContextLost())return;
-      gpuReady=true;displayed=requested;
-      if (refinements) wake();
-      return { ...result, ready: gpuReady };
+      throw Error("First GPU frame did not complete");
     }
     if(!blocked)displayed=requested;
     scheduleAhead(sought,velocity);
@@ -775,9 +773,14 @@ export function createWalk(
       if(stopped||epoch!==context||gl.isContextLost())return;
       // Re-score instead of dropping the job when the visitor advances.
       const next=builds.rank(wanted,velocity,false,false);
-      if(submitted.length && gl.clientWaitSync(submitted[0].sync,0,0)===gl.TIMEOUT_EXPIRED){
-        if(performance.now()-lastMotion<80)wake();
-        else if(!settle) settle=self.setTimeout(resumeUploads,55);
+      if(submitted.length && gl.clientWaitSync(submitted[submitted.length-1].sync,0,0)===gl.TIMEOUT_EXPIRED){
+        if(performance.now()-submitted[0].at>10000){wake();return}
+        // Retry the task itself, not a fresh full-screen draw which would
+        // continually occupy the GPU slot we are waiting for.
+        background=self.setTimeout(()=>{
+          background=0;
+          if(!stopped && context===epoch && !gl.isContextLost())scheduleAhead(wanted,velocity);
+        },16);
         return;
       }
       if(next){
@@ -831,6 +834,7 @@ export function createWalk(
     // Three restores the GL backend before this callback. Reuse CPU scene
     // objects and decoded images. Sync objects belong to the lost context.
     epoch++;start=performance.now();
+    for(const name of Object.keys(timings))delete timings[name];
     clearTimeout(shaderDeadline);clearTimeout(background);
     background=0;linking=compiling=prepared=false;
     renderer.shadowMap.enabled=true;
@@ -841,6 +845,7 @@ export function createWalk(
     submitted.length=0;
     allowOverlap=false;
     firstPaint=undefined;
+    gateChecked=false;
     gpuReady=false;
     track=typeof gl.fenceSync==="function";
     renderer.info.autoReset=false;
@@ -849,7 +854,9 @@ export function createWalk(
     stone.invalidate();
     wake();
   }
-  return { render, destroy, restore };
+  return { render, destroy, restore, resume(){
+    for(const slot of submitted)slot.at=performance.now();
+  } };
 }
 
 import {createQuarters} from "./PortDistrict";

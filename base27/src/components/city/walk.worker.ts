@@ -17,8 +17,9 @@ function progress(){
   lastUpdate=now;reply({progress:true});
 }
 type Warm = { warm: true; index?:number; source?:MessagePort };
-self.onmessage = ({ data }: MessageEvent<Start | WalkFrame | Warm>) => {
+self.onmessage = ({ data }: MessageEvent<Start | WalkFrame | {resume:true} | Warm>) => {
   try {
+    if ("resume" in data){engine?.resume();return}
     if ("warm" in data) {
       warmStartupAssets(progress,data.source,data.index);
     } else if ("canvas" in data) {

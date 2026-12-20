@@ -173,6 +173,9 @@ export function polish(
       renderer.state.buffers.depth.setMask(true);
       if (!renderer.autoClear) renderer.clear();
       renderer.render(scene, mirror);
+      // r182 advances info.render.frame *before* its shadow pass. A caster
+      // touched by that pass would otherwise skip the main-eye matrix upload.
+      if(pending) renderer.info.render.frame++;
       textureCount = renderer.info.memory.textures;
     } finally {
       renderer.setRenderTarget(former);

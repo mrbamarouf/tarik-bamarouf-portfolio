@@ -286,7 +286,7 @@ export function createHouse(
       if (houseJourney && s > 2) suiteDetail.flush();
     }
     const old=lastPlaza;
-    if(!first && plaza && old && old.w===w && old.h===h && old.desktop===frame.desktop &&
+    if(!first && plaza && old && old.dpr===frame.dpr && old.w===w && old.h===h && old.desktop===frame.desktop &&
       old.plaza===frame.plaza && old.night===night && old.lightning===lightning &&
       old.weather.wet===weather.wet && old.weather.clouds===weather.clouds &&
       lastDetail===streetDetail.completed) return {};
@@ -296,8 +296,13 @@ export function createHouse(
     batches??=instanceVisibility(scene,camera);
     // Reflected indoor views and pending shadows need the complete batches.
     if(houseJourney && s>=17)batches.full();
-    else batches.cull(renderer,camera,villa.sun);
+    else {
+      if(renderer.shadowMap.needsUpdate)scene.updateMatrixWorld(true);
+      batches.cull(renderer,camera,villa.sun);
+    }
+    const depthUpdated=renderer.shadowMap.needsUpdate;
     renderer.render(scene, camera);
+    if(depthUpdated)renderer.info.render.frame++;
     if(!first && gl.fenceSync){submitted=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);sent=performance.now()}
     const screen: HouseReply["targets"] = {};
     for (const [id, points] of Object.entries(corners) as [HouseTarget, T.Vector3[]][]) {
@@ -353,6 +358,7 @@ export function createHouse(
         pixels: renderer.domElement.width * renderer.domElement.height,
       },
     };
+    if(gl.isContextLost())return {};
     if (first) {
       // Safari can present a cleared transferred canvas before its GPU has
       // consumed the first commands. Report readiness only after a real GPU
@@ -368,10 +374,7 @@ export function createHouse(
         }
       }
       // A failed fence allocation is not proof of a painted frame.
-      gl.finish();
-      if (gl.isContextLost()) throw Error("House context lost on first draw");
-      first = false;
-      response.time = performance.now() - start;
+      throw Error("House GPU did not complete the first frame");
     }
     return response;
   }
@@ -420,5 +423,5 @@ export function createHouse(
     villa.resetUploads();
     wake();
   }
-  return { render, destroy,restore };
+  return { render, destroy,restore, resume(){sent=performance.now()} };
 }

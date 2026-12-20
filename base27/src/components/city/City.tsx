@@ -24,7 +24,7 @@ import "./showroom.css";
 import "./pages.css";
 import "./viewer6.css";
 
-import { loadScene } from "./sceneLoader";
+import { loadScene, UpdatedGraph } from "./sceneLoader";
 
 // One opening per document, including direct loads without the shell curtain.
 let entered = false;
@@ -74,6 +74,19 @@ export function City() {
   const [approaching, approach] = useState(false);
   const [District, setDistrict] = useState<typeof import("./District").District>();
   const [moduleError, rejectModule] = useState(false);
+  const changedVersion=useRef(false);
+  function retryScene() {
+    // Only an explicit retry may open the new graph after a deploy.
+    if(changedVersion.current){
+      const next=new URL("/2027",window.location.origin);
+      next.searchParams.set("tb-intro","played");
+      next.searchParams.set("lang",ar?"ar":"en");
+      next.hash=window.location.hash.startsWith("#door-")?window.location.hash:"#city";
+      window.location.assign(next.href);
+      return;
+    }
+    setCityFailed(false);retryCity(n=>n+1);
+  }
   useEffect(()=>{
     if (!showHouse || !home || classicJourney || cityJourney) { approach(false); return; }
     let timer = 0;
@@ -90,7 +103,7 @@ export function City() {
     rejectModule(false);
     loadScene("District","District",()=>import("./District")).then(module=>{
       if(current)setDistrict(()=>module.District);
-    },()=>{if(current)rejectModule(true)});
+    },error=>{if(current){changedVersion.current=error instanceof UpdatedGraph;rejectModule(true)}});
     return ()=>{current=false};
   },[ready,!!showCity,cityAttempt,District]);
   const roomPaths:Record<HouseRoom,string>={about:"/about",services:"/about#services",process:"/about#process",contact:"/contact"};
@@ -336,7 +349,7 @@ export function City() {
     >
       {ready && showCity && !District && !showHouse && (
         <div className="walk scene-recovery" role="status">
-          {moduleError ? <button className="retry-city" onClick={()=>retryCity(n=>n+1)}>{ar?"إعادة المحاولة":"Try again"}</button>
+          {moduleError ? <button className="retry-city" onClick={retryScene}>{ar?"إعادة المحاولة":"Try again"}</button>
             : ar?"جارٍ تجهيز المدينة":"Preparing the city"}
         </div>
       )}
@@ -355,7 +368,7 @@ export function City() {
       )}
       {ready&&showHouse&&<HouseWalk
         night={night} opening={opening} active={true} room={housePage} initialRoom={housePage}
-        cityJourney={cityJourney} classicJourney={classicJourney} startClassic={startClassic} finishClassic={finishClassic} cityReady={cityReady} cityFailed={cityFailed||moduleError} retryCity={()=>{setCityFailed(false);retryCity(n=>n+1)}} startCity={startCity} finishCity={finishCity} cancelCity={cancelCity}
+        cityJourney={cityJourney} classicJourney={classicJourney} startClassic={startClassic} finishClassic={finishClassic} cityReady={cityReady} cityFailed={cityFailed||moduleError} retryCity={retryScene} startCity={startCity} finishCity={finishCity} cancelCity={cancelCity}
         goRoom={room=>go(roomPaths[room])} leaveRoom={()=>{history.replace(publicUrl("/"),{});history.flush();}} arrival={returnArrival} dismiss={dismiss} live={houseLive} plazaRequest={plazaRequest}
       />}
       {home || housePage ? null : work ? (

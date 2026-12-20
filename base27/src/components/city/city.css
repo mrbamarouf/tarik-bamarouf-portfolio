@@ -966,7 +966,6 @@ html[data-opening-dark] .jc[data-boot] .jc-title {
   outline-offset: 6px;
 }
 .jc .image-retry,
-.jc .reload-scene,
 .fa-view .image-retry {
   align-self: center;
   pointer-events: auto;
@@ -974,14 +973,6 @@ html[data-opening-dark] .jc[data-boot] .jc-title {
   color: #f5dda9;
   padding: 10px 18px;
   border: 1px solid;
-}
-.jc .reload-scene {
-  position: absolute;
-  bottom: max(11cqh, 65px);
-  left: 50%;
-  translate: -50% 0;
-  z-index: 2;
-  white-space: nowrap;
 }
 .jc[data-night="true"] .district[data-status="loading"] .active[data-dark="false"] {
   visibility: hidden;

@@ -7,6 +7,7 @@ function bounded<T>(result: Promise<T>, ms: number) {
     timer=window.setTimeout(()=>reject(Error("Scene import timed out")),ms);
   })]).finally(()=>clearTimeout(timer));
 }
+export class UpdatedGraph extends Error {}
 let generation=0;
 export async function loadScene<T extends object>(name:string, api:keyof T, load:()=>Promise<T>):Promise<T> {
   try {return await bounded(load(),8000)} catch (error) {
@@ -25,7 +26,7 @@ export async function loadScene<T extends object>(name:string, api:keyof T, load
     // Never evaluate a second application's React entry in a mounted shell.
     // A retained deployment may still serve the old graph via its original URL.
     if(changed && name==="District" && meta.shell!==document.querySelector<HTMLScriptElement>('script[type=module][src*="/assets/index-"]')?.getAttribute("src"))
-      throw Error("A new city version is available");
+      throw new UpdatedGraph("A new city version is available");
     if(name==="District"){
       const href=asset(meta.style);
       if(!Array.from(document.styleSheets).some(sheet=>sheet.href===location.origin+href)){
