@@ -83,8 +83,8 @@ export function Overture({ ar, dismiss, signed }: IntroProps) {
       // The city worker can finish before the forecourt on a warm visit.
       // Only the foreground scene may release the signature.
       const ready = shell?.querySelector(shell.dataset.house === "true"
-        ? '.house-viewport canvas[data-fitted="true"], .house-fallback'
-        : '.viewport canvas[data-fitted="true"], .accessible-city');
+        ? '.house-viewport canvas[data-fitted="true"]'
+        : '.viewport canvas[data-fitted="true"]');
       if (!ready) {
         if (!curtain.hasAttribute("data-waiting")) curtain.dataset.waiting = "";
         frame = requestAnimationFrame(waitForStreet);

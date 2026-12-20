@@ -20,7 +20,7 @@ import { City } from "@/components/city/City";
 import { entrances } from "@/components/city/collection";
 import { BidiText, LanguageProvider, siteCopy, useLanguage } from "@/lib/language";
 
-declare const __APP_BUILD_VERSION__: string;
+
 
 const GOOGLE_ANALYTICS_MEASUREMENT_ID = "G-Q94YGB4E3G";
 const GOOGLE_ANALYTICS_SCRIPT_SRC = `https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ANALYTICS_MEASUREMENT_ID}`;
@@ -44,7 +44,7 @@ const startMetrics=()=>{
   }
   const ready=()=>{clearTimeout(timeout);observer.disconnect();load()};
   const observer=new MutationObserver(()=>{
-    if(document.querySelector('canvas[data-fitted=true], .accessible-city, .house-fallback'))ready();
+    if(document.querySelector('canvas[data-fitted=true]'))ready();
   });
   observer.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['data-fitted'],childList:true});
   const timeout=setTimeout(ready,6000);
@@ -65,12 +65,6 @@ const structuredData = JSON.stringify({
   },
   areaServed: "Worldwide",
 });
-const APP_BUILD_VERSION =
-  typeof __APP_BUILD_VERSION__ === "string" && __APP_BUILD_VERSION__
-    ? __APP_BUILD_VERSION__
-    : "dev";
-const APP_BUILD_VERSION_ENDPOINT = "/build-version.json";
-const APP_SHELL_REFRESH_KEY = "tarik-bamarouf-shell-refresh-version";
 const SITE_OWNED_CACHE_PATTERNS = [/tarik/i, /bamarouf/i, /portfolio/i, /tanstack-start/i];
 declare global {
   interface Window {
@@ -282,32 +276,6 @@ function ProductionReliabilityGuards() {
           // Cache Storage is optional; ignore unsupported or restricted modes.
         });
     }
-  }, []);
-
-  useEffect(() => {
-    if (import.meta.env.DEV || APP_BUILD_VERSION === "dev") return;
-    // A new release is not a broken session. Only check the version if an
-    // actual dynamic import failed; never interrupt an active walk for a poll.
-    const controller = new AbortController();
-    async function recoverChunk() {
-      try {
-        const response = await fetch(APP_BUILD_VERSION_ENDPOINT, {
-          cache:"no-store", signal:controller.signal,
-        });
-        if(!response.ok) return;
-        const {version,commit}=await response.json();
-        const deployed=version || commit;
-        if(controller.signal.aborted || typeof deployed!=="string" || !deployed || deployed===APP_BUILD_VERSION)return;
-        if(sessionStorage.getItem(APP_SHELL_REFRESH_KEY)===deployed)return;
-        sessionStorage.setItem(APP_SHELL_REFRESH_KEY,deployed);
-        location.reload();
-      } catch { /* The normal route fallback stays available offline. */ }
-    }
-    window.addEventListener("vite:preloadError",recoverChunk,{once:true});
-    return () => {
-      controller.abort();
-      window.removeEventListener("vite:preloadError",recoverChunk);
-    };
   }, []);
 
   return null;

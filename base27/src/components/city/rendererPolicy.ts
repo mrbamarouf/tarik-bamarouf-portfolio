@@ -17,3 +17,12 @@ export function retireRenderer(worker?: Worker) {
   worker.dispatchEvent(new Event("cancel-streams"));
   worker.terminate();
 }
+
+// Lost contexts start a new GPU timeline, even when the worker survives.
+export function sameView(a:{w:number;h:number;dpr:number;night:boolean},
+  w:number,h:number,night:boolean,dpr:number) {
+  return a.w===w && a.h===h && a.night===night && a.dpr===dpr;
+}
+export function currentFrame(reply:{generation?:number;serial?:number},generation:number,serial?:number){
+  return serial!=null && reply.generation===generation && reply.serial===serial;
+}

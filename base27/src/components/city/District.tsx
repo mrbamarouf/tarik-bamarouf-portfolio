@@ -1,5 +1,7 @@
+import { currentFrame, sameView } from "./rendererPolicy";
+import {houseCamera} from "./houseRoute";
 import { waitForNetwork } from "./networkRecovery";
-import { PendingAction } from "./PendingAction";
+import { loadScene } from "./sceneLoader";
 import { coldStall, reduced, retireRenderer } from "./rendererPolicy";
 import { framePacing } from "./framePacing";
 import { workerGraphics, publishPose, setData } from "./graphicsSupport";
@@ -86,7 +88,7 @@ export function District({
         live.current={};
       }
       portal.current=(e as CustomEvent).detail;
-      if(portal.current && portal.current.z>-22)invalidate.current();
+      if(portal.current?.s===20)invalidate.current();
     };
     window.addEventListener("plaza-view",move);
     window.dispatchEvent(new Event("plaza-sync"));
@@ -94,8 +96,10 @@ export function District({
   },[throughGate]);
   const [attempt, setAttempt] = useState({id:0,main:false});
   const failures=useRef(0);
+  const retrySector=useRef(()=>{});
+  const [unavailable,notifyUnavailable]=useState(false);
 
-  const [fallback, fallbackToList] = useState(false);
+
   const [failed, setFailed] = useState(false);
   const ar = language === "ar";
   useLayoutEffect(() => {
@@ -103,12 +107,13 @@ export function District({
     // still receive momentum from the gesture that preceded opening a shop.
     if (active && !status.current.active && road.current && live.current.top != null)
       road.current.scrollTo({ top: live.current.distance==null?live.current.top:fromRoad(live.current.distance)*stride, behavior: "instant" });
+    if(status.current.night!==night)road.current?.querySelector("canvas")?.removeAttribute("data-aligned");
     status.current = { night, active, tracing };
     if (active) invalidate.current();
-    else cancelThunder();
+    else { halt.current();cancelThunder(); }
   }, [night, active, tracing, live]);
   useLayoutEffect(() => {
-    if (fallback || failed) return;
+    if (failed) return;
     const scroll = road.current!;
     const stage = scroll.querySelector<HTMLElement>(".viewport")!;
     const canvas = stage.querySelector("canvas")!;
@@ -184,7 +189,10 @@ export function District({
       id = 0,
       disposed = false,
       focus = initial.current.focus;
-    let recovering=false, initialized=false;
+    let recovering=false, initialized=false, held=false, retryRequested=false, notified=false;
+    const resumeSector=()=>{retryRequested=true;invalidate.current()};
+    retrySector.current=resumeSector;
+    notifyUnavailable(false);
     let phase: WalkReply["phase"];
     let pendingMs=0, activeTime=0, lastCheck=performance.now();
     let w = 0,
@@ -225,14 +233,18 @@ export function District({
         setAttempt(previous=>({id:previous.id+1,main}));
       }else setFailed(true);
     }
-    let retryContext=0,serial=0,resent=false;
+    let serial=0, unpainted=0, waiting=false;
     let firstVisible = Infinity;
     let generation=0, suspended=false, hasPresented=false;
     function invalidateContext() {
       phase=undefined;
       suspended=true;
       pending=undefined;
-      queued=resent=false;
+      queued=waiting=false;
+      unpainted=0;
+      if(hasPresented) initial.current={...initial.current,...live.current};
+      hasPresented=false;
+      firstVisible=Infinity;
       pendingMs=0;
       // Keep the last visible address for recovery, but never expose the
       // replacement drawing buffer until its own fence has completed.
@@ -250,14 +262,11 @@ export function District({
     function contextLost(event:Event){
       event.preventDefault();
       if(!engine)return;
+      generation++;
       invalidateContext();
-      clearTimeout(retryContext);
-      retryContext=window.setTimeout(()=>fail(new Error("WebGL context lost")),1300);
     }
     function contextRestored(){
       if(!engine)return;
-      clearTimeout(retryContext);
-      retryContext=0;
       engine.restore();
       resumeContext();
     }
@@ -270,8 +279,6 @@ export function District({
       lastCheck=now;
       if(disposed||recovering||document.hidden||!status.current.active)return;
       if(suspended){
-        // The worker normally reports a permanent loss after 1.3 s. Still
-        // cover a worker that itself stops responding during restoration.
         pendingMs+=step;
         if(pendingMs>4500)fail(new Error("City context recovery timed out"));
         return;
@@ -280,13 +287,10 @@ export function District({
       // A delayed main-thread timer is not proof of a dead worker. Count
       // only visible polling intervals and reset on actual worker progress.
       pendingMs = worker && (!initialized || pending) ? pendingMs + step : 0;
-      if(worker && initialized && pending && pendingMs>500 && !resent && (hasPresented || !phase || phase==="submitted")){
-        // Resubmit one current pose after a missing reply. A late reply to
-        // the old frame must never release the new frame's input slot.
-        const elapsed=pendingMs;
-        pending=undefined;resent=true;queued=false;
-        moved();
-        pendingMs=elapsed;
+      // Empty acknowledgements free a slot but cannot count as camera progress.
+      if(waiting && !held && hasPresented && navigator.onLine!==false){
+        unpainted+=step;
+        if(unpainted>12000){fail(new Error("Camera stopped presenting"));return;}
       }
       // A cold shader link or first shadow pass can synchronously occupy the
       // worker. Only an explicit pipeline milestone earns a longer budget.
@@ -300,18 +304,23 @@ export function District({
     },250);
     let lastFade=-1;
     let lastWeather: typeof weather | undefined;
-    function present({ ready, doors: visible, timings, pose, framing, stats, weather: paintedWeather }: WalkReply, frame: WalkFrame) {
+    function present({ ready, held:retained,unavailable, doors: visible, timings, pose, framing, stats, weather: paintedWeather }: WalkReply, frame: WalkFrame) {
       // Acknowledge the actual painted frame, not where the user has scrolled
       // in the meantime. This keeps the touch regions attached to their shops.
-      if (disposed || suspended || !ready || !visible || !pose || pose.s!==frame.p.s) return;
-      if (frame.w!==w || frame.h!==h || frame.night!==status.current.night ||
+      if (disposed || suspended || !ready || !visible || !pose || (!retained && pose.s!==frame.p.s)) return;
+      if (!sameView(frame,w,h,status.current.night,devicePixelRatio) ||
           (!!frame.portal && !preview.current)) {
         queue();
         return;
       }
       progress();
       // A fitted city canvas can still be looking at a previous district.
-      const aligned = Boolean(frame.portal && preview.current);
+      held=!!retained;
+      if(notified!==!!unavailable){notified=!!unavailable;notifyUnavailable(notified)}
+      if(!held){unpainted=0;waiting=false}
+      const aligned = Boolean(frame.portal && preview.current && portal.current?.s===20 &&
+        (["x","z","yaw","pitch","eye","focal"] as const).every(key=>
+          Math.abs(frame.portal![key]-portal.current![key])<.00001));
       if (canvas.hasAttribute("data-aligned") !== aligned)
         canvas.toggleAttribute("data-aligned", aligned);
       if (!canvas.dataset.fitted) {
@@ -320,7 +329,7 @@ export function District({
         stage.dataset.thread = worker ? "worker" : "main";
         stage.dataset.renderer = "webgl";
         canvas.dataset.fitted = "true";
-        // A watchdog retry can supersede the only reply with timings.
+        // Timing metadata is independent of presentation.
         // Diagnostics must never prevent presentation or release of the input slot.
         try {
           // Keep recent re-entry measurements without growing the timeline indefinitely.
@@ -440,7 +449,8 @@ export function District({
       }
       if(lastNight!==status.current.night || Date.now()>=nextWeather){weather=weatherNow(status.current.night);lastNight=status.current.night;nextWeather=Date.now()+5000;}
       const frame: WalkFrame = {
-        portal:preview.current?portal.current:undefined,
+        generation,retry:retryRequested,
+        portal:preview.current?houseCamera(20,w,h,"city"):undefined,
         p,
         w,
         h,
@@ -450,6 +460,8 @@ export function District({
         weather,
         lightning: reduced() || (p as {inGallery?:boolean}).inGallery ? 0 : flash,
       };
+      retryRequested=false;
+      if(moving)waiting=true;
       if (worker) {
         // Bound the message queue to a single outstanding render. Read the
         // latest scroll offset once it returns instead of replaying old input.
@@ -489,6 +501,7 @@ export function District({
       const address=w&&h?toRoad(scroll.scrollTop/stride):initial.current.distance??START;
       w = stage.clientWidth;
       h = stage.clientHeight;
+      canvas.removeAttribute("data-aligned");
       if(!w||!h)return;
       fitRoad(w,h);
       lengthFor=trip;
@@ -504,6 +517,11 @@ export function District({
     // Scroll events are already display-synchronised. Avoid losing a
     // second refresh interval when the previous worker frame just finished.
     function moved(){
+      if(held && live.current.top!=null && (scroll.scrollTop-submittedScroll)*(submittedScroll-live.current.top)<0){
+        // Reverse from the last visible position, never the speculative jump.
+        const delta=scroll.scrollTop-submittedScroll;
+        held=false;cancelWalk();scroll.scrollTop=live.current.top+delta;
+      }
       if(!worker || !initialized){queue();return}
       if(pending){latestInput=true;queued=true;return}
       if(id)cancelAnimationFrame(id);
@@ -511,9 +529,11 @@ export function District({
     }
     scroll.addEventListener("scroll", moved, { passive: true });
     function visibilityChanged(){
-      lastCheck=performance.now();pendingMs=0;
+      lastCheck=performance.now();pendingMs=silentMs=unpainted=0;
       if(!document.hidden)queue();
     }
+    window.addEventListener("online",resumeSector);
+    window.addEventListener("online",visibilityChanged);
     document.addEventListener("visibilitychange", visibilityChanged);
     canvas.addEventListener("webglcontextlost", contextLost);
     canvas.addEventListener("webglcontextrestored", contextRestored);
@@ -553,6 +573,7 @@ export function District({
             if (suspended && data.generation===generation) resumeContext();
             return;
           }
+          if(suspended || data.generation!==generation)return;
           if (data.error) {fail(data.error);return;}
           if(data.phase){
             if(!hasPresented && !suspended && data.generation===generation && phase!==data.phase){
@@ -568,8 +589,8 @@ export function District({
             queue();
             return;
           }
-          if(suspended || !pending || data.generation!==generation || data.serial!==pending.serial)return;
-          pendingMs=0;resent=false;
+          if(!pending || !currentFrame(data,generation,pending.serial))return;
+          pendingMs=0;
           pace.acknowledge(performance.now(),!!data.pose);
           present(data, pending);
           pending = undefined;
@@ -589,7 +610,7 @@ export function District({
     } else {
       const unused=(window as Window & {__walkWorker?:Worker});retireRenderer(unused.__walkWorker);delete unused.__walkWorker;
       if(initial.current.distance==null||initial.current.distance===START)warmStartupAssets(progress);
-      import("./engine3")
+      loadScene("engine3", "createWalk", () => import("./engine3"))
         .then(({ createWalk }) => {
           if (disposed) return;
           boot = createWalk;
@@ -612,53 +633,27 @@ export function District({
       scroll.removeEventListener("scroll", moved);
       window.clearInterval(weatherTimer);
       cancelThunder();
-      clearTimeout(retryContext);
       canvas.removeEventListener("webglcontextlost", contextLost);
       canvas.removeEventListener("webglcontextrestored", contextRestored);
+      window.removeEventListener("online",resumeSector);
+      window.removeEventListener("online",visibilityChanged);
       document.removeEventListener("visibilitychange", visibilityChanged);
       cancelAnimationFrame(id);
       retireRenderer(worker);
       if(engine)engine.destroy();
       else if(attempt.main||!initialized)cancelStartupAssets();
     };
-  }, [live, fallback, failed, attempt]);
-  if (failed && !fallback) return (
-    <div className="walk accessible-city" data-city-failed="" dir={ar?"rtl":"ltr"} inert={!active||throughGate}>
+  }, [live, failed, attempt]);
+  if (failed) return (
+    <div className="walk scene-recovery" data-city-failed="" dir={ar?"rtl":"ltr"} inert={!active||throughGate}>
       <p role="alert" style={{textAlign:"center",marginTop:"22dvh"}}>{ar?"تعذّر تشغيل المدينة":"The city could not start"}</p>
       <button className="retry-city" onClick={()=>{
         failures.current=0;
         setAttempt(previous=>({id:previous.id+1,main:false}));
         setFailed(false);
       }}>{ar?"إعادة تشغيل المدينة":"Retry the city"}</button>
-      <button className="retry-city" onClick={()=>fallbackToList(true)}>{ar?"عرض الأعمال":"View projects"}</button>
     </div>
   );
-  if (fallback)
-    return (
-      <div className="walk accessible-city" dir={ar ? "rtl" : "ltr"} inert={!active}>
-        <button className="retry-city" onClick={()=>{
-          failures.current=0;
-          setAttempt(previous=>({id:previous.id+1,main:false}));
-          setFailed(false);
-          fallbackToList(false);
-        }}>{ar?"إعادة تشغيل المدينة":"Retry the city"}</button>
-        <section aria-label={ar ? "الأعمال" : "Work"}>
-          {tenants.map(({ entry, at }) => (
-            <button
-              key={entry.slug}
-              onClick={() => {
-                live.current = { distance: at - 9 };
-                enter(entry.slug);
-              }}
-            >
-              <img className={entry.panel} src={mark(entry.slug)} alt="" loading="lazy" />
-              <bdi>{entry.name}</bdi>
-            </button>
-          ))}
-        </section>
-        <SignatureEnd ar={ar} />
-      </div>
-    );
   return (
     <div
       className="walk"
@@ -693,11 +688,11 @@ export function District({
         <div className="street-arrival" role="status">
           <span className="arrival-caption" dir={ar ? "rtl" : "ltr"}>
             {ar ? "جارٍ تجهيز المدينة" : "Preparing the city"}
-            {!throughGate && active && <PendingAction key={attempt.id} root={road}
-              label={ar ? "عرض الأعمال الآن" : "View projects now"} choose={() => fallbackToList(true)} />}
           </span>
         </div>
         <canvas key={attempt.id} aria-hidden="true" />
+        {unavailable && !throughGate && <button type="button" className="retry-sector"
+          onClick={()=>retrySector.current()}>{ar?"إعادة تحميل المنطقة":"Retry this area"}</button>}
         <CityWeather active={active&&!throughGate} />
         <Seafront {...{ar,enter,active}} />
         <div className="shop-doors">

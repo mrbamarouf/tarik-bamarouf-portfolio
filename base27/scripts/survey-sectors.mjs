@@ -11,7 +11,14 @@ const server = await createServer({
 });
 const load = (name) => server.ssrLoadModule("/src/components/city/" + name + ".ts");
 try {
-  const { plots, START, END, zoneAt } = await load("road3");
+  const { plots, START, END, zoneAt,point } = await load("road3");
+  // Bake the exact Frenet samples used by road vertices and shoreline trim.
+  const samples=Array.from({length:Math.floor(END+90)+1},(_,i)=>{
+    const s=i-35,p=point(s),a=point(s-.1),b=point(s+.1);
+    const yaw=Math.atan2(a.x-b.x,a.z-b.z);
+    return [p.x,p.z,yaw,Math.cos(yaw),Math.sin(yaw)];
+  });
+  writeFileSync("src/components/city/roadSamples.json",JSON.stringify(samples)+"\n");
   const { fitRoad, restoreTrip, survey, isStorefront, stops } = await load("Blocks");
   const { frameDirectory } = await load("kioskPose");
   const { camera, frontage } = await load("lens3");

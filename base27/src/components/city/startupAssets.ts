@@ -13,11 +13,47 @@ type Pack = typeof pack;
 const pending = new Map<string, Promise<Response | undefined>>();
 const packs = new Map<string, AbortController>();
 const started = new Set<string>();
-let bytesPerMs=0;
+let bytesPerMs=0,decodeMs=0;
+// Start a bounded number of native decodes directly on pack arrival.
+// Ownership transfers to one consumer, without cloning the compressed body.
+const decoded=new WeakMap<Response,Promise<ImageBitmap|undefined>>();
+const unclaimed=new Map<string,Response>();
+let decoding=0;
+function warmImage(url:string,bytes:Uint8Array<ArrayBuffer>,type:string,response:Response){
+  if(typeof createImageBitmap!=="function"||!type.startsWith("image/")||decoding>=2||
+      unclaimed.size>=5||url.includes("lettering-")||url.includes("rooms-")||bytes.length>600000)return;
+  const begin=performance.now();
+  decoding++;
+  const job=Promise.resolve().then(()=>createImageBitmap(new Blob([bytes],{type}),{
+    imageOrientation:"flipY",premultiplyAlpha:"none",colorSpaceConversion:"none"
+  })).then(bitmap=>{
+    decodeMs=decodeMs*.75+(performance.now()-begin)*.25;
+    return bitmap;
+  },()=>undefined).finally(()=>--decoding);
+  unclaimed.set(url,response);
+  decoded.set(response,job);
+}
+function discard(url:string,response?:Response){
+  if(!response || unclaimed.get(url)!==response)return;
+  unclaimed.delete(url);
+  void decoded.get(response)?.then(bitmap=>bitmap?.close());
+}
+export async function takeImage(url:string,response:Response){
+  const job=decoded.get(response);
+  if(!job || unclaimed.get(url)!==response)return;
+  unclaimed.delete(url);
+  let timer=0,expired=false;
+  const timeout=new Promise<undefined>(resolve=>{timer=self.setTimeout(()=>{
+    expired=true;resolve(undefined);
+  },1800)});
+  try{return await Promise.race([timeout,job.then(bitmap=>{
+    if(expired)bitmap?.close();else return bitmap;
+  })])}finally{clearTimeout(timer)}
+}
 // Only use sustained transfers; cache hits and small responses are not
 // representative of the throughput available on the next district.
 export function streamHorizon(){
-  return bytesPerMs ? Math.min(1.9,Math.max(.44,850/bytesPerMs)) : .65;
+  return Math.min(2.4,(bytesPerMs ? Math.min(1.9,Math.max(.44,850/bytesPerMs)) : .65)+decodeMs/1000);
 }
 function sample(size:number,start:number){
   const ms=performance.now()-start;
@@ -156,7 +192,9 @@ function warmPack(pack:Pack,received?:()=>void,source?:MessagePort) {
             bytes.set(chunk.subarray(offset, offset + count), written);
             written += count;offset += count;
           }
-          publish.get(url)?.(new Response(bytes, { headers: { "content-type": type, "x-city-preview": preview ? "1" : "0" } }));
+          const response=new Response(bytes,{headers:{"content-type":type,"x-city-preview":preview?"1":"0"}});
+          if(publish.has(url) && !controller.signal.aborted)warmImage(url,bytes,type,response);
+          publish.get(url)?.(response);
           publish.delete(url);
         }
         sample(size,start);
@@ -176,7 +214,7 @@ function warmPack(pack:Pack,received?:()=>void,source?:MessagePort) {
 
 function cancelPack(pack:Pack){
   packs.get(pack.url)?.abort();
-  for(const [url] of pack.entries)pending.delete(String(url));
+  for(const [url] of pack.entries){pending.delete(String(url));discard(String(url),unclaimed.get(String(url)))}
   started.delete(pack.url);
 }
 const openingPacks: Pack[] = [pack,...spatial.packs];
@@ -203,7 +241,7 @@ export async function startupAsset<T>(url:string,read:(response:Response)=>Promi
     const response=await prepared;
     if(signal?.aborted)throw new DOMException("Aborted","AbortError");
     if(response){
-      try{return await read(response)}catch(cause){if(signal?.aborted)throw cause;}
+      try{return await read(response)}catch(cause){if(signal?.aborted)throw cause;}finally{discard(url,response)}
     }
   }
   return retryAsset(url,read,signal);

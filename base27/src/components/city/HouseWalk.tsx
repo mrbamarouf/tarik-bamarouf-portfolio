@@ -1,3 +1,4 @@
+import {currentFrame,sameView} from "./rendererPolicy";
 import { workerGraphics, publishPose, setData } from "./graphicsSupport";
 import { useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import {
@@ -38,7 +39,7 @@ import "./house.css";
 
 import { StorefrontHint, useStorefrontPointer } from "./Storefront";
 import { waitForNetwork } from "./networkRecovery";
-import { PendingAction } from "./PendingAction";
+import { loadScene } from "./sceneLoader";
 import { coldStall, reduced, retireRenderer } from "./rendererPolicy";
 const destinationLabels = {
   "classic-sign": ["معرض الأعمال 26", "Portfolio 26"],
@@ -59,7 +60,7 @@ type Props = {
   cityReady: boolean;
   cityFailed: boolean;
   retryCity: () => void;
-  openWork: () => void;
+
   startCity: () => void;
   finishCity: () => void;
   cancelCity: () => void;
@@ -99,7 +100,7 @@ export function HouseWalk(props: Props) {
     viewport = useRef<HTMLDivElement>(null),
     canvasRef = useRef<HTMLCanvasElement>(null);
   const [attempt, retry] = useState(0),
-    [fallback, setFallback] = useState(false),
+    [failed, setFailed] = useState(false),
     [loaded, setLoaded] = useState(false),
     [position, setPosition] = useState(initialRoom ? ROOM_STOPS[initialRoom] : live.current),
     [open, setOpen] = useState<HouseRoom | undefined>();
@@ -118,7 +119,7 @@ export function HouseWalk(props: Props) {
   const drag = useRef({id:-1, consumed:false});
   const paintPose = useRef(() => {});
   const shortcut = useRef<[number, number] | undefined>(undefined);
-  const wheel = useRef({ time: -Infinity, distance: 0, consumed: false });
+  const wheel = useRef({ time: -Infinity, distance: 0, consumed: false, peak:0 });
   const { pointer, handlers, dragged } = useStorefrontPointer();
   const [excursion, inRoom] = useState(!!initialRoom);
   const plazaAfterReturn = useRef(false);
@@ -134,7 +135,7 @@ export function HouseWalk(props: Props) {
   function approach(index: number, initiated=performance.now()) {
     steering.current = index;
     cancelAnimationFrame(anim.current);
-    if(index===3) window.dispatchEvent(new Event("city-approach"));
+    window.dispatchEvent(new Event(index===3?"city-approach":"city-away"));
     if (index === 1) window.dispatchEvent(new Event("classic-approach"));
     const from = sweep.current;
     // Include the time a coalesced input already spent in the browser.
@@ -301,7 +302,6 @@ export function HouseWalk(props: Props) {
     if (journey && loaded) {
       if (classicJourney) window.dispatchEvent(new Event("classic-approach"));
       travelMode.current = cityJourney ? "city" : "classic";
-      distanceAlongWalk.current = 0;
       seek(20);
     } else if (!journey && destination.current === 20 && loaded)
       seek(0, () => {
@@ -313,10 +313,10 @@ export function HouseWalk(props: Props) {
     if (classicJourney && position >= 19.94) finishClassic();
   }, [classicJourney, position, finishClassic]);
   useLayoutEffect(() => {
-    if (cityJourney && cityReady && position >= 19.94) finishCity();
-  }, [cityJourney, cityReady, position, finishCity]);
+    if (cityJourney && cityReady && position === 20 && loaded) finishCity();
+  }, [cityJourney, cityReady, position, finishCity,loaded]);
   useLayoutEffect(() => {
-    if (fallback) return;
+    if (failed) return;
     const stage = viewport.current!,
       canvas = canvasRef.current!,
       scroll = road.current!;
@@ -326,7 +326,8 @@ export function HouseWalk(props: Props) {
     let raf = 0,
       disposed = false,
       failing = false,
-      pending = false,
+      pending:HouseFrame|undefined, lastShown:HouseFrame|undefined,
+      generation=0,serial=0,suspended=false,
       dirty = false,
       ready = false,
       lastReply = performance.now(),
@@ -363,28 +364,30 @@ export function HouseWalk(props: Props) {
       console.warn("House renderer recovery", e);
       retireRenderer(worker);
       worker = undefined;
-      // An interrupted animation is disposed with this renderer. Restore
-      // its destination rather than leaving the new walk locked in transit.
-      initial.current = destination.current || distanceAlongWalk.current;
-      if (initial.current < ATRIUM && !state.current.cityJourney && !state.current.classicJourney) {
-        initial.current = 0;
-        travelMode.current = "house";
+      if(lastShown){
+        initial.current=lastShown.s;
+        sweep.current=lastShown.plaza??0;
+        branch.current=lastShown.visit;
+        travelMode.current=lastShown.destination;
       }
-      shortcut.current = undefined;
+      shortcut.current = lastShown?.shortcut;
       hallway.current = undefined;
       steering.current = null;
-      sweep.current = Math.round(sweep.current);
-      park(sweep.current);
+      park(Math.round(sweep.current));
       walk(false);
       setLoaded(false);
       if (attempt === 0 && (ready || !coldStall(e))) retry(1);
       else {
-        setFallback(true);
-        if (state.current.room) setOpen(state.current.room);
+        setFailed(true);
       }
     };
-    function present(reply: HouseReply) {
-      if (!reply.ready || !reply.pose || disposed) return;
+    function present(reply: HouseReply, frame:HouseFrame) {
+      if (!reply.ready || !reply.pose || disposed || suspended) return;
+      if(!sameView(frame,w,h,state.current.night,devicePixelRatio) || frame.destination!==travelMode.current){
+        queue();return;
+      }
+      idleMs=0;
+      lastShown=frame;
       if (!ready) {
         ready = true;
         canvas.dataset.fitted = "true";
@@ -443,7 +446,7 @@ export function HouseWalk(props: Props) {
     const finePointer = matchMedia("(hover:hover) and (pointer:fine)");
     function draw() {
       raf = 0;
-      if (disposed || failing || document.hidden || !state.current.active || !w || !h) return;
+      if (disposed || failing || suspended || document.hidden || !state.current.active || !w || !h) return;
       if (worker && pending) {dirty=true;return}
       dirty=false;
       const n = state.current.night;
@@ -453,13 +456,13 @@ export function HouseWalk(props: Props) {
         lastWeather = Date.now();
       }
       const travel: Destination = travelMode.current;
-      const frame: HouseFrame = {
+      const frame: HouseFrame = {generation,serial:++serial,
         interactive: !state.current.opening,
         desktop: finePointer.matches && w > h,
         plaza: sweep.current,
         shortcut: shortcut.current,
         cityReady: state.current.cityReady,
-        visit: branch.current,
+        visit: branch.current && {...branch.current},
         s: clamp(distanceAlongWalk.current, 0, travel !== "house" ? 20 : HOUSE_END),
         destination: travel,
         w,
@@ -471,7 +474,7 @@ export function HouseWalk(props: Props) {
         reduced: reduced(),
       };
       if (worker) {
-        pending = true;
+        pending = frame;
         lastReply = performance.now();
         try {
           worker.postMessage(frame);
@@ -481,7 +484,7 @@ export function HouseWalk(props: Props) {
       } else if (boot) {
         try {
           engine ??= boot(canvas, queue);
-          present(engine.render(frame));
+          present(engine.render(frame),frame);
         } catch (error) {
           fail(error);
         }
@@ -490,7 +493,7 @@ export function HouseWalk(props: Props) {
     function queue() {
       if (!disposed && !failing && !raf) raf = requestAnimationFrame(draw);
     }
-    const started = performance.now();
+    let started = performance.now();
     invalidate.current = queue;
     // Animation ticks already run on rAF. Avoid a second rAF just to
     // submit a pose. Only the latest pose can be pending.
@@ -509,15 +512,35 @@ export function HouseWalk(props: Props) {
     w = stage.clientWidth;
     h = stage.clientHeight;
     distanceAlongWalk.current = initial.current;
+    function suspend(){
+      suspended=true;
+      pending=undefined;
+      idleMs=activeMs=0;
+      ready=false;
+      delete canvas.dataset.fitted;
+      delete stage.dataset.renderer;
+      if(lastShown)initial.current=lastShown.s;
+      setLoaded(false);
+    }
+    function resume(){
+      suspended=false;
+      idleMs=activeMs=0;
+      lastTick=lastReply=started=performance.now();
+      queue();
+    }
     const lost = (ev: Event) => {
       ev.preventDefault();
-      fail("WebGL context lost");
+      if(!engine)return;
+      generation++;suspend();
     };
+    const restored=()=>{if(engine){try{engine.restore();resume()}catch(error){fail(error)}}};
     canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", restored);
     const visibility = () => {
-      lastReply = lastTick = performance.now();
+      idleMs=0;lastReply = lastTick = performance.now();
       if (!document.hidden) queue();
     };
+    window.addEventListener("online",visibility);
     document.addEventListener("visibilitychange", visibility);
     const weatherTimer = window.setInterval(() => {
       if (document.hidden || !state.current.active) return;
@@ -525,6 +548,11 @@ export function HouseWalk(props: Props) {
       idleMs += Math.min(now - lastTick, 250);
       activeMs += Math.min(now - lastTick, 250);
       lastTick = now;
+      if(suspended){if(activeMs>4500)fail("House context lost");return}
+      if (ready && lastShown && (lastShown.s!==distanceAlongWalk.current ||
+          lastShown.plaza!==sweep.current || lastShown.visit?.progress!==branch.current?.progress)){
+        if(idleMs>12000 && navigator.onLine!==false)fail("House camera did not advance");
+      }else if(ready)idleMs=0;
       if (
         !failing &&
         ((worker && pending && now - lastReply > (ready ? 5500 : 7500)) || (!ready && (idleMs > 12000 || activeMs > 30000)))
@@ -575,6 +603,11 @@ export function HouseWalk(props: Props) {
         };
         worker.onmessage = ({ data }: MessageEvent<HouseReply>) => {
           if (disposed || failing) return;
+          if(data.context==="lost" && data.generation!=null && data.generation>generation){
+            generation=data.generation;suspend();return;
+          }
+          if(data.generation!==generation)return;
+          if(data.context==="restored" && suspended){resume();return}
           if (data.error) {
             fail(data.error);
             return;
@@ -585,9 +618,11 @@ export function HouseWalk(props: Props) {
             queue();
             return;
           }
-          pending = false;
+          if(suspended||!pending||!currentFrame(data,generation,pending.serial))return;
+          const frame=pending;
+          pending = undefined;
           lastReply = performance.now();
-          present(data);
+          present(data,frame);
           if (dirty) queue();
         };
         const off = canvas.transferControlToOffscreen();
@@ -598,7 +633,7 @@ export function HouseWalk(props: Props) {
       }
     } else {
       retireRenderer(window.__plazaWorker);delete window.__plazaWorker;
-      import("./houseEngine")
+      loadScene("houseEngine","createHouse", () => import("./houseEngine"))
         .then((m) => {
           if (!disposed) {
             boot = m.createHouse;
@@ -619,12 +654,14 @@ export function HouseWalk(props: Props) {
       clearInterval(weatherTimer);
       resize.disconnect();
       document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("online",visibility);
+      canvas.removeEventListener("webglcontextrestored",restored);
       canvas.removeEventListener("webglcontextlost", lost);
       retireRenderer(worker);
       engine?.destroy();
       cancelThunder();
     };
-  }, [attempt, fallback, live]);
+  }, [attempt, failed, live]);
   useLayoutEffect(() => {
     invalidate.current();
   }, [
@@ -648,14 +685,16 @@ export function HouseWalk(props: Props) {
     if (!loaded || branch.current || room || journey || !direction) return;
     const targetStop = steering.current;
     if (targetStop !== null) {
-      const next = clamp(targetStop + direction, 0, plazaStops.length);
+      const reversing=(targetStop-sweep.current)*direction<0;
+      const from=reversing ? (direction<0?Math.ceil(sweep.current):Math.floor(sweep.current)) : targetStop;
+      const next = clamp(from + direction, 0, plazaStops.length);
       if (next !== targetStop) approach(next, initiated);
       return;
     }
     if (walking) {
       const target = hallway.current;
       if (target !== undefined) {
-        const next = nextStop(target, direction);
+        const next = nextStop((target-distanceAlongWalk.current)*direction<0?distanceAlongWalk.current:target, direction);
         if (next !== undefined && next >= ATRIUM) seek(next);
       }
       return;
@@ -689,34 +728,14 @@ export function HouseWalk(props: Props) {
   }, [approachingRoom]);
   const overview = atPlaza && !stop;
   const canChoose = current && !walking && !excursion && !room && !journey;
-  if (fallback)
-    return (
-      <div className="house-fallback accessible-city" dir={ar ? "rtl" : "ltr"}>
-        <h1>{ar ? "دار طارق" : "Tarik’s House"}</h1>
-        <button
-          onClick={() => {
-            initial.current = live.current;
-            setFallback(false);
-            retry(0);
-          }}
-        >
-          {ar ? "إعادة تشغيل الدار" : "Retry the house"}
-        </button>
-        <button onClick={finishClassic}>{ar ? "معرض الأعمال 26" : "Portfolio 26"}</button>
-        <button onClick={finishCity}>{ar ? "دخول المدينة" : "Enter the city"}</button>
-        {houseRooms.map((r) => (
-          <button key={r} onClick={() => setOpen(r)}>
-            {roomLabels[r][ar ? 0 : 1]}
-          </button>
-        ))}
-        {open && (
-          <HouseContent key={open} room={open} close={() => setOpen(undefined)} next={setOpen} />
-        )}
-        {cityJourney && cityReady && (
-          <button onClick={finishCity}>{ar ? "متابعة" : "Continue"}</button>
-        )}
-      </div>
-    );
+  if (failed) return (
+    <div className="walk scene-recovery" dir={ar?"rtl":"ltr"}>
+      <p>{ar?"تعذّر تشغيل الدار ثلاثية الأبعاد":"Unable to start the 3D house"}</p>
+      <button className="retry-city" onClick={()=>{retry(0);setFailed(false)}}>
+        {ar?"إعادة المحاولة":"Try again"}
+      </button>
+    </div>
+  );
   return (
     <div
       className="house-walk walk"
@@ -761,7 +780,11 @@ export function HouseWalk(props: Props) {
         const burst = wheel.current,
           now = performance.now();
         const delta = Math.abs(e.deltaX)>Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-        if (now - burst.time > 170 || delta*burst.distance<0) {
+        const fresh=now-burst.time>85 || delta*burst.distance<0 ||
+          (burst.consumed && (Math.abs(delta)>Math.max(9,burst.peak*1.8) ||
+            (now-burst.time>34 && (e.deltaMode!==0||Math.abs(delta)>=80))));
+        burst.peak=Math.abs(delta);
+        if (fresh) {
           burst.distance = 0;
           burst.consumed = false;
         }
@@ -854,9 +877,6 @@ export function HouseWalk(props: Props) {
         <div className="street-arrival" role="status">
           <span className="arrival-caption">
             {ar ? "جارٍ تجهيز الدار" : "Preparing the arrival"}
-            {!opening && !journey && active && !loaded && <PendingAction key={attempt} root={road}
-              label={ar ? "عرض الأقسام الآن" : "View sections now"}
-              choose={() => { setFallback(true); if (state.current.room) setOpen(state.current.room); }} />}
           </span>
         </div>
         <canvas key={attempt} ref={canvasRef} aria-hidden="true" />
@@ -976,9 +996,6 @@ export function HouseWalk(props: Props) {
                     : "Preparing the city"
                   : ""}
                 {cityJourney && position >= 19.94 && props.cityFailed && <button onClick={props.retryCity}>{ar?"إعادة تشغيل المدينة":"Retry the city"}</button>}
-                {cityJourney && position >= 19.94 && !cityReady && <PendingAction
-                  label={ar ? "عرض الأعمال الآن" : "View projects now"}
-                  choose={() => { cancelCity(); props.openWork(); }} />}
                 <button onClick={cancelCity}>{ar ? "رجوع" : "Back"}</button>
               </div>
             )}

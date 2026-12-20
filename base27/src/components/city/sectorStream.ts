@@ -53,30 +53,30 @@ export function streamQueue() {
   function add(begin: number, end: number, run: () => void) {
     jobs.push({ begin, end, run });
   }
-  function run(s: number, speed: number, first: boolean, network: boolean) {
-    let next: Task | undefined,
-      best = Infinity;
-    const lead = streamHorizon() + cost * 0.001;
-    for (let i = jobs.length - 1; i >= 0; i--) {
-      const job = jobs[i],
-        d = T.MathUtils.clamp(s, job.begin, job.end) - s;
-      const ahead = d * speed > 0;
-      const distance = Math.abs(d);
-      const margin = (network ? 40 : 22) + (ahead ? Math.min(185, Math.abs(speed) * lead) : 0);
-      if (distance === 0 || (!first && network && distance <= margin)) {
-        jobs.splice(i, 1);
-        const start = performance.now();
-        job.run();
-        cost = 0.75 * cost + 0.25 * (performance.now() - start);
-      } else if (!first && !network && distance <= margin) {
-        const score = distance / (ahead ? 2 : 1);
-        if (score < best) {
-          next = job;
-          best = score;
-        }
-      }
+  function rank(s:number,speed:number,required:boolean,network:boolean){
+    let next:Task|undefined,best=Infinity;
+    const lead=streamHorizon()+cost*.001;
+    for(const job of jobs){
+      const diff=T.MathUtils.clamp(s,job.begin,job.end)-s;
+      const ahead=diff*speed>0, distance=Math.abs(diff);
+      const limit=required?0:(network?40:22)+(ahead?Math.min(185,Math.abs(speed)*lead):0);
+      const score=distance/(ahead?2:1);
+      if(distance<=limit && score<best){best=score;next=job}
     }
     return next;
+  }
+  function run(s:number,speed:number,first:boolean,network:boolean){
+    const deadline=performance.now()+1.5;
+    // Network jobs only initiate asynchronous reads. Never drain a backlog
+    // of geometry work in the caller's input frame.
+    for(let n=0;n<(network?3:1);n++){
+      const job=rank(s,speed,first,network);
+      if(!job)return;
+      if(!network && (s<job.begin||s>job.end))return job;
+      prepare(job);
+      if(performance.now()>=deadline)break;
+    }
+    return rank(s,speed,first,network);
   }
   function prepare(job: Task) {
     const at = jobs.indexOf(job);
@@ -88,6 +88,8 @@ export function streamQueue() {
   }
   return {
     add,
+    rank,
+    required:(s:number)=>jobs.some(job=>s>=job.begin&&s<=job.end),
     run,
     prepare,
     clear() {

@@ -6,10 +6,10 @@ import type { DirectoryBrand } from "./brandDirectories";
 type Start = { canvas: OffscreenCanvas; sites: WalkSite[]; touch: boolean; brands:DirectoryBrand[]; initialDistance:number };
 let engine: ReturnType<typeof createWalk> | undefined;
 function reply(data: WalkReply) {
-  self.postMessage(data);
+  self.postMessage({generation,...data});
 }
 
-let lost=false, expiry=0, generation=0;
+let lost=false, generation=0;
 let lastUpdate=-Infinity;
 function progress(){
   const now=performance.now();
@@ -28,17 +28,15 @@ self.onmessage = ({ data }: MessageEvent<Start | WalkFrame | Warm>) => {
       canvas.addEventListener("webglcontextlost", event=>{
         event.preventDefault();lost=true;
         reply({context:"lost",generation:++generation});
-        clearTimeout(expiry);
-        expiry=self.setTimeout(()=>{if(lost)reply({error:"Context lost"})},1300);
       });
       canvas.addEventListener("webglcontextrestored",()=>{
-        clearTimeout(expiry);
         lost=false;
-        reply({context:"restored",generation});
         engine?.restore();
+        reply({context:"restored",generation});
       });
       reply({initialized:true});
     } else {
+      if(lost||data.generation!==generation)return;
       // Acknowledge every frame, even while the first shader program is
       // preparing, so the caller can release its in-flight frame.
       reply({serial:data.serial,generation,...(!lost && engine?.render(data) || {})});

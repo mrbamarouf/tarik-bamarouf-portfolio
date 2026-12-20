@@ -1,6 +1,6 @@
 import {CopyMenu} from "../CopyMenu";
 import { useLocation, useRouter } from "@tanstack/react-router";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Clock3, Sun, Moon, CornerDownLeft, Grid2X2 } from "lucide-react";
 import { useLanguage } from "@/lib/language";
 import { cityPath } from "@/lib/experienceGateway";
@@ -24,28 +24,7 @@ import "./showroom.css";
 import "./pages.css";
 import "./viewer6.css";
 
-// Keep WebGL street controls, the directory and its styles out of the
-// signature/plaza bundle. Failure of a background import must never take
-// down the forecourt. Retain an addressable entrance and the project list.
-const District = lazy(async () => {
-  try {
-    const module = await import("./District");
-    return { default: module.District };
-  } catch {
-    return { default: StreetRecovery };
-  }
-});
-function StreetRecovery({ throughGate, language }: { throughGate?: boolean; language: string }) {
-  const ar = language === "ar";
-  return (
-    <div className="walk accessible-city" inert={throughGate}>
-      <button className="retry-city" onClick={()=>location.reload()}>
-        {ar ? "إعادة تشغيل المدينة" : "Retry the city"}
-      </button>
-      <a href="/2027/work">{ar ? "الأعمال" : "Projects"}</a>
-    </div>
-  );
-}
+import { loadScene } from "./sceneLoader";
 
 // One opening per document, including direct loads without the shell curtain.
 let entered = false;
@@ -92,7 +71,28 @@ export function City() {
   const cityHome=home&&(hash==="city"||hash.startsWith("door-")||visit.distance!=null);
   const housePage=houseRoom(page);
   const showHouse=(home&&!cityHome)||Boolean(housePage);
-  const showCity=cityHome||(brand&&visit.source?.split("#")[0]==="/"&&visit.distance!=null)||cityJourney;
+  const [approaching, approach] = useState(false);
+  const [District, setDistrict] = useState<typeof import("./District").District>();
+  const [moduleError, rejectModule] = useState(false);
+  useEffect(()=>{
+    if (!showHouse || !home || classicJourney || cityJourney) { approach(false); return; }
+    let timer = 0;
+    const cancel = () => {clearTimeout(timer); approach(false)};
+    const prepare = () => {clearTimeout(timer); approach(true); timer=window.setTimeout(cancel,45000)};
+    window.addEventListener("city-approach",prepare);
+    window.addEventListener("city-away",cancel);
+    return ()=>{clearTimeout(timer);window.removeEventListener("city-approach",prepare);window.removeEventListener("city-away",cancel)};
+  },[showHouse,home,classicJourney,cityJourney]);
+  const showCity=(approaching&&showHouse&&home)||cityHome||(brand&&visit.source?.split("#")[0]==="/"&&visit.distance!=null)||cityJourney;
+  useEffect(()=>{
+    if (!ready || !showCity || District) return;
+    let current=true;
+    rejectModule(false);
+    loadScene("District","District",()=>import("./District")).then(module=>{
+      if(current)setDistrict(()=>module.District);
+    },()=>{if(current)rejectModule(true)});
+    return ()=>{current=false};
+  },[ready,!!showCity,cityAttempt,District]);
   const roomPaths:Record<HouseRoom,string>={about:"/about",services:"/about#services",process:"/about#process",contact:"/contact"};
   const dismiss = useCallback(() => show(false), []);
   const signed = useCallback(() => ink(true), []);
@@ -181,6 +181,7 @@ export function City() {
     if(url==="/#city"&&showHouse){startCity();return;}
     history.push(publicUrl(url), {
       source: current,
+      districtPath: cityHome ? live.current.districtPath : undefined,
       distance: cityHome&&url.startsWith("/work/") ? (live.current.distance ?? visit.distance) : undefined,
     });
     history.flush();
@@ -197,7 +198,7 @@ export function City() {
   },[ready,showHouse,opening,housePage,cityReady,classicJourney]);
   const startClassic=useCallback(()=>{show(false);prepareCity(false);prepareClassic(true);},[]);
   const finishClassic=useCallback(()=>{window.location.assign("/2026?tb-intro=played");},[]);
-  const cancelCity=useCallback(()=>{prepareCity(false);prepareClassic(false);cityPrepared(false);},[]);
+  const cancelCity=useCallback(()=>{approach(false);prepareCity(false);prepareClassic(false);cityPrepared(false);},[]);
   const returnArrival=()=>{
     houseLive.current=0;
     if(path!=="/"||hash){history.replace(publicUrl("/"),{});history.flush();}
@@ -211,7 +212,7 @@ export function City() {
     const el=shell.current!;
     const check=()=>{
       cityPrepared(Boolean(el.querySelector('.walk:not(.house-walk) canvas[data-fitted="true"][data-aligned]')));
-      setCityFailed(Boolean(el.querySelector('.walk.accessible-city:not(.house-fallback)')));
+      setCityFailed(Boolean(el.querySelector('[data-city-failed]')));
     };
     const observer=new MutationObserver(check);observer.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:["data-fitted","data-aligned"]});check();return()=>observer.disconnect();
   },[cityJourney,showHouse,ready,housePage]);
@@ -333,8 +334,14 @@ export function City() {
           );
       }}
     >
-      {ready && showCity && (
-        <Suspense fallback={null}><District
+      {ready && showCity && !District && !showHouse && (
+        <div className="walk scene-recovery" role="status">
+          {moduleError ? <button className="retry-city" onClick={()=>retryCity(n=>n+1)}>{ar?"إعادة المحاولة":"Try again"}</button>
+            : ar?"جارٍ تجهيز المدينة":"Preparing the city"}
+        </div>
+      )}
+      {ready && showCity && District && (
+        <District
           throughGate={showHouse} active={home || cityJourney}
           tracing={opening && !drawn}
           key={anchor.startsWith("door-") ? anchor : "walk"+cityAttempt}
@@ -344,11 +351,11 @@ export function City() {
           live={live}
           dismiss={dismiss}
           enter={enter}
-        /></Suspense>
+        />
       )}
-      {ready&&showHouse&&<HouseWalk openWork={() => go("/work")}
+      {ready&&showHouse&&<HouseWalk
         night={night} opening={opening} active={true} room={housePage} initialRoom={housePage}
-        cityJourney={cityJourney} classicJourney={classicJourney} startClassic={startClassic} finishClassic={finishClassic} cityReady={cityReady} cityFailed={cityFailed} retryCity={()=>{setCityFailed(false);retryCity(n=>n+1)}} startCity={startCity} finishCity={finishCity} cancelCity={cancelCity}
+        cityJourney={cityJourney} classicJourney={classicJourney} startClassic={startClassic} finishClassic={finishClassic} cityReady={cityReady} cityFailed={cityFailed||moduleError} retryCity={()=>{setCityFailed(false);retryCity(n=>n+1)}} startCity={startCity} finishCity={finishCity} cancelCity={cancelCity}
         goRoom={room=>go(roomPaths[room])} leaveRoom={()=>{history.replace(publicUrl("/"),{});history.flush();}} arrival={returnArrival} dismiss={dismiss} live={houseLive} plazaRequest={plazaRequest}
       />}
       {home || housePage ? null : work ? (

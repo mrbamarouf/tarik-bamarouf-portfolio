@@ -7,7 +7,7 @@ import {streetKiosk} from "./streetKiosk";
 import * as T from "three";
 import { decodeRelief } from "./decodeRelief";
 import {startupAsset,cancelStartupAssets,warmStartupAssets} from "./startupAssets";
-import { textureLoader, textureUpgrades } from "./textureLoader";
+import { retryTexture, textureLoader, textureUpgrades } from "./textureLoader";
 import { START, END } from "./road3";
 import {createBrandDirectories,type DirectoryBrand} from "./brandDirectories";
 import { loadLighting } from "./pmremLighting";
@@ -18,7 +18,7 @@ import type { WeatherState } from "./seasonalWeather";
 import { detailing } from "./finishes4";
 import { polish } from "./reflection4";
 import { palette } from "./architecture";
-import { addStreet } from "./streets3";
+import { streetStages } from "./streets3";
 import { addFinaleLandmark } from "./finaleLandmark";
 import { buildShop } from "./facades3";
 import { makeSign } from "./signage5";
@@ -38,6 +38,7 @@ export type WalkSite = Omit<Tenant, "entry"> & {
 };
 import {gateX,gateExit,type HousePose} from './houseRoute';
 export type WalkFrame = {
+  generation?:number; retry?:boolean;
   serial?:number;
   portal?:HousePose;
   p: ReturnType<typeof camera>;
@@ -53,7 +54,7 @@ type DoorPlacement = { index: number; box: string; plaque: string; tin?: string 
 type Timings = Record<string, { at: number; duration: number }>;
 type RenderStats = { refinedTextures?: number; geometries:number; textures:number; programs:number; calls:number; triangles:number; pixels:number };
 type PaintedView = { weather?: WeatherState; stats?: RenderStats; doors: DoorPlacement[]; timings?: Timings; pose: CameraPose; framing?: {slug:string;bounds?:ReturnType<typeof screenBounds>} };
-export type WalkResult = PaintedView & { ready: true };
+export type WalkResult = PaintedView & { ready: true; held?:boolean; unavailable?:boolean };
 export type WalkReply = Partial<WalkResult> & { serial?:number; generation?:number; context?: "lost" | "restored"; phase?: "link" | "reflection" | "draw" | "submitted"; progress?: boolean; wake?: boolean; initialized?: boolean; error?: string };
 
 export function createWalk(
@@ -66,7 +67,7 @@ export function createWalk(
   progress?:()=>void,
   milestone?:(phase:NonNullable<WalkReply["phase"]>)=>void,
 ) {
-  const start = performance.now();
+  let start = performance.now(),epoch=0;
   const timings: Timings = {};
   const interval = (at: number) => ({
     at: performance.timeOrigin + at,
@@ -166,13 +167,13 @@ export function createWalk(
   let missingFinish:string|undefined;
   const street = new T.Group();
   scene.add(street);
-  addStreet(street, m);
-  directories.addStreetDirectories(street);
+  const streetWork=streetStages(street,m);
+  let streetReady=false;
   const updateQuarters=createQuarters(scene,surfaceWeather,directories);
   const updateKiosk=streetKiosk(scene,m.limestone);
   let updateFinale:ReturnType<typeof addFinaleLandmark>|undefined;
   const weatherExclusions = new Set<T.Material>([m.signage,m.mirror,m.curtain,m.rawshan,m.linen,m.glass,m.blossom]);
-  surfaceWeather.cover(street,weatherExclusions);
+
   const stone = polish(renderer, scene, m.pavement, limited || touch);
   const fog = new T.FogExp2(0xc5d7eb, 0.0066);
   scene.fog = fog;
@@ -232,7 +233,7 @@ export function createWalk(
   const programs:T.Object3D[]=[];
   function attach(root:T.Group){
     root.updateMatrixWorld(true);
-    if(register){register(root);programs.push(root);}
+    if(register){register(root);programs.push(root);}else indexTextures(root);
     shadowAt=Infinity;
   }
   sites.forEach((plot,index)=>{
@@ -271,8 +272,7 @@ export function createWalk(
     updateFinale=addFinaleLandmark(wall,m,regionalLoader(END+8,300,ending));
     street.add(wall);surfaceWeather.cover(wall,weatherExclusions);attach(wall);
   });
-  builds.run(initialDistance,0,true,false);
-  transfers.run(initialDistance,0,true,true);
+
   renderer.info.autoReset=false;
   let compiling = false,
     prepared = false;
@@ -296,7 +296,7 @@ export function createWalk(
       const state = gl.clientWaitSync(sync, 0, 0);
       const age=now-at;
       if (state===gl.TIMEOUT_EXPIRED) {
-        if(gl.isContextLost()) throw Error("City graphics context lost");
+        if(gl.isContextLost())return false;
         if(age>10000) throw Error(firstPaint ? "First GPU frame did not complete" : "GPU stopped completing frames");
         if(age>34) allowOverlap=false;
         return !firstPaint && moving && allowOverlap && submitted.length===1;
@@ -325,17 +325,18 @@ export function createWalk(
   // are downloading. This moves large mip uploads away from the first draw.
   const sweepCanvases = canvasResidency(scene,renderer);
   const startupTextures = new Set<T.Texture>();
-  scene.traverse(node=>{
+  const indexTextures=(root:T.Object3D)=>root.traverse(node=>{
     const material=(node as T.Mesh).material;
     if(!material)return;
     for(const mat of Array.isArray(material)?material:[material])
       for(const value of Object.values(mat))if(value instanceof T.Texture && !(value instanceof T.CanvasTexture))startupTextures.add(value);
   });
+  indexTextures(scene);
   const uploadPrepared = () => {
     const deadline = performance.now() + 2;
     let issued = 0;
     for(const texture of startupTextures){
-      if(!texture.image)continue;
+      if(!texture.image||texture.isRenderTargetTexture)continue;
       renderer.initTexture(texture);
       startupTextures.delete(texture);
       if (++issued === 3 || performance.now() >= deadline) {
@@ -350,7 +351,7 @@ export function createWalk(
   let firstPaint:{result:PaintedView;frame:WalkFrame}|undefined;
   const pixels = limited ? 3100000 : touch ? 5400000 : 3840 * 2160;
 
-  let width = 0,
+  let nativeDpr=0,width = 0,
     height = 0, lastFocal = 0;
   const sunOffset = new T.Vector3(-47, 30, -23), celestial=new T.Vector3();
   const cloudAmbient=new T.Color(0xbac6d3),cloudSun=new T.Color(0xcbd4df),stormDay=new T.Color(0x78858c),stormNight=new T.Color(0x14223b);
@@ -358,6 +359,18 @@ export function createWalk(
     b = new T.Vector3(),
     c = new T.Vector3(),
     d = new T.Vector3();
+  const attempted=new Set<string>();
+  let displayed:WalkFrame["p"]|undefined, wanted=initialDistance;
+  let blocked=false;
+  function recover(scope:ReturnType<typeof resourceScope>){
+    for(const url of scope.failed){
+      if(attempted.has(url))continue;
+      attempted.add(url);
+      if(retryTexture(scope.manager,url))continue;
+      if(url===plans.sky)void loadLighting(scope.manager,plans.sky,controller.signal,tex=>{scene.environment=tex;wake()});
+      else if(url===plans.metal)void metal({url,slugs:Object.keys(plans.bays)},scope.manager);
+    }
+  }
   function render({
     p,
     w,
@@ -366,44 +379,90 @@ export function createWalk(
     dpr: devicePixelRatio,
     reduced,
     weather,
-    lightning,portal,
+    lightning,portal,retry,
   }: WalkFrame): WalkResult | undefined {
     if (stopped || !w || !h || gl.isContextLost()) return;
+    if(gpuReady && portal && (width!==w||height!==h||prevLight!==night||nativeDpr!==devicePixelRatio))
+      gpuReady=false;
     if(firstPaint){
       if(!canDraw(false,performance.now())){wake();return;}
       if(gl.isContextLost())return;
       const completed=firstPaint;firstPaint=undefined;
       const actual=completed.frame;
       if(actual.p.s===p.s && actual.w===w && actual.h===h &&
-        actual.dpr===devicePixelRatio && Boolean(actual.portal)===Boolean(portal) &&
+        actual.dpr===devicePixelRatio && actual.portal?.s===portal?.s &&
+        actual.portal?.focal===portal?.focal && actual.lightning===lightning &&
         actual.night===night && actual.weather.kind===weather.kind &&
         Math.abs(actual.weather.wet-weather.wet)<.005) {
-        gpuReady=true;
+        gpuReady=true;displayed=actual.p;
         timings.prepare=interval(start);
         if (refinements) wake();
         // The plaza can move while the street address stays at START.
         // Repaint its current transform instead of publishing the old view.
-        if(actual.portal?.s===portal?.s) return { ...completed.result, ready: gpuReady };
+        return { ...completed.result, ready: gpuReady };
       }
     }
     const firstFrame = !gpuReady;
 
-    builds.run(p.s,velocity,true,false);
-    transfers.run(p.s,velocity,firstFrame,true);
-    const active=ranges.filter(r=>p.s>=r.begin && p.s<=r.end);
-    const required=[environment,segment,...active.map(r=>r.scope)];
-    if(p.s>=150)required.push(signage);
-    if(p.s>=418)required.push(airport);
-    if(p.s>=475)required.push(ending);
-    if(p.s>=106 && p.s<226)required.push(beverage);
-    const remote=p.s>=36;
-    const windowsReady=(!firstFrame && !portal || remote)
-      ? refinements?.promote(remote,Math.abs(p.s-previousS)<.001) ?? true : true;
-    if(remote && refinements?.failed)missingFinish=plans.windows;
-    const lit=required.every(scope=>scope.ready) && (!remote||windowsReady);
-    missingFinish??=required.find(scope=>scope.error)?.error;
-    const contoursReady=active.every(r=>r.scope.ready);
-    if(lit && !timings.sharedAssets)timings.sharedAssets=interval(start);
+    const now=performance.now();
+    if(!canDraw(p.s!==previousS,now)){wake();return}
+    const sought=p.s;
+    wanted=sought;
+    if(retry){attempted.clear();refinements?.retry()}
+    // Only launch transfers here. Geometry gets a separate slot after GPU
+    // backpressure, and a single slice even on a cross-city directory jump.
+    const more=transfers.run(sought,velocity,firstFrame,true);
+    if(more)wake();
+    if(scene.environment && firstFrame && !timings.environment){
+      const before=performance.now();
+      renderer.initTexture(scene.environment);
+      timings.environment=interval(before);
+    }
+    if(!streetReady){
+      if(!streetWork.next().done){uploadPrepared();wake();return}
+      directories.addStreetDirectories(street);
+      surfaceWeather.cover(street,weatherExclusions);
+      sweepCanvases.index(street);indexTextures(street);
+      streetReady=true;progress?.();
+      wake();return;
+    }
+    if(builds.required(sought) && !submitted.length){
+      builds.run(sought,velocity,true,false);
+      progress?.();wake();
+      if(firstFrame){uploadPrepared();return}
+    }
+    const scopes=[environment,segment];
+    for(const r of ranges)if(sought>=r.begin&&sought<=r.end)scopes.push(r.scope);
+    if(sought>=150)scopes.push(signage);
+    if(sought>=418)scopes.push(airport);
+    if(sought>=475)scopes.push(ending);
+    if(sought>=106 && sought<226)scopes.push(beverage);
+    for(const scope of scopes)if(scope.error)recover(scope);
+    const remote=sought>=36;
+    const full=(!firstFrame || remote) ?
+      (refinements?.promote(remote,!submitted.length && Math.abs(sought-previousS)<.001)??true) : true;
+    if(refinements?.failed && !attempted.has(plans.windows)){
+      attempted.add(plans.windows);refinements.retry();wake();
+    }
+    const unavailable=!!((remote&&refinements?.failed)||scopes.some(scope=>scope.error));
+    const pendingGeometry=builds.required(sought)||transfers.required(sought);
+    const complete=!pendingGeometry&&!unavailable&&(!remote||full)&&!scopes.some(scope=>!scope.ready);
+    if(!complete && firstFrame){
+      if(unavailable)throw Error("Initial material unavailable");
+      if(pendingGeometry)wake();
+      uploadPrepared();
+      return;
+    }
+    // Commit complete sectors only. During a missed prediction retain the
+    // previous camera and its targets, with live weather and immediate reversal.
+    blocked=!complete;
+    if(blocked){
+      if(pendingGeometry)wake();
+      if(!displayed)return;
+      p=displayed;
+    }
+    const requested=p;
+    if(!timings.sharedAssets)timings.sharedAssets=interval(start);
     const storefront=frameStorefronts(p,frames,w,h);
     const landmark=frameLandmarks(storefront.pose,landmarks,w,h,p);
     const framed={pose:landmark.pose,framing:landmark.framing??storefront.framing};
@@ -416,14 +475,9 @@ export function createWalk(
         yaw:a+portal.yaw,eye:portal.eye,pitch:p.pitch+portal.pitch-.095,focal:portal.focal};
     }
     if (missingFinish) throw Error("City material unavailable: "+missingFinish);
-    const now = performance.now(),
-      elapsed = now - lastFrame;
+    const elapsed=now-lastFrame;
     const delta = p.s - previousS;
     const moving = Number.isFinite(delta) && delta !== 0;
-    if (!canDraw(moving, now)) {
-      wake();
-      return;
-    }
     velocity =
       moving && elapsed < 110 && Math.abs(delta) < 14
         ? 0.64 * velocity + (0.36 * delta * 1000) / Math.max(8, elapsed)
@@ -433,14 +487,15 @@ export function createWalk(
     // schedules optional uploads, never changes the canvas or geometry.
     if(moving && prepared && elapsed>0 && elapsed<165)
       pressure=Math.max(0,Math.min(20,pressure+(elapsed>38?2.5:elapsed>21?1.35:-.55)));
-    if(moving || portal) {
+    if(moving) {
       lastMotion=now;
       if(!settle) settle=self.setTimeout(resumeUploads,120);
     }
     lastFrame = now;
     previousS = p.s;
 
-    if (width !== w || height !== h) {
+    if (width !== w || height !== h || nativeDpr!==devicePixelRatio) {
+      nativeDpr=devicePixelRatio;
       width = w;
       height = h;
 
@@ -491,13 +546,15 @@ export function createWalk(
     updateFinale?.(p.s);
     cache.begin();
     for (const store of stores) store.maps.update(p.s, velocity, night, now);
-    if (!lit || !prepared) {
+    if (!prepared) {
       uploadPrepared();
       // Only the active material scopes can delay this frame.
-      if (contoursReady && scene.environment && !compiling) {
+      if (scene.environment && !compiling) {
+        const current=epoch;
         compiling = true;
         // The geometry is rigid. Freeze its transforms once. Only warm
         // off-screen materials when the driver can compile in parallel.
+        if(!register){
         scene.updateMatrixWorld(true);
         function freeze(group:T.Group){
           group.traverse((o) => {
@@ -509,12 +566,14 @@ export function createWalk(
         roots.forEach(freeze);
         const addBounds=cullStaticBatches(scene,roots);
         const batches=instanceVisibility(scene,lens);
-        register=root=>{freeze(root);addBounds(root);batches.index(root);sweepCanvases.index(root)};
+        register=root=>{freeze(root);addBounds(root);batches.index(root);sweepCanvases.index(root);indexTextures(root)};
         const previous=scene.onBeforeRender;
         scene.onBeforeRender=function(...args) {
+          updateQuarters.cull(previousS,args[2],args[0].shadowMap.needsUpdate);
           previous.apply(this,args);
-          batches.cull(args[0],args[2]);
+          batches.cull(args[0],args[2],sun);
         };
+        }
         progress?.();
         milestone?.("link");
         const compileStart = performance.now();
@@ -526,19 +585,20 @@ export function createWalk(
         shaderDeadline=self.setTimeout(()=>{
           // A late parallel-link notification is not a failed context.
           // Reuse the programs already submitted; the first fence verifies draw.
-          if(!prepared&&!stopped){prepared=true;progress?.();wake();}
+          if(current===epoch&&!prepared&&!stopped){prepared=true;progress?.();wake();}
         },5000);
         // Sequential promises: Three polls material.currentProgram, so do
         // not change targets until its first compile has finished.
         const sector=programSet(scene,true);
         void renderer.compileAsync(sector,lens,scene).then(async () => {
-          if (stopped || prepared || !opening) return;
+          if (current!==epoch || stopped || prepared) return;
           progress?.();
           const mirrorStart=performance.now();
           await stone.compile(lens,sector);
           timings.mirrorLink=interval(mirrorStart);
         }).then(
           () => {
+            if(current!==epoch)return;
             self.clearTimeout(shaderDeadline);
             if(stopped)return;
             progress?.();
@@ -547,6 +607,7 @@ export function createWalk(
             wake();
           },
           () => {
+            if(current!==epoch)return;
             self.clearTimeout(shaderDeadline);
             if(stopped||prepared)return;
             missingFinish = "Shader compilation failed";
@@ -571,7 +632,7 @@ export function createWalk(
     // Through the plaza gate the whole street occupies a small aperture.
     // Fetch close-up mip levels when the visitor approaches it, so the
     // background city cannot saturate the connection for either other route.
-    if (!firstFrame && (!portal || (portal.x > 5 && portal.z < -5))) {
+    if (!firstFrame && !portal) {
       // Network and decoding can work ahead while the camera moves.
       // Keep replacements off the critical frame when the GPU is busy.
       const slack = !portal && !moving && now-lastMotion>=100 && !submitted.length;
@@ -600,7 +661,9 @@ export function createWalk(
     }
     for (const { index, at, shop, sign } of stores) {
       const gap = at - p.s;
-      shop.group.visible = gap > (at >= 505 ? -21 : -12) && gap < (at >= 240 ? 185 : 104);
+      const visible=gap > (at >= 505 ? -21 : -12) && gap < (at >= 240 ? 185 : 104);
+      if(shop.group.visible!==visible)renderer.shadowMap.needsUpdate=true;
+      shop.group.visible=visible;
 
       if (gap < 1 || gap > 26 || p.s < -0.5) {
         continue;
@@ -691,36 +754,44 @@ export function createWalk(
       timings.firstRender = interval(renderStart);
       timings.prepare = interval(start);
       const result={ doors, timings, pose:p, framing:framed.framing,stats,weather };
-      if(track&&submitted.length){firstPaint={result,frame:{p,w,h,night,dpr:devicePixelRatio,reduced,weather,lightning,portal}};wake();return;}
+      if(track&&submitted.length){firstPaint={result,frame:{p:requested,w,h,night,dpr:devicePixelRatio,reduced,weather,lightning,portal}};wake();return;}
       gl.finish();
       if(gl.isContextLost())return;
-      gpuReady=true;
+      gpuReady=true;displayed=requested;
       if (refinements) wake();
       return { ...result, ready: gpuReady };
     }
-    scheduleAhead(p.s,velocity);
-    return { doors, pose:p, framing:framed.framing,stats, ready: gpuReady };
+    if(!blocked)displayed=requested;
+    scheduleAhead(sought,velocity);
+    return { doors, pose:p, framing:framed.framing,stats, ready: gpuReady,held:blocked,unavailable };
   }
   let background=0, linking=false;
   function scheduleAhead(s:number,speed:number){
     if(background || stopped)return;
-    const next=builds.run(s,speed,false,false);
-    if(!next && (!programs.length||linking||!parallelShaders))return;
+    if(!builds.rank(s,speed,false,false)&&(!programs.length||linking||!parallelShaders)&&!startupTextures.size)return;
+    const context=epoch;
     background=self.setTimeout(()=>{
       background=0;
-      if(stopped || previousS!==s)return;
+      if(stopped||epoch!==context||gl.isContextLost())return;
+      // Re-score instead of dropping the job when the visitor advances.
+      const next=builds.rank(wanted,velocity,false,false);
+      if(submitted.length && gl.clientWaitSync(submitted[0].sync,0,0)===gl.TIMEOUT_EXPIRED){
+        if(performance.now()-lastMotion<80)wake();
+        else if(!settle) settle=self.setTimeout(resumeUploads,55);
+        return;
+      }
       if(next){
         builds.prepare(next);
-        transfers.run(s,speed,false,true);
+        transfers.run(wanted,velocity,false,true);
         wake();
       }else if(!linking && programs.length && parallelShaders){
         const sector=programSet(programs.shift()!,false);
         linking=true;
         void renderer.compileAsync(sector,lens,scene)
-          .then(()=>{if(!stopped && performance.now()-lastMotion>100)return stone.compile(lens,sector)})
+          .then(()=>{if(!stopped && epoch===context && performance.now()-lastMotion>100)return stone.compile(lens,sector)})
           .catch(()=>{/* Visible meshes still compile on demand. */})
-          .finally(()=>{linking=false;wake()});
-      }
+          .finally(()=>{if(context===epoch){linking=false;wake()}});
+      }else if(performance.now()-lastMotion>85)uploadPrepared();
     },0);
   }
   function destroy() {
@@ -759,6 +830,14 @@ export function createWalk(
   function restore(){
     // Three restores the GL backend before this callback. Reuse CPU scene
     // objects and decoded images. Sync objects belong to the lost context.
+    epoch++;start=performance.now();
+    clearTimeout(shaderDeadline);clearTimeout(background);
+    background=0;linking=compiling=prepared=false;
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=T.PCFShadowMap;
+    renderer.shadowMap.autoUpdate=false;
+    width=height=0;
+    indexTextures(scene);
     submitted.length=0;
     allowOverlap=false;
     firstPaint=undefined;

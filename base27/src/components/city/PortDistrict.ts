@@ -283,10 +283,10 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
     mount(walk,plazaStart,280,"event plaza");
   }
   assemble();
-  function update(_s:number,night:boolean,lens?:T.PerspectiveCamera,ready=true){
+  function cull(_s:number,lens:T.Camera,shadows=false){
     // Test the real view, never progress thresholds. Keep the entire opaque
     // shell and its raised light shafts live even from the far side of the bay.
-    if(ready && lens){
+    {
       frustum.setFromProjectionMatrix(clip.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse));
       const pos=lens.position;
       const dx=pos.x-stadiumCenter.x,dz=pos.z-stadiumCenter.z;
@@ -301,15 +301,18 @@ export function createQuarters(scene:T.Scene,weather:ReturnType<typeof import(".
       // old-town facades. Keep the stadium and skyline silhouettes.
       const horizon=185+240*T.MathUtils.smoothstep(-pos.z,55,125);
       for(const {mesh,box,stadium} of views)
-        mesh.visible=(stadium&&approach)||(frustum.intersectsBox(box)&&
+        mesh.visible=(shadows&&mesh.castShadow)||(stadium&&approach)||(frustum.intersectsBox(box)&&
           (pos.y>=8||stadium||box.max.y>16||box.distanceToPoint(pos)<horizon));
     }
+  }
+  function update(_s:number,night:boolean,lens?:T.PerspectiveCamera,ready=true){
+    if(!ready && lens)cull(_s,lens);
     updateScreen(_s);
     if(tone===night)return;
     for(const {kit} of parts)kit.light(night);
     shell(night);districtLight(night);tone=night;
   }
-  return Object.assign(update,{buildPort,buildBowl,buildGardens});
+  return Object.assign(update,{cull,buildPort,buildBowl,buildGardens});
 }
 
 // A low-rise inland horizon, laid out by street rather than as an image.

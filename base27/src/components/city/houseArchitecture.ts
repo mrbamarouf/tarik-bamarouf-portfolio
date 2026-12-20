@@ -146,6 +146,7 @@ export function buildHouse(scene: T.Scene, street: Loader, inner: Loader, prints
     target(r, x, landing + 1.91, z, yaw ? 0.45 : 3.68, 3.82, yaw ? 3.68 : 0.45);
   }
   const moonlight = new T.Color(0x8aaaf2);
+  const staged=new Set<T.Texture>();
   let nextUpload=0;
   let prior = -1;
   return {
@@ -209,11 +210,26 @@ export function buildHouse(scene: T.Scene, street: Loader, inner: Loader, prints
       // Prepare the mirror pass without displaying it or allocating a new target.
       const previous=renderer.getRenderTarget();
       try {
+        renderer.initRenderTarget(mirror.getRenderTarget());
         renderer.setRenderTarget(mirror.getRenderTarget());
+        if(renderer.extensions.has("KHR_parallel_shader_compile"))
+          return renderer.compileAsync(scene,camera);
         renderer.compile(scene,camera);
       } finally {
         renderer.setRenderTarget(previous);
       }
+    },
+    sun,
+    resetUploads(){nextUpload=0;staged.clear()},
+    stageExterior(renderer:T.WebGLRenderer) {
+      const deadline=performance.now()+1.5;
+      let count=0;
+      for(const tex of kit.textures){
+        if(!tex.image||staged.has(tex))continue;
+        renderer.initTexture(tex);staged.add(tex);
+        if(++count>=2||performance.now()>deadline)return true;
+      }
+      return false;
     },
     prewarm(renderer: T.WebGLRenderer) {
       // Stage the indoor mip chains across frames after arrival.

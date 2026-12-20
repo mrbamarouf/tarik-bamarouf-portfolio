@@ -1,8 +1,9 @@
 import { createHouse, type HouseFrame, type HouseReply } from "./houseEngine";
 import { warmHouseAssets } from "./startupAssets";
 let engine: ReturnType<typeof createHouse> | undefined;
+let lost=false,generation=0;
 function reply(message: HouseReply) {
-  self.postMessage(message);
+  self.postMessage({generation,...message});
 }
 let lastByte = -Infinity;
 function progress() {
@@ -21,7 +22,15 @@ self.onmessage = ({
     if ("canvas" in data) {
       data.canvas.addEventListener("webglcontextlost", (event) => {
         event.preventDefault();
-        reply({ error: "House context lost" });
+        lost=true;
+        reply({context:"lost",generation:++generation});
+      });
+      data.canvas.addEventListener("webglcontextrestored",()=>{
+        try {
+          engine?.restore();
+          lost=false;
+          reply({context:"restored"});
+        }catch(error){reply({error:String(error)})}
       });
       warmHouseAssets(undefined,progress);
       engine = createHouse(
@@ -30,8 +39,10 @@ self.onmessage = ({
         () => reply({ courtyardLoaded: true }),
       );
       reply({ initialized: true });
-    } else reply(engine?.render(data) ?? {});
+    } else if(!lost && data.generation===generation) {
+      reply({serial:data.serial,...engine?.render(data)});
+    }
   } catch (error) {
-    reply({ error: String(error) });
+    if(!lost)reply({ error: String(error) });
   }
 };

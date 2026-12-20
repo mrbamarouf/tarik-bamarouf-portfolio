@@ -5,6 +5,7 @@
   "outputDirectory": null,
   "git": {
     "deploymentEnabled": {
+      "release/rc25-runtime-integration": false,
       "release/portfolio-unified-2026-12-19": false
     }
   }

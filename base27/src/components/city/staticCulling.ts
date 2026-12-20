@@ -33,9 +33,9 @@ export function cullStaticBatches(scene: T.Scene, groups: T.Group[]) {
     const high=Math.abs(camera.position.y)>8;
     const opening=T.MathUtils.smoothstep(-camera.position.z,55,125);
     for (const { mesh, box, limit } of bounds) {
-      if (!mesh.visible || !mesh.layers.test(camera.layers))
+      if (!mesh.visible || !mesh.layers.test(camera.layers) || (updating && mesh.castShadow))
         continue;
-      if ((!(updating && mesh.castShadow) && !frustum.intersectsBox(box)) ||
+      if (!frustum.intersectsBox(box) ||
           (!high && box.distanceToPoint(camera.position)>limit+opening*Math.max(0,365-limit))) {
         mesh.visible = false;
         hidden.push(mesh);

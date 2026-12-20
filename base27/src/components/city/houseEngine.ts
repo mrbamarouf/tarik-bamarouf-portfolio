@@ -8,11 +8,12 @@ import {
   type Destination,
   type HouseRoom,
 } from "./houseRoute";
-import { textureLoader, textureUpgrades } from "./textureLoader";
+import { retryTexture, textureLoader, textureUpgrades } from "./textureLoader";
 import type { WeatherState } from "./seasonalWeather";
 import { warmHouseAssets, warmHallAssets, cancelHouseAssets } from "./startupAssets";
 
 export type HouseFrame = {
+  generation?:number;serial?:number;
   desktop?:boolean;
   interactive:boolean;
   s: number;
@@ -38,6 +39,7 @@ export type HouseTarget =
   | "classic-building"
   | HouseRoom;
 export type HouseReply = {
+  generation?:number;serial?:number;context?:"lost"|"restored";
   progress?: boolean;
   initialized?: boolean;
   courtyardLoaded?: boolean;
@@ -71,7 +73,7 @@ export function createHouse(
   wake: () => void,
   courtyardLoaded?: () => void,
 ) {
-  const start = performance.now();
+  let start = performance.now(),epoch=0;
   warmHouseAssets();
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -93,9 +95,10 @@ export function createHouse(
     prepared = false,
     first = true,
     broken = "",
-    width = 0,
+    nativeDpr=0,width = 0,
     height = 0;
-  const manager = new T.LoadingManager(
+  const retries=new Set<string>();
+  const manager:T.LoadingManager = new T.LoadingManager(
     () => {
       loaded = true;
       courtyardLoaded?.();
@@ -103,6 +106,7 @@ export function createHouse(
     },
     undefined,
     (url) => {
+      if(!retries.has(url) && retryTexture(manager,url)){retries.add(url);return}
       broken = url;
       wake();
     },
@@ -111,13 +115,14 @@ export function createHouse(
   let roomsReady = false,
     uploaded = false,
     reflectionPrepared = false;
-  const rooms = new T.LoadingManager(
+  const rooms:T.LoadingManager = new T.LoadingManager(
     () => {
       roomsReady = true;
       wake();
     },
     undefined,
     (url) => {
+      if(!retries.has(url) && retryTexture(rooms,url)){retries.add(url);return}
       broken = url;
       wake();
     },
@@ -164,6 +169,9 @@ export function createHouse(
     if (
       result.frame.s === frame.s &&
       result.frame.plaza === frame.plaza &&
+      result.frame.dpr===frame.dpr && result.frame.desktop===frame.desktop &&
+      result.frame.visit?.room===frame.visit?.room && result.frame.visit?.progress===frame.visit?.progress &&
+      result.frame.weather.kind===frame.weather.kind &&
       result.frame.night === frame.night &&
       result.frame.w === frame.w &&
       result.frame.h === frame.h &&
@@ -175,7 +183,7 @@ export function createHouse(
     }
   }
   function render(frame: HouseFrame): HouseReply {
-    if (stopped || !frame.w || !frame.h) return {};
+    if (stopped || gl.isContextLost() || !frame.w || !frame.h) return {};
     const prior = readyFrame(frame);
     if (prior) return prior;
     if(submitted){
@@ -194,7 +202,8 @@ export function createHouse(
     const houseJourney = destination === "house";
     const sheltered = houseJourney && s >= 35;
     const pose = houseCamera(s, w, h, destination, frame.visit, frame.plaza, frame.shortcut, frame.desktop);
-    const resized = width !== w || height !== h;
+    const resized = width !== w || height !== h || nativeDpr!==frame.dpr;
+    nativeDpr=frame.dpr;
     if (resized) {
       width = w;
       height = h;
@@ -230,19 +239,21 @@ export function createHouse(
 
     if (houseJourney && s>7 && !first && !reflectionPrepared) {
       reflectionPrepared = true;
-      villa.warmReflection(renderer, camera);
+      void villa.warmReflection(renderer, camera)?.catch(()=>{ /* Compile on first reflected draw. */ });
     }
     if (houseJourney && roomsReady && !uploaded && prepared && !first) {
       uploaded = villa.prewarm(renderer);
       if (!uploaded) wake();
     }
+    if(first && villa.stageExterior(renderer))wake();
     if (!prepared) {
       if (!compiling) {
         compiling = true;
         // Compile only the scene needed for this arrival.
         scene.updateMatrixWorld(true);
+        const context=epoch;
         const finish = () => {
-          if (stopped) return;
+          if (stopped || context!==epoch) return;
           clearTimeout(retry);
           prepared = true;
           wake();
@@ -251,7 +262,7 @@ export function createHouse(
         retry = self.setTimeout(finish, 6500) as unknown as number;
         if (renderer.extensions.has("KHR_parallel_shader_compile"))
           void renderer.compileAsync(scene, camera).then(finish, () => {
-            if(stopped||prepared)return;
+            if(stopped||prepared||context!==epoch)return;
             broken = "Shader compilation failed";
             wake();
           });
@@ -285,7 +296,7 @@ export function createHouse(
     batches??=instanceVisibility(scene,camera);
     // Reflected indoor views and pending shadows need the complete batches.
     if(houseJourney && s>=17)batches.full();
-    else batches.cull(renderer,camera);
+    else batches.cull(renderer,camera,villa.sun);
     renderer.render(scene, camera);
     if(!first && gl.fenceSync){submitted=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);sent=performance.now()}
     const screen: HouseReply["targets"] = {};
@@ -393,5 +404,21 @@ export function createHouse(
     renderer.dispose();
     renderer.forceContextLoss();
   }
-  return { render, destroy };
+  function restore(){
+    epoch++;clearTimeout(retry);
+    submitted=fence=null;
+    held=lastPlaza=undefined;
+    first=true;
+    compiling=prepared=uploaded=reflectionPrepared=false;
+    start=performance.now();
+    width=height=0;
+    renderer.info.autoReset=false;
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.autoUpdate=false;
+    renderer.shadowMap.needsUpdate=true;
+    renderer.shadowMap.type=T.PCFShadowMap;
+    villa.resetUploads();
+    wake();
+  }
+  return { render, destroy,restore };
 }

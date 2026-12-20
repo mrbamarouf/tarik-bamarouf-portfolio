@@ -98,6 +98,15 @@ const hints=['District-*.js','startupAssets-*.js','District-*.css'].map(pattern=
  if(matches.length!==1)throw Error('Unexpected city chunk '+pattern);
  return '/assets/'+matches[0];
 });
+const sceneEntry=prefix=>{
+ const names=readdirSync(target+'/assets').filter(f=>f.startsWith(prefix+'-')&&f.endsWith('.js'));
+ if(names.length!==1)throw Error('Unexpected scene graph: '+prefix);
+ return '/assets/'+names[0];
+};
+const shell=read(target+'/_city.html').match(/<script [^>]*type="module"[^>]*src="([^"]+)"/)?.[1];
+if(!shell)throw Error("Missing application entry");
+writeFileSync(target+'/scene-modules.json',JSON.stringify({version:versions[1],shell,
+ District:hints[0],style:hints[2],engine3:sceneEntry('engine3'),houseEngine:sceneEntry('houseEngine')}));
 const earlyPlaza=`<script>${probe}(async()=>{try{
  ${warm}
  const constrained=()=>document.hidden||navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||"");
@@ -124,7 +133,7 @@ const earlyPlaza=`<script>${probe}(async()=>{try{
  window.__plazaWorker=w;
  const discard=()=>{if(window.__plazaWorker===w){delete window.__plazaWorker;w.dispatchEvent(new Event("cancel-streams"));w.terminate()}};
  w.onerror=discard;setTimeout(discard,15000);
- // Warm bytes only on approach. WebGL is created on selection.
+ // District adopts this worker on approach and primes the actual gate context.
  addEventListener("city-approach",()=>{
   if(window.__walkWorker||constrained())return;
   try{
@@ -150,45 +159,54 @@ const earlyWorker=`<script>(async()=>{try{
  setTimeout(release,15000)
 }catch{}})()</script>`;
 
-// A failed app module can leave the server-rendered signature on screen
-// before any React watchdog exists. Retain access to the existing work page.
-const recoveryScript=`<script>(()=>{
- if(window.__tbWelcome){window.__tbWelcome.then(bootGuard);return}
- function bootGuard(){
- const key='tb-city-boot-retry';
+// Retry only a failed module. Slow hydration must never create a second root.
+const recoveryScript='<script>('+function guard(){
  const ready=()=>!!document.querySelector('.jc[data-ready="true"]');
- let retrying=false;
+ let panel,timer,broken=false,attempts=0,busy=false;
+ const updated=async()=>{
+   const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),4500);
+   try{
+     const res=await fetch('/scene-modules.json',{cache:'no-store',signal:ctrl.signal});
+     const url=(await res.json()).shell;
+     if(/^\/assets\/[\w-]+\.js$/.test(url))return url;
+   }catch{}finally{clearTimeout(timeout)}
+ };
  async function retry(){
-  if(retrying||ready())return;
-  retrying=true;
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),4500);
-  try{
-   // Safari can retain a failed module preload across document navigations.
-   // Refresh the actual module URLs before starting a new document.
-   const modules=[...new Set([...document.querySelectorAll('link[rel="modulepreload"],script[type="module"][src]')].map(el=>el.href||el.src))];
-   await Promise.all(modules.map(async url=>{const response=await fetch(url,{cache:'reload',signal:controller.signal});if(!response.ok)throw Error('Module unavailable');await response.arrayBuffer()}));
-  }catch{retrying=false;return}finally{clearTimeout(timer)}
-  if(!ready())location.reload();
+   if(ready()||busy)return;
+   busy=true;
+   const src=await updated()||document.querySelector('script[type=module][src]')?.getAttribute('src');
+   if(src&&!ready()&&broken){
+     broken=false;
+     try{await import(src+'?boot='+ ++attempts)}catch{broken=true}
+   }
+   busy=false;
+   if(!ready())show();
  }
- function recover(){
-  if(!document.body||ready()||document.getElementById('city-boot-recovery'))return;
-  const aside=document.createElement('aside');aside.id='city-boot-recovery';aside.setAttribute('aria-label','Portfolio recovery');
-  aside.style.cssText='position:fixed;inset:0;z-index:10000;display:grid;place-content:center;gap:18px;padding:24px;text-align:center;background:#0d1728;color:#fff3df;font:16px system-ui,sans-serif';
-  aside.innerHTML='<p lang="en">Unable to prepare the city.</p><p lang="ar" dir="rtl">تعذّر تجهيز المدينة.</p><a style="color:#ffdfae" href="/2027">Retry city / إعادة المحاولة</a><a style="color:#ffdfae" href="/2027/work">Work / الأعمال</a>';
-  const link=aside.querySelector('a');link.href=location.href;link.addEventListener('click',event=>{event.preventDefault();void retry()});
-  document.body.appendChild(aside);
-  const observer=new MutationObserver(()=>{if(ready()){aside.remove();observer.disconnect();try{sessionStorage.removeItem(key)}catch{}}});
-  observer.observe(document.body,{attributes:true,childList:true,subtree:true,attributeFilter:['data-ready']});
-  try{if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');void retry()}}catch{}
+ function show(){
+   if(!document.body||ready()||panel)return;
+   panel=document.createElement('aside');
+   panel.style.cssText='position:fixed;inset:0;z-index:10000;display:grid;place-content:center;gap:18px;padding:24px;text-align:center;background:#0d1728;color:#fff3df;font:16px system-ui,sans-serif';
+   panel.innerHTML='<p>تعذّر تشغيل الموقع · Unable to start</p><button style="color:#ffdfae">إعادة المحاولة · Retry</button><a href="/" style="color:inherit">عودة · Back</a>';
+   panel.querySelector('button').onclick=()=>{if(broken)void retry();else if(!busy&&!ready())location.assign(location.href)};
+   panel.querySelector('a').onclick=e=>{if(history.length>1){e.preventDefault();history.back()}};
+   document.body.appendChild(panel);
  }
- setTimeout(recover,9500);
- addEventListener('error',e=>{if(e.target instanceof HTMLScriptElement&&e.target.type==='module')setTimeout(recover,250)},true);
- const hydrated=new MutationObserver(()=>{if(ready()){hydrated.disconnect();try{sessionStorage.removeItem(key)}catch{}}});
- hydrated.observe(document.documentElement,{attributes:true,childList:true,subtree:true,attributeFilter:['data-ready']});
-}
- bootGuard();
-})()</script>`;
+ function failed(e){
+   if(e.target instanceof HTMLScriptElement&&e.target.type==='module'){
+     broken=true;
+     if(!attempts)void retry();else show();
+   }
+ }
+ function online(){if(broken&&attempts<2)void retry()}
+ const mounted=new MutationObserver(()=>{
+   if(!ready())return;
+   clearTimeout(timer);panel?.remove();mounted.disconnect();
+   removeEventListener('error',failed,true);removeEventListener('online',online);
+ });
+ mounted.observe(document.documentElement,{attributes:true,childList:true,subtree:true,attributeFilter:['data-ready']});
+ addEventListener('error',failed,true);addEventListener('online',online);
+ Promise.resolve(window.__tbWelcome).then(()=>{if(!ready())timer=setTimeout(show,9500)});
+}.toString()+')()</script>';
 // Use the browser's prior document only for the return from the exhibition.
 // The view underneath stays live. Release the prior page as soon as the
 // courtyard paints, with a bounded native fade if WebGL is unavailable.
@@ -197,7 +215,7 @@ const returnTransition=sharedTransition+`<style>
 ::view-transition-group(root){animation:none}
 ::view-transition-old(root){z-index:2;mix-blend-mode:normal;animation:exitGallery 180ms 950ms both}
 ::view-transition-new(root){mix-blend-mode:normal;animation:none}
-html:has(.house-viewport canvas[data-fitted],.house-fallback)::view-transition-old(root){animation:plazaReady 180ms both}
+html:has(.house-viewport canvas[data-fitted])::view-transition-old(root){animation:plazaReady 180ms both}
 @keyframes exitGallery{from{opacity:1}to{opacity:0}}
 @keyframes plazaReady{from{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root){animation-duration:1ms!important}}
@@ -242,6 +260,7 @@ const conf={version:3,routes:[
  {src:'^/2026/?$',has:[{type:'query',key:'tb-intro',value:'played'}],dest:'/_played.html',headers:entryHeaders},
  {src:'^/2026/?$',dest:'/_played.html',headers:entryHeaders},
  {src:'^/2027/?$',dest:'/_city.html',headers:{...entryHeaders,'cache-control':'public, max-age=0, must-revalidate'}},
+ {src:'^/(scene-modules|build-version)[.]json$',headers:{'cache-control':'public, max-age=0, must-revalidate'},continue:true},
  {src:'/intro/(.*)',headers:{'cache-control':'public, max-age=86400, stale-while-revalidate=604800'},continue:true},
  {src:'^/(scene(-phone|-wide|-tablet)?[.]webp|years[.]woff|opening/first/.*[.]webp)$',headers:{'cache-control':'public, max-age=86400, stale-while-revalidate=86400'},continue:true},
  ...headers,{handle:'filesystem'},

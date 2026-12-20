@@ -27,6 +27,8 @@ export function instanceVisibility(scene: T.Scene, camera: T.Camera) {
     projection = camera.projectionMatrix.clone(),
     local = projection.clone();
   const planes = new Float64Array(24);
+  const shadowProjection=new T.Matrix4(),lightSpace=new T.Matrix4();
+  const shadowBox=new T.Box3(),lightVolume=new T.Frustum();
   function index(root:T.Object3D){root.traverse((object) => {
     const mesh = object as T.InstancedMesh<T.BufferGeometry, T.Material>;
     if (
@@ -93,20 +95,26 @@ export function instanceVisibility(scene: T.Scene, camera: T.Camera) {
     for (let j = 0; j < n; j++) previous[j] = j;
     mesh.count = n;
   }
-  function cull(renderer: T.WebGLRenderer, eye: T.Camera) {
+  function cull(renderer: T.WebGLRenderer, eye: T.Camera, light?:T.DirectionalLight) {
     projection.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
     const shadows =
       renderer.shadowMap.enabled &&
       (renderer.shadowMap.needsUpdate || renderer.shadowMap.autoUpdate);
+    if(shadows && light) {
+      light.shadow.updateMatrices(light);
+      const view=light.shadow.camera;
+      shadowProjection.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse);
+    }
     for (const g of groups) {
       const { mesh, n, b, matrix, colors, previous } = g;
-      if (shadows && mesh.castShadow) {
-        restore(g);
-        continue;
+      const caster=shadows && mesh.castShadow;
+      if(caster){
+        if(!light){restore(g);continue}
+        lightVolume.setFromProjectionMatrix(lightSpace.multiplyMatrices(shadowProjection,mesh.matrixWorld));
       }
       let obj: T.Object3D | null = mesh;
       while (obj && obj.visible) obj = obj.parent;
-      if (obj || !mesh.layers.test(eye.layers)) continue;
+      if (obj || (!caster && !mesh.layers.test(eye.layers))) continue;
       const m = local.multiplyMatrices(projection, mesh.matrixWorld).elements;
       for (let j = 0; j < 6; j++) {
         const k = j >> 1,
@@ -140,7 +148,14 @@ export function instanceVisibility(scene: T.Scene, camera: T.Camera) {
           )
             break;
         }
-        if (t < 24) continue;
+        if (t < 24) {
+          if(!caster)continue;
+          // A depth pass uses this same instance buffer during this render.
+          // Include light-visible casters even behind the mirror or camera.
+          shadowBox.min.set(x-w,y-h,z-d);
+          shadowBox.max.set(x+w,y+h,z+d);
+          if(!lightVolume.intersectsBox(shadowBox))continue;
+        }
         if (previous[to] !== j) {
           if (first === n) first = to;
           end = to + 1;

@@ -12,7 +12,13 @@ import { upperStoreys } from "./upper5";
 
 // Metres along the curve and signed offset to the right of the pedestrian.
 // A rigid building uses one frame. Kerbs and the quay follow the curve itself.
+import roadSamples from "./roadSamples.json";
 function frame(s: number) {
+  const row=roadSamples[s+35];
+  if(row) {
+    const [x,z,yaw,c,t]=row;
+    return {yaw,at:(d:number,y=0,ahead=0):[number,number,number]=>[x+d*c-ahead*t,y,z-d*t-ahead*c]};
+  }
   const o = point(s),
     a = point(s - 0.1),
     b = point(s + 0.1);
@@ -95,7 +101,7 @@ function paving(stage: T.Group, m: Palette) {
   const colors: number[] = [];
   const blue = new T.Color(0xc2cad2),
     warm = new T.Color(0xf5e7cd);
-  const tint = new T.Color();
+  const tint = new T.Color(),concrete=new T.Color(0x999b92),ash=new T.Color(0x8d9ca6),ivory=new T.Color(0xe9d9bf);
   m.pavement.vertexColors = true;
   const floor = grid(stage, m.pavement, length, 24, (i, j) => {
     const s = i + from;
@@ -115,13 +121,29 @@ function paving(stage: T.Group, m: Palette) {
     const industry = smooth(s,493,516)-smooth(s,583,602);
     const airport = smooth(s,584,607)-smooth(s,632,651);
     const legal = smooth(s,636,657);
-    tint.lerp(new T.Color(0x999b92),industry*.75);
-    tint.lerp(new T.Color(0x8d9ca6),airport*.63);
-    tint.lerp(new T.Color(0xe9d9bf),legal*.58);
+    tint.lerp(concrete,industry*.75);
+    tint.lerp(ash,airport*.63);
+    tint.lerp(ivory,legal*.58);
     colors.push(tint.r, tint.g, tint.b);
     return [x, y, z, x / 3.8, z / 3.8];
   });
   floor.geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  // Compute shared normals before slicing. Each patch has its own exact
+  // draw range and bounds but references the original, unsplit GPU buffers.
+  stage.remove(floor);
+  const source=floor.geometry;
+  for(let lo=0;lo<length;lo+=80){
+    const hi=Math.min(length,lo+80);
+    const tile=new T.BufferGeometry();
+    for(const [key,attr] of Object.entries(source.attributes))tile.setAttribute(key,attr);
+    tile.setIndex(source.index);
+    tile.setDrawRange(lo*144,(hi-lo)*144);
+    const positions=source.getAttribute("position");
+    const bounds=new T.Box3(),pt=new T.Vector3();
+    for(let i=lo*25;i<(hi+1)*25;i++)bounds.expandByPoint(pt.fromBufferAttribute(positions,i));
+    tile.boundingBox=bounds;tile.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
+    const patch=new T.Mesh(tile,m.pavement);patch.receiveShadow=true;stage.add(patch);
+  }
   // Inlaid, flush stone bands define the small market street and keep the
   // central walking area continuous. They do not add raised obstacles.
   for(const side of [-1,1]){
@@ -958,15 +980,21 @@ function plaza(k: Build, m: Palette) {
   k.beam(end.at(46.48, 90), end.at(46.48, 111), 0.32, 0xb8cbd2, m.metal);
 }
 
-export function addStreet(stage: T.Group, m: Palette) {
+export function addStreet(stage:T.Group,m:Palette){
+  for(const _ of streetStages(stage,m)){ /* offline assembly */ }
+}
+export function* streetStages(stage: T.Group, m: Palette) {
   paving(stage, m);
+  yield;
   footings(stage);
   // Per-district batches allow frustum culling behind the pedestrian.
+  yield;
   const balad = kit(stage, m);
   oldTown(stage, balad, m);
   // Seven original strings now terminate on permanently grounded, slender
   // bronze columns in the gaps between storefronts. These surveyed pairs
   // keep the poles clear of the entrances, existing lanterns and the arch.
+  yield;
   const anchors = [[17,21],[23,32],[42,42],[53,63],[72,76],[93,90],[105,107]];
   const anchorHeight=8;
   for (const [index, [left,right]] of anchors.entries()) {
@@ -1011,6 +1039,7 @@ export function addStreet(stage: T.Group, m: Palette) {
   }
   balad.finish();
 
+  yield;
   const sea = kit(stage, m);
   promenade(stage, sea, m);
   bay(sea, m);
@@ -1087,11 +1116,14 @@ export function addStreet(stage: T.Group, m: Palette) {
     upperStoreys(k,m,plot,6.28,0x52646d,frame,0xc9b997,3);
     k.finish();
   }
+  yield;
   const towers = kit(stage, m);
   plaza(towers, m);
   towers.finish();
 
+  yield;
   addDistrictGateways(stage, m);
+  yield;
   completeEnvironment(stage,m);
 }
 

@@ -1,8 +1,14 @@
 import * as T from "three";
-import { demandOpeningLayer, startupAsset, retryAsset } from "./startupAssets";
+import { takeImage, demandOpeningLayer, startupAsset, retryAsset } from "./startupAssets";
 
 import plans from "./streetMaps.json";
 type Upgrade = () => Promise<(() => void) | undefined>;
+const retries=new WeakMap<T.LoadingManager,Map<string,()=>void>>();
+export function retryTexture(manager:T.LoadingManager,url:string) {
+  const jobs=retries.get(manager),retry=jobs?.get(url);
+  if(!retry)return false;
+  jobs!.delete(url);retry();return true;
+}
 const urgent=new WeakMap<T.LoadingManager,Upgrade>();
 const upgrades = new WeakMap<T.LoadingManager, Upgrade[]>();
 
@@ -36,10 +42,10 @@ export function textureUpgrades(manager: T.LoadingManager, wake: () => void, act
     promote(required:boolean,mayUpload:boolean) {
       const job=urgent.get(manager);
       if(!job)return true;
-      if(!promoting){
+      if(!promoting && !failed){
         activity?.itemStart(plans.windows);
         promoting=job().then(apply=>{if(!stopped)commit=apply;else apply?.()})
-          .catch(()=>{urgent.delete(manager);failed=true})
+          .catch(()=>{failed=true;promoting=undefined})
           .finally(()=>{activity?.itemEnd(plans.windows);if(!stopped)wake()});
       }
       if(commit && (mayUpload||required)){
@@ -47,6 +53,7 @@ export function textureUpgrades(manager: T.LoadingManager, wake: () => void, act
       }
       return !urgent.has(manager);
     },
+    retry(){failed=false},
     get failed(){return failed},
     flush(mayUpload=true, limit=2) {
       const now=performance.now();
@@ -115,6 +122,7 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
       let disposed = false;
       function onDispose() {
         disposed = true;
+        if(retries.get(owner)?.get(url)===start)retries.get(owner)?.delete(url);
         if (typeof ImageBitmap !== "undefined" && texture.image instanceof ImageBitmap)
           texture.image.close();
       }
@@ -190,7 +198,8 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
           })():await startupAsset(url,async response=>{
             const preview=response.headers.get("x-city-preview")==="1";
             if(preview&&!queue)throw Error("Full texture required for this address");
-            return {image:await decode(response),preview};
+            const prepared=!texture.premultiplyAlpha && await takeImage(url,response);
+            return {image:prepared||await decode(response),preview};
           },signal);
           const {image,preview}=loaded;
           if (disposed||signal.aborted) { close(image); return; }
@@ -218,8 +227,10 @@ export function textureLoader(manager?: T.LoadingManager, schedule?: (start: () 
         })()
           .catch(cause => {
             if (!disposed) {
-              error?.(cause);
+              const jobs=retries.get(owner)??new Map<string,()=>void>();
+              jobs.set(url,start);retries.set(owner,jobs);
               owner.itemError(url);
+              error?.(cause);
             }
           })
           .finally(() => owner.itemEnd(url));

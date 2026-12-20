@@ -91,7 +91,7 @@ export function polish(
     strength.value = ((night ? 1 : .58)+wet*1.45) * (1 - T.MathUtils.smoothstep(lens.position.y, 3.4, 5));
     if (strength.value === 0) return;
     if (
-      night === lastNight && Math.abs(lastWet-wet)<.08 &&
+      !renderer.shadowMap.needsUpdate && night === lastNight && Math.abs(lastWet-wet)<.08 &&
       aspect === lens.aspect &&
       Math.abs(field - lens.fov) < .7 &&
       eye.distanceToSquared(lens.position) < (limited ? 0.65 : 0.18) &&
@@ -102,7 +102,7 @@ export function polish(
 
     const now = performance.now();
     if (
-      night === lastNight && Math.abs(lastWet-wet)<.08 &&
+      !renderer.shadowMap.needsUpdate && night === lastNight && Math.abs(lastWet-wet)<.08 &&
       aspect === lens.aspect &&
       Math.abs(field - lens.fov) < .7 &&
       now - lastCapture < (busyMotion ? (limited ? 145 : 100) : limited ? 75 : 54) &&
@@ -116,12 +116,19 @@ export function polish(
     aspect = lens.aspect;
     field = lens.fov;
     lastNight = night; lastWet=wet;
+    allocate(lens);
+    captureView(lens);
+  }
+  function allocate(lens:T.PerspectiveCamera){
+    const aspect=lens.aspect;
     const side = limited ? 448 : 704;
     target.setSize(
       Math.max(1, Math.round(side * Math.min(aspect, 1))),
       Math.max(1, Math.round((side * 0.52) / Math.max(aspect, 1))),
     );
 
+  }
+  function captureView(lens:T.PerspectiveCamera){
     // Mirror the eye and its local Y axis across the ground. Only the upper
     // half of this virtual frame contributes, with margins for reprojection.
     mirror.position.set(eye.x, -eye.y, eye.z);
@@ -154,12 +161,14 @@ export function polish(
     const former = renderer.getRenderTarget();
     const shadow = renderer.shadowMap;
     const pending = shadow.needsUpdate;
+    const renderDepth=shadow.render;
     const visible = pavement.visible;
     try {
       pavement.visible = false;
-      // On the first capture there is no valid depth sampler yet. Allow
-      // the mirror pass to populate it, then refresh with all casters below.
-      shadow.needsUpdate = pending && !textureCount;
+      // One directional depth map, identical light space for both eyes.
+      // Use the complete street layer mask for depth only. Three performs
+      // the pass inside render(), after updating the world and light lists.
+      if(pending) shadow.render=(lights,world)=>renderDepth.call(shadow,lights,world,lens);
       renderer.setRenderTarget(target);
       renderer.state.buffers.depth.setMask(true);
       if (!renderer.autoClear) renderer.clear();
@@ -167,7 +176,7 @@ export function polish(
       textureCount = renderer.info.memory.textures;
     } finally {
       renderer.setRenderTarget(former);
-      shadow.needsUpdate = pending;
+      shadow.render=renderDepth;
       pavement.visible = visible;
     }
   }
@@ -180,7 +189,9 @@ export function polish(
   }
   // Offscreen targets use linear output, so their program keys differ
   // from the display. Link the second variant while bytes are still in flight.
-  function compile(camera:T.Camera,sector:T.Object3D) {
+  function compile(camera:T.PerspectiveCamera,sector:T.Object3D) {
+    allocate(camera);
+    renderer.initRenderTarget(target);
     const previous=renderer.getRenderTarget();
     try {
       renderer.setRenderTarget(target);
