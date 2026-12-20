@@ -400,52 +400,64 @@ function Index() {
     let visible = false;
     let ready = false;
     let disposed = false;
+    let preparing=false, paused=document.hidden;
     const sync = () => {
-      if (!disposed) viewport.dataset.running = String(ready && visible && !document.hidden);
+      if (!disposed) viewport.dataset.running = String(ready && visible && !paused && !document.hidden);
     };
     // A continuous belt must not depend on lazy-loading a logo only after
     // it has entered the translated viewport. Decode the compact marks once.
     const images = Array.from(viewport.querySelectorAll<HTMLImageElement>(".client-marquee__row:first-child img"));
-    const prepare = new IntersectionObserver(([entry]) => {
-      if(!entry.isIntersecting)return;
-      prepare.disconnect();
+    const pumpLogos = () => {
+      if(disposed || paused || ready || preparing || !visible)return;
+      preparing=true;
       const copies = viewport.querySelectorAll<HTMLImageElement>(".client-marquee__row:last-child img");
+      // Bind the two rows to identical requests in the same task. Only
+      // schedule four explicit decodes at a time. No network work is started
+      // by decode callbacks as the document tears down.
+      images.forEach((img,i)=>{
+        img.decoding="async";
+        if (!img.hasAttribute("src")) img.src=img.dataset.mark!;
+        if(copies[i]&&!copies[i].hasAttribute("src")){
+          copies[i].decoding="async";
+          copies[i].src=img.src;
+        }
+      });
       let cursor = 0;
       async function nextLogo() {
-        while (!disposed && cursor < images.length) {
+        while (!paused && !disposed && cursor < images.length) {
           const i = cursor++;
           const img = images[i];
-          img.decoding = "async";
-          img.src = img.dataset.mark!;
           try { await img.decode(); } catch { /* failed artwork must not stall the belt */ }
-          if (!disposed && copies[i]) {
-            copies[i].decoding = "async";
-            copies[i].src = img.src;
-          }
         }
       }
       void Promise.all(Array.from({length:4},nextLogo)).then(() => {
-        ready = true;
+        preparing=false;
+        ready = !paused && !disposed;
         sync();
       });
-    }, {rootMargin:"0px"});
+    }
+    const prepare = new IntersectionObserver(([entry]) => {
+      visible=entry.isIntersecting;
+      if(visible)pumpLogos();
+      sync();
+    });
     // The translated belt sits just below the opening fold. Do not let
     // its eager images join load or compete with the hero and first fonts.
     const watchBelt = () => { if (!disposed) prepare.observe(viewport); };
     if (document.readyState === "complete") watchBelt();
     else window.addEventListener("load", watchBelt, {once:true});
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      sync();
-    }, { rootMargin: "100px 0px" });
-    observer.observe(viewport);
-    document.addEventListener("visibilitychange", sync);
+    const pause = () => { paused = true; sync(); };
+    const resume = () => { paused = document.hidden; pumpLogos(); sync(); };
+    window.addEventListener("pagehide", pause);
+    window.addEventListener("pageshow", resume);
+    document.addEventListener("visibilitychange", resume);
     return () => {
       disposed = true;
       window.removeEventListener("load", watchBelt);
       prepare.disconnect();
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("pagehide", pause);
+      window.removeEventListener("pageshow", resume);
+      document.removeEventListener("visibilitychange", resume);
     };
   }, []);
 
